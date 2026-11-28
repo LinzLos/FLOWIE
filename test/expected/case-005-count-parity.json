@@ -28,7 +28,7 @@
       "fix": "add the section or remove the link."
     }
   ],
-  "coverage": "Read 1 file: input.html.",
+  "coverage": "Read 1 file: input.html. Found 1 menu or tab strip, 6 links and 5 headings.",
   "checks": [
     {
       "rule": "label-parity",

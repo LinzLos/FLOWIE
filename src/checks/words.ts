@@ -60,6 +60,12 @@ export const WORDS = {
 
   noGroups: 'No menu or tabs here point to a part of this page.',
 
+  /** What the run read, with counts, so a reader can see at a glance whether the page was really seen. */
+  read: (page: Page, groups: number, links: number, headings: number) =>
+    `Read 1 ${page.kind === 'file' ? 'file' : 'page in a browser'}: ${page.name}. Found ${count(groups, 'menu or tab strip', 'menus or tab strips')}, ${count(links, 'link')} and ${count(headings, 'heading')}.`,
+  builtByScript:
+    'The file has no content of its own: a script builds the page. Run the site and give FLOWIE the URL.',
+
   label: {
     defect: (group: Group, label: string, heading: string) =>
       `${capital(ENTRY[group.kind])} "${label}" opens "${heading}".`,

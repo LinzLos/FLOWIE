@@ -15,7 +15,7 @@
     "low": 0
   },
   "findings": [],
-  "coverage": "Read 1 file: clean.html.",
+  "coverage": "Read 1 file: clean.html. Found 1 menu or tab strip, 3 links and 2 headings.",
   "checks": [
     {
       "rule": "label-parity",

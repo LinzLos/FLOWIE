@@ -40,7 +40,7 @@
       "fix": "use one word for both."
     }
   ],
-  "coverage": "Read 1 file: plain-list.html.",
+  "coverage": "Read 1 file: plain-list.html. Found 2 menus or tab strips, 9 links and 5 headings.",
   "checks": [
     {
       "rule": "label-parity",

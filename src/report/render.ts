@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { COPY, SOURCES, type Source } from './copy.js'
 import { RULES, holdsFor, titleFor } from './rules.js'
 import type { Finding, Report, RuleResult, Severity } from './types.js'
+import { nothingChecked } from './verdict.js'
 
 /** Lists longer than this show the first few and a "Show all" button. */
 const LIST_LIMIT = 10
@@ -242,6 +243,17 @@ function codeSection(report: Report, facts: Finding[], pages: string[]): string 
     items.push(
       group(false, COPY.groupNothing, nothing.length, capped(nothing.map(ruleRow)), 'muted'),
     )
+  // In a run with both, the AI review's "What was read" covers the whole run.
+  if (report.coverage && !modelRan(report))
+    items.push(
+      group(
+        false,
+        COPY.groupRead,
+        undefined,
+        `<div class="report-line"><span>${escapeHtml(report.coverage)}</span></div>`,
+        'muted',
+      ),
+    )
   return section(
     COPY.sectionCode,
     `<span class="tag tag-success">${COPY.tagCode}</span>`,
@@ -355,7 +367,7 @@ export function renderReport(report: Report): string {
 
   const failed = facts.length > 0
   let verdict: string
-  let tone: 'danger' | 'success' | 'warn'
+  let tone: 'danger' | 'success' | 'warn' | 'info'
   if (!codeRan(report)) {
     verdict = aiFacts.length ? COPY.aiProblems(aiFacts.length) : COPY.aiNoProblems
     tone = 'warn'
@@ -363,6 +375,10 @@ export function renderReport(report: Report): string {
     // Both ran. Code decides pass or fail; an AI problem on its own is a warning, never a fail.
     verdict = COPY.bothVerdict(facts.length, aiFacts.length)
     tone = failed ? 'danger' : aiFacts.length ? 'warn' : 'success'
+  } else if (nothingChecked(report)) {
+    // Nothing looked at is not the same as nothing wrong.
+    verdict = COPY.nothingToCheck
+    tone = 'info'
   } else if (!failed) {
     verdict = COPY.noProblems
     tone = 'success'
@@ -412,7 +428,7 @@ ${css}
 <body>
 <main class="report-page">
     <div class="report-head">
-      <span class="report-title">${COPY.title}</span>
+      <h1 class="report-title">${COPY.title}</h1>
       <span class="report-tagline">${COPY.tagline}</span>
       <span class="report-meta">${meta}</span>
     </div>

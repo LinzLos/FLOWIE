@@ -6,25 +6,53 @@ import { checkFile, checkUrl } from './checks/run.js'
 import { COPY } from './report/copy.js'
 import { readReport } from './report/read.js'
 import { renderReport } from './report/render.js'
+import { nothingChecked } from './report/verdict.js'
 import { terminalSummary } from './terminal.js'
 
 const USAGE = `Usage:
-  flowie-check <file.html or URL> [--out <folder>]
+  flowie-check <file.html or URL> [--out <folder>] [--allow-empty]
   flowie-check report <saved-report> [--out <file>]
 
 The first form checks a page with code: an HTML file, or a live URL opened in
 a browser already on this machine (nothing is clicked). No model is used, and
-the same page gives the same report every time. It writes report.json and
-report.html to .flowie/ (or the folder --out names) and exits 1 when a check
-fails.
+the same page gives the same findings every time. It writes report.json and
+report.html to .flowie/ (or the folder --out names).
 
 The second form turns a saved FLOWIE report (JSON, or JSON inside a Markdown
-file) into a page you can open in a browser.`
+file) into a page you can open in a browser.
 
-/** The value after a flag such as --out, or undefined. */
-function option(args: string[], flag: string): string | undefined {
-  const at = args.indexOf(flag)
-  return at !== -1 ? args[at + 1] : undefined
+Exit codes:
+  0  every check passed
+  1  a check failed
+  2  nothing was checked: the page could not be read, had nothing the checks
+     apply to (pass --allow-empty if that is expected), or the command was wrong`
+
+/** Exit code for "FLOWIE did not check anything", kept apart from 1, "a check failed". */
+const NOT_CHECKED = 2
+
+/** Flags that take a value, and flags that stand alone. Anything else is a mistake worth stopping for. */
+const WITH_VALUE = new Set(['--out'])
+const ALONE = new Set(['--allow-empty', '--review'])
+
+interface Args {
+  words: string[]
+  out?: string
+  flags: Set<string>
+}
+
+function parse(args: string[]): Args {
+  const parsed: Args = { words: [], flags: new Set() }
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!
+    if (WITH_VALUE.has(arg)) {
+      const value = args[++i]
+      if (value === undefined || value.startsWith('--')) throw new Error(`${arg} needs a value.`)
+      parsed.out = value
+    } else if (ALONE.has(arg)) parsed.flags.add(arg)
+    else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}. Run flowie-check --help.`)
+    else parsed.words.push(arg)
+  }
+  return parsed
 }
 
 /** The moment of the run where the person is, to the second, with the offset from UTC: 2026-11-27T21:14:05-08:00. */
@@ -42,8 +70,8 @@ function write(path: string, text: string): void {
   writeFileSync(path, text, 'utf8')
 }
 
-function renderSaved(file: string, rest: string[]): number {
-  const out = resolve(option(rest, '--out') ?? '.flowie/report.html')
+function renderSaved(file: string, args: Args): number {
+  const out = resolve(args.out ?? '.flowie/report.html')
   const report = readReport(file)
   write(out, renderReport(report))
   const facts = report.findings.filter((finding) => finding.kind === 'deterministic').length
@@ -55,25 +83,15 @@ function renderSaved(file: string, rest: string[]): number {
   return 0
 }
 
-function check(target: string, rest: string[]): number {
+async function check(target: string, args: Args): Promise<number> {
   const live = /^https?:\/\//i.test(target)
-  if (!live && (!existsSync(target) || !statSync(target).isFile())) {
-    console.error(`No file at ${target}. Give it an HTML file or a URL that starts with http.`)
-    return 2
-  }
-  if (!live && !/\.html?$/i.test(target)) {
-    console.error(`${target} is not an HTML file. The code checks read .html files and URLs.`)
-    return 2
-  }
-  const folder = resolve(option(rest, '--out') ?? '.flowie')
-  let report
-  try {
-    report = live ? checkUrl(target, now()) : checkFile(target, target, now())
-  } catch (error) {
-    // A page that could not be read is not a pass and not a fail.
-    console.error(error instanceof Error ? error.message : String(error))
-    return 2
-  }
+  if (!live && (!existsSync(target) || !statSync(target).isFile()))
+    throw new Error(`No file at ${target}. Give it an HTML file or a URL that starts with http.`)
+  if (!live && !/\.html?$/i.test(target))
+    throw new Error(`${target} is not an HTML file. The code checks read .html files and URLs.`)
+
+  const folder = resolve(args.out ?? '.flowie')
+  const report = live ? await checkUrl(target, now()) : checkFile(target, target, now())
   write(join(folder, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
   write(join(folder, 'report.html'), renderReport(report))
 
@@ -81,29 +99,38 @@ function check(target: string, rest: string[]): number {
   const inside = relative(process.cwd(), join(folder, 'report.html'))
   const page = inside.startsWith('..') ? join(folder, 'report.html') : inside
   console.log(terminalSummary(report, page, target))
-  if (rest.includes('--review')) console.log(`  ${COPY.reviewNotBuilt}\n`)
-  return report.findings.length ? 1 : 0
+  if (args.flags.has('--review')) console.log(`  ${COPY.reviewNotBuilt}\n`)
+
+  if (report.findings.length) return 1
+  if (nothingChecked(report) && !args.flags.has('--allow-empty')) {
+    console.log(`  ${COPY.notAPass}\n`)
+    return NOT_CHECKED
+  }
+  return 0
 }
 
-function main(args: string[]): number {
-  const [first, ...rest] = args
-  if (first === undefined || first === '--help' || first === '-h') {
+async function main(argv: string[]): Promise<number> {
+  if (argv.length === 0 || argv.includes('--help') || argv.includes('-h')) {
     console.log(USAGE)
     return 0
   }
+  const args = parse(argv)
+  const [first, second] = args.words
+  if (!first) throw new Error('Give it an HTML file or a URL. Run flowie-check --help.')
   if (first === 'report') {
-    if (!rest[0]) {
-      console.log(USAGE)
-      return 2
-    }
-    return renderSaved(rest[0], rest.slice(1))
+    if (!second) throw new Error('Give it the saved report to turn into a page.')
+    return renderSaved(second, args)
   }
-  return check(first, rest)
+  return check(first, args)
 }
 
-try {
-  process.exitCode = main(process.argv.slice(2))
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error))
-  process.exitCode = 1
-}
+// Anything that goes wrong here means nothing was checked. It must never look like "a check failed".
+main(process.argv.slice(2)).then(
+  (code) => {
+    process.exitCode = code
+  },
+  (error: unknown) => {
+    console.error(error instanceof Error ? error.message : String(error))
+    process.exitCode = NOT_CHECKED
+  },
+)

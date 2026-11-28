@@ -2,6 +2,7 @@
 import { COPY } from './report/copy.js'
 import { RULES, titleFor } from './report/rules.js'
 import type { Report } from './report/types.js'
+import { nothingChecked } from './report/verdict.js'
 
 const TALLY = [
   ['failed', 'failed'],
@@ -12,7 +13,12 @@ const TALLY = [
 
 export function terminalSummary(report: Report, reportPath: string, typed: string): string {
   const findings = report.findings.filter((finding) => finding.kind === 'deterministic')
-  const verdict = findings.length ? COPY.problems(findings.length) : COPY.noProblems
+  const empty = nothingChecked(report)
+  const verdict = findings.length
+    ? COPY.problems(findings.length)
+    : empty
+      ? COPY.nothingToCheck
+      : COPY.noProblems
   const lines = ['', `  FLOWIE · ${verdict.toLowerCase()} · ${COPY.tagCode.toLowerCase()}`, '']
 
   for (const rule of RULES) {
@@ -28,7 +34,10 @@ export function terminalSummary(report: Report, reportPath: string, typed: strin
     const n = checks.filter((result) => result.status === status).length
     return n ? `${n} ${words}` : ''
   }).filter(Boolean)
-  lines.push(`  ${tally.join(' · ')}`, `  Report: ${reportPath}`)
+  lines.push(`  ${tally.join(' · ')}`)
+  // An empty read says what it read, so the reason is on screen and not only in the report.
+  if (empty && report.coverage) lines.push(`  ${report.coverage}`)
+  lines.push(`  Report: ${reportPath}`)
 
   const waiting = checks.filter((result) => result.status === 'not-checked').length
   if (waiting)

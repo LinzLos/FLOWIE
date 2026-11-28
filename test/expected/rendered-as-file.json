@@ -15,7 +15,7 @@
     "low": 0
   },
   "findings": [],
-  "coverage": "Read 1 file: rendered.html.",
+  "coverage": "Read 1 file: rendered.html. Found 0 menus or tab strips, 0 links and 0 headings. The file has no content of its own: a script builds the page. Run the site and give FLOWIE the URL.",
   "checks": [
     {
       "rule": "label-parity",

@@ -74,7 +74,26 @@ test('exit code: 1 when a check fails, 0 when none do', () => {
   assert.equal(run(PAGES.clean).status, 0)
 })
 
-test('exit code: 2 when there is nothing it can read', () => {
+test('exit code: 2 when there is nothing it can read, or the command is wrong', () => {
   assert.equal(run('no-such-file.html').status, 2)
   assert.equal(run('README.md').status, 2)
+  assert.equal(run(PAGES.clean, '--nonsense').status, 2)
+  assert.equal(spawnSync('node', ['dist/cli.js', PAGES.clean, '--out']).status, 2)
+})
+
+test('a page with nothing to check is not a pass, unless that is expected', () => {
+  const empty = PAGES['rendered-as-file']
+  assert.equal(run(empty).status, 2)
+  assert.equal(run(empty, '--allow-empty').status, 0)
+  const report = checkFile(empty, empty, WHEN)
+  assert.match(report.coverage, /a script builds the page/)
+  assert.match(renderReport(report), /Nothing to check/)
+})
+
+test('the report says what was read, with counts', () => {
+  const page = PAGES['case-005-count-parity']
+  assert.equal(
+    checkFile(page, page, WHEN).coverage,
+    'Read 1 file: input.html. Found 1 menu or tab strip, 6 links and 5 headings.',
+  )
 })

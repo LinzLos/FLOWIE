@@ -33,7 +33,7 @@ export const SOURCES: Record<string, Source> = {
 
 export const COPY = {
   title: 'FLOWIE report',
-  tagline: 'Catches the UX bugs your tests miss.',
+  tagline: 'Checks the UX your AI just built.',
   rulesVersion: (version: string) => `rules v${version}`,
   rulesLink: 'What each rule means',
   rulesUrl: 'https://github.com/LinzLos/FLOWIE#readme',
@@ -41,6 +41,9 @@ export const COPY = {
 
   problems: (count: number) => plural(count, '1 problem', `${count} problems`),
   noProblems: 'No problems',
+  nothingToCheck: 'Nothing to check',
+  notAPass:
+    'Nothing was checked, so this is not a pass. If the page really has nothing to check, add --allow-empty.',
   problemsOnPages: (problems: number, withProblems: number, pages: number, source: Source) =>
     `${plural(problems, '1 problem', `${problems} problems`)} on ${withProblems} of ${pages} ${source.many}`,
   aiProblems: (count: number) =>

@@ -9,6 +9,7 @@ import { readUrl } from '../page/browser.js'
 import { readPage, type Page } from '../page/read.js'
 import { RULES } from '../report/rules.js'
 import type { Finding, Report, RuleResult, Severity } from '../report/types.js'
+import { WORDS } from './words.js'
 
 export interface Outcome {
   result: RuleResult
@@ -38,23 +39,38 @@ function scriptVersion(): string {
  * so the same file always gives the same report, byte for byte, apart from that one time.
  */
 export function checkFile(path: string, target: string, date: string): Report {
-  const page = readPage(path)
-  return checkPage(page, target, 'files', `Read 1 file: ${page.name}.`, date)
+  return checkPage(readPage(path), target, 'files', date)
 }
 
-/** The same checks on a live page, read in a real browser. */
-export function checkUrl(url: string, date: string): Report {
-  const page = readUrl(url)
-  return checkPage(page, url, 'url', `Read 1 page in a browser: ${page.name}.`, date)
+/**
+ * The same checks on a live page, read in a real browser. The address is asked for once first, so an
+ * error page (404, 500) is reported as an error and never checked as if it were the page.
+ */
+export async function checkUrl(url: string, date: string): Promise<Report> {
+  let status: number
+  try {
+    status = (await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(20_000) })).status
+  } catch {
+    throw new Error(`Nothing answered at ${url}. Is the site running?`)
+  }
+  if (status >= 400)
+    throw new Error(`${url} answered with an error (${status}), so nothing was checked.`)
+  return checkPage(readUrl(url), url, 'url', date)
 }
 
-function checkPage(
-  page: Page,
-  target: string,
-  targetType: string,
-  coverage: string,
-  date: string,
-): Report {
+const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
+
+/** What was read, with counts, plus the one thing code can prove about an empty file: a script builds its page. */
+function coverageOf(page: Page, groups: Group[]): string {
+  const links = page.all.filter((el) => el.tag === 'a').length
+  const headings = page.all.filter((el) => HEADINGS.has(el.tag)).length
+  const read = WORDS.read(page, groups.length, links, headings)
+  const body = page.all.find((el) => el.tag === 'body')
+  const scripted = page.kind === 'file' && !body?.text && page.all.some((el) => el.tag === 'script')
+  return scripted ? `${read} ${WORDS.builtByScript}` : read
+}
+
+function checkPage(page: Page, target: string, targetType: string, date: string): Report {
   const groups = findGroups(page)
 
   const checks: RuleResult[] = []
@@ -89,7 +105,7 @@ function checkPage(
     invariant_failures: findings.length,
     counts,
     findings,
-    coverage,
+    coverage: coverageOf(page, groups),
     checks,
   }
 }

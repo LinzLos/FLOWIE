@@ -64,7 +64,7 @@
       "fix": "give it an address, or make it a button."
     }
   ],
-  "coverage": "Read 1 file: empty-links.html.",
+  "coverage": "Read 1 file: empty-links.html. Found 0 menus or tab strips, 8 links and 2 headings.",
   "checks": [
     {
       "rule": "label-parity",

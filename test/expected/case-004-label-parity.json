@@ -40,7 +40,7 @@
       "fix": "use one word for both."
     }
   ],
-  "coverage": "Read 1 file: input.html.",
+  "coverage": "Read 1 file: input.html. Found 1 menu or tab strip, 3 links and 4 headings.",
   "checks": [
     {
       "rule": "label-parity",

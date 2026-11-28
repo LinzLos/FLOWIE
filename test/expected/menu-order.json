@@ -28,7 +28,7 @@
       "fix": "put the menu and the page in the same order."
     }
   ],
-  "coverage": "Read 1 file: menu-order.html.",
+  "coverage": "Read 1 file: menu-order.html. Found 1 menu or tab strip, 4 links and 4 headings.",
   "checks": [
     {
       "rule": "label-parity",

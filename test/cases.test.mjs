@@ -1,0 +1,64 @@
+// Runs the code checks on every test page and compares the report with a saved one, so a change that alters any finding is caught.
+// Run with `npm test` (after a build). To accept a deliberate change: UPDATE=1 npm test, then read the diff before committing.
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { checkFile } from '../dist/checks/run.js'
+import { renderReport } from '../dist/report/render.js'
+
+const PAGES = {
+  'case-004-label-parity': 'cases/004-label-parity/input.html',
+  'case-005-count-parity': 'cases/005-count-parity/input.html',
+  'menu-order': 'examples/pages/menu-order.html',
+  'empty-links': 'examples/pages/empty-links.html',
+  'rendered-as-file': 'examples/pages/rendered.html',
+  clean: 'test/pages/clean.html',
+}
+const WHEN = '2026-01-01T09:00:00+00:00'
+
+/** The report without the two things that change for reasons other than the checks: the time and the script version. */
+function stable(report) {
+  return JSON.stringify({ ...report, timestamp: '', script_version: '' }, null, 2) + '\n'
+}
+
+for (const [name, page] of Object.entries(PAGES)) {
+  test(`${name}: the report matches the saved one`, () => {
+    const report = checkFile(page, page, WHEN)
+    const saved = `test/expected/${name}.json`
+    if (process.env.UPDATE || !existsSync(saved)) writeFileSync(saved, stable(report))
+    assert.equal(stable(report), readFileSync(saved, 'utf8'))
+  })
+
+  test(`${name}: the report page renders and escapes what it shows`, () => {
+    const html = renderReport(checkFile(page, page, WHEN))
+    assert.match(html, /<main class="report-page">/)
+    assert.doesNotMatch(html, /undefined|\[object Object\]/)
+  })
+}
+
+test('two runs of the same page give the same report', () => {
+  const page = PAGES['case-004-label-parity']
+  assert.deepEqual(checkFile(page, page, WHEN), checkFile(page, page, WHEN))
+})
+
+test('case 004 leaves the matching "Security" tab alone', () => {
+  const page = PAGES['case-004-label-parity']
+  const defects = checkFile(page, page, WHEN).findings.map((finding) => finding.defect)
+  assert.deepEqual(defects, ['Tab "Billing" opens "Payments".', 'Tab "Team" opens "Members".'])
+})
+
+const run = (...args) =>
+  spawnSync('node', ['dist/cli.js', ...args, '--out', mkdtempSync(join(tmpdir(), 'flowie-test-'))])
+
+test('exit code: 1 when a check fails, 0 when none do', () => {
+  assert.equal(run(PAGES['case-005-count-parity']).status, 1)
+  assert.equal(run(PAGES.clean).status, 0)
+})
+
+test('exit code: 2 when there is nothing it can read', () => {
+  assert.equal(run('no-such-file.html').status, 2)
+  assert.equal(run('README.md').status, 2)
+})

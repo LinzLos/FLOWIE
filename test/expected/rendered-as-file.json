@@ -1,0 +1,61 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "examples/pages/rendered.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "invariant_failures": 0,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0
+  },
+  "findings": [],
+  "coverage": "Read 1 file: rendered.html.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "count-parity",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "indexed-order",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "nothing-to-check",
+      "summary": "No links here."
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "not-checked"
+    },
+    {
+      "rule": "operand-order",
+      "status": "not-checked"
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

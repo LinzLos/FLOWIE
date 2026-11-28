@@ -1,0 +1,84 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "test/pages/clean.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "invariant_failures": 0,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0
+  },
+  "findings": [],
+  "coverage": "Read 1 file: clean.html.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"On this page\" menu: 2 links, 2 headings. All match.",
+          "detail": "Pricing · FAQ",
+          "where": "\"On this page\" menu · line 9 of clean.html"
+        }
+      ]
+    },
+    {
+      "rule": "count-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"On this page\" menu: 2 links, 2 sections. Every link has one.",
+          "detail": "Pricing · FAQ",
+          "where": "\"On this page\" menu · line 9 of clean.html"
+        }
+      ]
+    },
+    {
+      "rule": "indexed-order",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"On this page\" menu: 2 links, 2 sections. Same order.",
+          "detail": "Pricing → FAQ",
+          "where": "\"On this page\" menu · line 9 of clean.html"
+        }
+      ]
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "3 links. Each has an address.",
+          "where": "Whole page · clean.html"
+        }
+      ]
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "not-checked"
+    },
+    {
+      "rule": "operand-order",
+      "status": "not-checked"
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

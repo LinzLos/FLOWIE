@@ -1,0 +1,110 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "examples/pages/empty-links.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "invariant_failures": 4,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 4,
+    "low": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "control-has-effect",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"our pricing\" link · line 11 of empty-links.html",
+      "defect": "\"our pricing\" link points to \"#pricing\", which is not on this page.",
+      "consequence": "Clicking it goes nowhere.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "add the section or fix the address."
+    },
+    {
+      "id": "F2",
+      "invariant": "control-has-effect",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Careers\" link · line 21 of empty-links.html",
+      "defect": "\"Careers\" link has no address.",
+      "consequence": "Clicking it does nothing.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "give it an address, or make it a button."
+    },
+    {
+      "id": "F3",
+      "invariant": "control-has-effect",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Press\" link · line 22 of empty-links.html",
+      "defect": "\"Press\" link has no address.",
+      "consequence": "Clicking it does nothing.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "give it an address, or make it a button."
+    },
+    {
+      "id": "F4",
+      "invariant": "control-has-effect",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Status\" link · line 23 of empty-links.html",
+      "defect": "\"Status\" link has no address.",
+      "consequence": "Clicking it does nothing.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "give it an address, or make it a button."
+    }
+  ],
+  "coverage": "Read 1 file: empty-links.html.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "count-parity",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "indexed-order",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "failed",
+      "summary": "7 links. 4 have no destination."
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "not-checked"
+    },
+    {
+      "rule": "operand-order",
+      "status": "not-checked"
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

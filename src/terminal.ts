@@ -28,10 +28,15 @@ function colourOn(): boolean {
 
 const paint = (code: string) => (text: string) =>
   colourOn() ? `\u001b[${code}m${text}\u001b[0m` : text
-const red = paint('31')
-const green = paint('32')
-const yellow = paint('33')
-const grey = paint('90')
+// The terminal's own red, green and yellow, in bold: the person's theme picks the shade, so it suits a
+// light or a dark background, and many terminals show bold colours brighter. Colour never carries the
+// meaning alone: ✗ and ✓ and the words "Failed" and "Passed" do.
+const red = paint('1;31')
+const green = paint('1;32')
+const yellow = paint('1;33')
+// Faint, not grey: a faint version of the terminal's own text colour reads on light and dark themes alike,
+// where a fixed grey can sit too close to a dark background.
+const faint = paint('2')
 const bold = paint('1')
 
 /** Lines are kept to the window's width, between 60 and 120 characters; 100 when the output is not a terminal. */
@@ -82,13 +87,13 @@ function listed(findings: Finding[], report: Report, byCode: boolean): string[] 
   for (const rule of RULES) {
     const mine = rows.filter((row) => row.finding.invariant === rule.name)
     if (mine.length === 0) continue
-    lines.push(`  ${red('✗')} ${bold(titleFor(rule.name, byCode))}  ${grey(rule.name)}`)
+    lines.push(`  ${red('✗')} ${bold(titleFor(rule.name, byCode))}  ${faint(rule.name)}`)
     for (const row of mine) {
-      if (together) lines.push(`      ${row.text.padEnd(column)}  ${grey(row.place)}`)
+      if (together) lines.push(`      ${row.text.padEnd(column)}  ${row.place}`)
       else
         lines.push(
           ...wrap(row.text, room).map((line) => `      ${line}`),
-          ...wrap(row.place, room).map((line) => `      ${grey(line)}`),
+          ...wrap(row.place, room).map((line) => `      ${line}`),
         )
     }
   }
@@ -126,10 +131,10 @@ function codeSection(report: Report, findings: Finding[], ai: boolean): string[]
     const said = status === 'not-checked' && ai ? COPY.tallyLeftToAi : words
     return n ? `${n} ${said}` : ''
   }).filter(Boolean)
-  lines.push(`    ${grey(`${COPY.tallyRules} ${tally.join(' · ')}`)}`)
+  lines.push(`    ${faint(`${COPY.tallyRules} ${tally.join(' · ')}`)}`)
   // An empty read says what it read, so the reason is on screen and not only in the report.
   if (empty && report.coverage)
-    lines.push(...wrap(report.coverage, width() - 4).map((line) => `    ${grey(line)}`))
+    lines.push(...wrap(report.coverage, width() - 4).map((line) => `    ${line}`))
   if (report.since)
     lines.push(
       `    ${COPY.sinceShort(report.since.fixed.length, report.since.added.length, report.since.still)}`,
@@ -146,14 +151,14 @@ function aiSection(report: Report, summary: Summary): string[] {
   const found = facts.length ? COPY.problems(facts.length) : COPY.noProblems
   const lines = [`  ${bold(COPY.sectionAi)} · ${found.toLowerCase()} · ${COPY.aiNeverDecides}`]
   lines.push(...listed(facts, report, false))
-  if (opinions) lines.push(`  ${grey('◦')} ${COPY.opinionsInReport(opinions)}`)
-  lines.push(`    ${grey(COPY.aiBy(summary.ran))}`)
+  if (opinions) lines.push(`  ${faint('◦')} ${COPY.opinionsInReport(opinions)}`)
+  lines.push(`    ${faint(COPY.aiBy(summary.ran))}`)
   return lines
 }
 
 /** The last line: did the run pass? Only what code found decides it. */
 function verdict(report: Report, codeFound: number, allowEmpty: boolean): string {
-  if (!codeRan(report)) return `${grey('◦')} ${COPY.verdictAiOnly}`
+  if (!codeRan(report)) return `${faint('◦')} ${COPY.verdictAiOnly}`
   if (codeFound) return `${red('✗')} ${bold(COPY.verdictFailed(codeFound))}`
   if (nothingChecked(report))
     return allowEmpty
@@ -189,7 +194,7 @@ export function terminalSummary(report: Report, summary: Summary): string {
 
   lines.push(
     `  ${verdict(report, codeFindings.length, Boolean(summary.allowEmpty))}`,
-    `  ${grey(`${COPY.reportAt}`)} ${opener()} ${summary.reportPath}`,
+    `  ${faint(`${COPY.reportAt}`)} ${opener()} ${summary.reportPath}`,
     '',
   )
   return lines.join('\n')

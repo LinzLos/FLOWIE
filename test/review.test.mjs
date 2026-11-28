@@ -220,7 +220,9 @@ test('the terminal is plain in a log, coloured on request, and NO_COLOR wins', (
     })
     return done.stdout
   }
-  assert.match(env({ FORCE_COLOR: '1' }), /\u001b\[31m✗/)
+  assert.match(env({ FORCE_COLOR: '1' }), /\u001b\[1;31m✗/)
+  // Places are what a person needs to find the problem, so they are never faint.
+  assert.match(env({ FORCE_COLOR: '1' }), / {2}"Billing" tab · line 13\n/)
   assert.doesNotMatch(env({ FORCE_COLOR: '1', NO_COLOR: '1' }), /\u001b\[/)
 })
 

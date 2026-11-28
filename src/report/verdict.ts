@@ -1,8 +1,9 @@
 // Questions the command, the terminal, the history and the report page all ask about a report: what ran, who found each finding, and did the code checks look at anything?
 import type { Finding, Report } from './types.js'
 
-/** True when the code checks ran and not one of them found anything to look at. That is not a pass. */
+/** True when the code checks ran and found nothing to look at, on the page or on any one page of several. That is not a pass. */
 export function nothingChecked(report: Report): boolean {
+  if (report.unchecked?.length) return true
   const ran = (report.checks ?? []).filter((result) => result.status !== 'not-checked')
   return ran.length > 0 && ran.every((result) => result.status === 'nothing-to-check')
 }

@@ -25,6 +25,7 @@ export const SOURCES: Record<string, Source> = {
   site: source('Site', 'site', 'pages', true),
   folder: source('Folder', 'folder', 'files', true),
   files: source('File', 'file', 'files', true),
+  manyFiles: source('Files', 'files', 'files', true),
   screenshot: source('Screenshot', 'screenshot', 'screenshots', false),
   figma: source('Figma file', 'Figma file', 'frames', false),
   mcp: source('Design file', 'design file', 'frames', false),
@@ -42,6 +43,9 @@ export const COPY = {
   problems: (count: number) => plural(count, '1 problem', `${count} problems`),
   noProblems: 'No problems',
   nothingToCheck: 'Nothing to check',
+  nothingOnSome: (unchecked: number, pages: number, source: Source) =>
+    `Nothing to check on ${unchecked} of ${pages} ${source.many}`,
+  groupUncheckedPages: (source: Source) => `${source.Many} with nothing to check`,
   since: (when: string, fixed: number, added: number, still: number) =>
     `Since the last run (${when}): ${fixed} fixed · ${added} new · ${still} still open.`,
   sinceShort: (fixed: number, added: number, still: number) =>

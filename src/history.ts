@@ -57,9 +57,17 @@ export function previousRun(folder: string, report: Report): Report | undefined 
 export function compare(previous: Report, current: Report): Since {
   const shared = rulesRun(previous)
   for (const rule of shared) if (!rulesRun(current).has(rule)) shared.delete(rule)
+  // When both runs list their pages, only pages both covered are compared: a page left out is not a page fixed.
+  const pages =
+    previous.pages && current.pages
+      ? new Set(previous.pages.filter((page) => current.pages!.includes(page)))
+      : undefined
   const comparable = (report: Report) =>
     report.findings.filter(
-      (finding) => foundBy(report, finding) === 'code' && shared.has(finding.invariant),
+      (finding) =>
+        foundBy(report, finding) === 'code' &&
+        shared.has(finding.invariant) &&
+        (!pages || !finding.page || pages.has(finding.page)),
     )
 
   const before = new Map<string, Finding[]>()

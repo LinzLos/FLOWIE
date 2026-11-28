@@ -151,12 +151,15 @@ function pageItems(
   pages: string[],
   source: Source,
   added: Set<string>,
+  unchecked: string[],
 ): string[] {
   const onPage = (page: string) => facts.filter((finding) => finding.page === page)
   const withProblems = pages
     .filter((page) => onPage(page).length > 0)
     .sort((a, b) => onPage(b).length - onPage(a).length)
-  const clean = pages.filter((page) => onPage(page).length === 0)
+  // A page nothing was checked on is not a clean page, so it gets its own group.
+  const empty = pages.filter((page) => unchecked.includes(page))
+  const clean = pages.filter((page) => onPage(page).length === 0 && !unchecked.includes(page))
   const items = withProblems.map((page, index) => {
     const body = byRule(onPage(page))
       .map(
@@ -169,6 +172,10 @@ function pageItems(
   })
   if (clean.length > 0)
     items.push(group(false, COPY.groupCleanPages(source), clean.length, numbered(clean), 'green'))
+  if (empty.length > 0)
+    items.push(
+      group(false, COPY.groupUncheckedPages(source), empty.length, numbered(empty), 'muted'),
+    )
   return items
 }
 
@@ -197,6 +204,7 @@ function sourceOf(report: Report): Source {
   const type = report.target_type ?? 'url'
   if (type === 'mcp' && /figma/i.test(report.target)) return SOURCES.figma!
   if (type === 'url' && (report.pages ?? []).length > 1) return SOURCES.site!
+  if (type === 'files' && (report.pages ?? []).length > 1) return SOURCES.manyFiles!
   return SOURCES[type] ?? SOURCES.url!
 }
 
@@ -225,7 +233,9 @@ function codeSection(report: Report, facts: Finding[], pages: string[]): string 
   const nothing = ran.filter((result) => result.status === 'nothing-to-check')
   const added = new Set(report.since?.added ?? [])
   const items =
-    pages.length > 1 ? pageItems(facts, pages, source, added) : problemItems(facts, true, added)
+    pages.length > 1
+      ? pageItems(facts, pages, source, added, report.unchecked ?? [])
+      : problemItems(facts, true, added)
   const fixed = report.since?.fixed ?? []
   if (fixed.length)
     items.push(
@@ -403,14 +413,7 @@ export function renderReport(report: Report): string {
     // Both ran. Code decides pass or fail; an AI problem on its own is a warning, never a fail.
     verdict = COPY.bothVerdict(facts.length, aiFacts.length)
     tone = failed ? 'danger' : aiFacts.length ? 'warn' : 'success'
-  } else if (nothingChecked(report)) {
-    // Nothing looked at is not the same as nothing wrong.
-    verdict = COPY.nothingToCheck
-    tone = 'info'
-  } else if (!failed) {
-    verdict = COPY.noProblems
-    tone = 'success'
-  } else {
+  } else if (failed) {
     tone = 'danger'
     verdict = manyPages
       ? COPY.problemsOnPages(
@@ -420,6 +423,14 @@ export function renderReport(report: Report): string {
           source,
         )
       : COPY.problems(facts.length)
+  } else if (nothingChecked(report)) {
+    // Nothing looked at is not the same as nothing wrong.
+    const unchecked = report.unchecked?.length ?? 0
+    verdict = unchecked ? COPY.nothingOnSome(unchecked, pages.length, source) : COPY.nothingToCheck
+    tone = 'info'
+  } else {
+    verdict = COPY.noProblems
+    tone = 'success'
   }
 
   const meta = [

@@ -2,7 +2,7 @@
 // The flowie-check command: run the code checks on an HTML file or a live URL, or turn a saved FLOWIE report into the report page.
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { checkFile, checkUrl } from './checks/run.js'
+import { checkFiles, checkUrls } from './checks/run.js'
 import { compare, previousRun, saveRun } from './history.js'
 import { COPY } from './report/copy.js'
 import { readReport } from './report/read.js'
@@ -11,11 +11,12 @@ import { nothingChecked } from './report/verdict.js'
 import { terminalSummary } from './terminal.js'
 
 const USAGE = `Usage:
-  flowie-check <file.html or URL> [--out <folder>] [--allow-empty]
+  flowie-check <file.html or URL>... [--out <folder>] [--allow-empty]
   flowie-check report <saved-report> [--out <file>]
 
-The first form checks a page with code: an HTML file, or a live URL opened in
-a browser already on this machine (nothing is clicked). No model is used, and
+The first form checks one or more pages with code: HTML files, or live URLs
+opened in a browser already on this machine (nothing is clicked). Several
+pages give one report with a row for each. No model is used, and
 the same page gives the same findings every time. It writes report.json and
 report.html to .flowie/ (or the folder --out names), keeps every run under
 runs/ there, and says what changed since the last run of the same page.
@@ -85,15 +86,19 @@ function renderSaved(file: string, args: Args): number {
   return 0
 }
 
-async function check(target: string, args: Args): Promise<number> {
-  const live = /^https?:\/\//i.test(target)
-  if (!live && (!existsSync(target) || !statSync(target).isFile()))
-    throw new Error(`No file at ${target}. Give it an HTML file or a URL that starts with http.`)
-  if (!live && !/\.html?$/i.test(target))
-    throw new Error(`${target} is not an HTML file. The code checks read .html files and URLs.`)
+async function check(targets: string[], args: Args): Promise<number> {
+  const live = targets.filter((target) => /^https?:\/\//i.test(target))
+  if (live.length && live.length < targets.length)
+    throw new Error('Give it files or URLs in one run, not both.')
+  for (const target of live.length ? [] : targets) {
+    if (!existsSync(target) || !statSync(target).isFile())
+      throw new Error(`No file at ${target}. Give it an HTML file or a URL that starts with http.`)
+    if (!/\.html?$/i.test(target))
+      throw new Error(`${target} is not an HTML file. The code checks read .html files and URLs.`)
+  }
 
   const folder = resolve(args.out ?? '.flowie')
-  const report = live ? await checkUrl(target, now()) : checkFile(target, target, now())
+  const report = live.length ? await checkUrls(targets, now()) : checkFiles(targets, now())
   // Compared with the last run of this target kept in the same folder, when there is one.
   const previous = previousRun(folder, report)
   if (previous) report.since = compare(previous, report)
@@ -104,7 +109,7 @@ async function check(target: string, args: Args): Promise<number> {
   // Shown the short way when the report is inside the folder the command ran in.
   const inside = relative(process.cwd(), join(folder, 'report.html'))
   const page = inside.startsWith('..') ? join(folder, 'report.html') : inside
-  console.log(terminalSummary(report, page, target))
+  console.log(terminalSummary(report, page, targets.join(' ')))
   if (args.flags.has('--review')) console.log(`  ${COPY.reviewNotBuilt}\n`)
 
   if (report.findings.length) return 1
@@ -127,7 +132,7 @@ async function main(argv: string[]): Promise<number> {
     if (!second) throw new Error('Give it the saved report to turn into a page.')
     return renderSaved(second, args)
   }
-  return check(first, args)
+  return check(args.words, args)
 }
 
 // Anything that goes wrong here means nothing was checked. It must never look like "a check failed".

@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { checkFile } from '../dist/checks/run.js'
+import { checkFile, checkFiles } from '../dist/checks/run.js'
 import { renderReport } from '../dist/report/render.js'
 
 const PAGES = {
@@ -64,6 +64,27 @@ test('a menu written as a plain list is checked, and links inside sentences are 
     2,
     'the list menu and the tab row; no sentence or bullet is a menu',
   )
+})
+
+test('several pages in one run give one report with every finding tied to its page', () => {
+  const pages = [
+    'examples/pages/menu-order.html',
+    'examples/pages/empty-links.html',
+    'examples/pages/rendered.html',
+  ]
+  const report = checkFiles(pages, WHEN)
+  const saved = 'test/expected/several-pages.json'
+  if (process.env.UPDATE || !existsSync(saved)) writeFileSync(saved, stable(report))
+  assert.equal(stable(report), readFileSync(saved, 'utf8'))
+  assert.equal(report.target, 'examples/pages')
+  assert.deepEqual(report.pages, pages)
+  assert.ok(report.findings.every((finding) => pages.includes(finding.page)))
+  assert.match(report.coverage, /Nothing to check on: examples\/pages\/rendered\.html\./)
+  assert.deepEqual(report.unchecked, ['examples/pages/rendered.html'])
+  const html = renderReport(report)
+  assert.match(html, /Files: examples\/pages · 3 files/)
+  assert.match(html, /Files with nothing to check/)
+  assert.doesNotMatch(html, /Files with no problems/)
 })
 
 const run = (...args) =>

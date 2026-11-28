@@ -63,6 +63,15 @@ export const WORDS = {
   /** What the run read, with counts, so a reader can see at a glance whether the page was really seen. */
   read: (page: Page, groups: number, links: number, headings: number) =>
     `Read 1 ${page.kind === 'file' ? 'file' : 'page in a browser'}: ${page.name}. Found ${count(groups, 'menu or tab strip', 'menus or tab strips')}, ${count(links, 'link')} and ${count(headings, 'heading')}.`,
+  readMany: (page: Page, pages: number, groups: number, links: number, headings: number) =>
+    `Read ${pages} ${page.kind === 'file' ? 'files' : 'pages in a browser'}. Found ${count(groups, 'menu or tab strip', 'menus or tab strips')}, ${count(links, 'link')} and ${count(headings, 'heading')}.`,
+  nothingOn: (names: string[]) => `Nothing to check on: ${names.join(', ')}.`,
+  nothingOnAny: 'Nothing on these pages for this rule to check.',
+  failedOn: (failed: number, pages: number) => `Problems on ${failed} of ${pages} pages.`,
+  builtByScriptMany: (files: number) =>
+    files === 1
+      ? '1 file has no content of its own: a script builds its page. Run the site and give FLOWIE the URL.'
+      : `${files} files have no content of their own: a script builds their pages. Run the site and give FLOWIE the URLs.`,
   builtByScript:
     'The file has no content of its own: a script builds the page. Run the site and give FLOWIE the URL.',
 

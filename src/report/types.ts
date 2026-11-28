@@ -73,6 +73,8 @@ export interface Report {
   checks?: RuleResult[]
   /** Every page the run covered, when it covered more than one. */
   pages?: string[]
+  /** Pages of a several-page run on which no rule had anything to look at. They are not clean pages. */
+  unchecked?: string[]
   /** Present when an earlier run of the same target was found to compare with. */
   since?: Since
 }

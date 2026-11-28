@@ -1,0 +1,147 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "examples/pages",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "invariant_failures": 5,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 5,
+    "low": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "indexed-order",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Deploy\" link · line 12 of examples/pages/menu-order.html",
+      "defect": "\"Deploy\" is 3rd in the menu and 2nd on the page.",
+      "consequence": "The menu and the page list the same sections in a different order.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "put the menu and the page in the same order.",
+      "page": "examples/pages/menu-order.html"
+    },
+    {
+      "id": "F2",
+      "invariant": "control-has-effect",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"our pricing\" link · line 11 of examples/pages/empty-links.html",
+      "defect": "\"our pricing\" link points to \"#pricing\", which is not on this page.",
+      "consequence": "Clicking it goes nowhere.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "add the section or fix the address.",
+      "page": "examples/pages/empty-links.html"
+    },
+    {
+      "id": "F3",
+      "invariant": "control-has-effect",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Careers\" link · line 21 of examples/pages/empty-links.html",
+      "defect": "\"Careers\" link has no address.",
+      "consequence": "Clicking it does nothing.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "give it an address, or make it a button.",
+      "page": "examples/pages/empty-links.html"
+    },
+    {
+      "id": "F4",
+      "invariant": "control-has-effect",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Press\" link · line 22 of examples/pages/empty-links.html",
+      "defect": "\"Press\" link has no address.",
+      "consequence": "Clicking it does nothing.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "give it an address, or make it a button.",
+      "page": "examples/pages/empty-links.html"
+    },
+    {
+      "id": "F5",
+      "invariant": "control-has-effect",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Status\" link · line 23 of examples/pages/empty-links.html",
+      "defect": "\"Status\" link has no address.",
+      "consequence": "Clicking it does nothing.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "give it an address, or make it a button.",
+      "page": "examples/pages/empty-links.html"
+    }
+  ],
+  "coverage": "Read 3 files. Found 1 menu or tab strip, 12 links and 6 headings. Nothing to check on: examples/pages/rendered.html. 1 file has no content of its own: a script builds its page. Run the site and give FLOWIE the URL.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Guide\" menu: 4 links, 4 headings. All match.",
+          "detail": "Install · Configure · Deploy · Troubleshoot",
+          "where": "\"Guide\" menu · line 9 of examples/pages/menu-order.html"
+        }
+      ]
+    },
+    {
+      "rule": "count-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Guide\" menu: 4 links, 4 sections. Every link has one.",
+          "detail": "Install · Configure · Deploy · Troubleshoot",
+          "where": "\"Guide\" menu · line 9 of examples/pages/menu-order.html"
+        }
+      ]
+    },
+    {
+      "rule": "indexed-order",
+      "status": "failed",
+      "summary": "Problems on 1 of 3 pages."
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "failed",
+      "summary": "Problems on 1 of 3 pages."
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "not-checked"
+    },
+    {
+      "rule": "operand-order",
+      "status": "not-checked"
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ],
+  "pages": [
+    "examples/pages/menu-order.html",
+    "examples/pages/empty-links.html",
+    "examples/pages/rendered.html"
+  ],
+  "unchecked": [
+    "examples/pages/rendered.html"
+  ]
+}

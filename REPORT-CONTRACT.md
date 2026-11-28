@@ -165,10 +165,12 @@ A rule is `failed` exactly when the report has a finding for it that code
 found. A rule that is `passed` or `nothing-to-check` has none.
 
 A run that covered more than one page may also list them in `pages`, an array
-of strings, after `checks`.
+of strings, after `checks`, followed by `unchecked`: the pages on which no rule
+had anything to look at. Those are not clean pages and must not be shown as
+clean.
 
 A run that found an earlier run of the same target to compare with may add
-`since`, after `pages`: `previous` (the earlier run's timestamp), `fixed` (the
+`since`, after those: `previous` (the earlier run's timestamp), `fixed` (the
 earlier findings this run no longer has, each with `invariant`, `defect`,
 `location` and, when present, `page`), `added` (the ids of findings the
 earlier run did not have) and `still` (how many both have). Only findings code

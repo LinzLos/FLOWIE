@@ -1,8 +1,14 @@
 // What a run prints in the terminal: the verdict, each problem with its rule and place, the tally, and where the report page is.
 import { COPY } from './report/copy.js'
 import { RULES, titleFor } from './report/rules.js'
-import type { Report } from './report/types.js'
+import type { Finding, Report } from './report/types.js'
 import { nothingChecked } from './report/verdict.js'
+
+/** In a run of several pages, a live page's location does not say which page, so the page is put in front. */
+const placeOf = (finding: Finding) =>
+  finding.page && !finding.location.includes(finding.page)
+    ? `${finding.page} · ${finding.location}`
+    : finding.location
 
 const TALLY = [
   ['failed', 'failed'],
@@ -26,7 +32,7 @@ export function terminalSummary(report: Report, reportPath: string, typed: strin
     if (mine.length === 0) continue
     lines.push(`  ✗ ${titleFor(rule.name, true).padEnd(40)} ${rule.name}`)
     for (const finding of mine)
-      lines.push(`      ${finding.defect.replace(/\.$/, '')}`, `      ${finding.location}`, '')
+      lines.push(`      ${finding.defect.replace(/\.$/, '')}`, `      ${placeOf(finding)}`, '')
   }
 
   const checks = report.checks ?? []

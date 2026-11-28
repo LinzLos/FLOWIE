@@ -3,6 +3,14 @@
 All notable changes to FLOWIE are documented here. Versions track the script
 in `scripts/versions/`; `manifest.json` always points at the current release.
 
+## Unreleased
+
+- Report contract 1.2: a report says what ran (`engine`: code, model or both)
+  and a run that used the code checks lists what each rule checked (`checks`).
+  A code-only report has no Contract or Verified clean section. Model-run
+  reports are unchanged. `scripts/check_report.py` checks that each rule's
+  status agrees with the findings.
+
 ## [2.10] — 2026-11
 
 - Current release. Makes the **fact-or-opinion mark a rule instead of a

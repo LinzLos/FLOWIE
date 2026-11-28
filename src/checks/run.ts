@@ -59,7 +59,7 @@ export function checkFile(path: string, target: string, date: string): Report {
   return {
     tool: 'FLOWIE',
     script_version: scriptVersion(),
-    contract_version: '1.1',
+    contract_version: '1.2',
     target,
     target_type: 'files',
     lens: 'all',

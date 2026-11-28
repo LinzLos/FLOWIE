@@ -1,7 +1,7 @@
 {
   "tool": "FLOWIE",
   "script_version": "2.10",
-  "contract_version": "1.1",
+  "contract_version": "1.2",
   "target": "http://localhost:5173/settings",
   "target_type": "url",
   "lens": "all",
@@ -40,6 +40,7 @@
       "fix": "add the section or remove the link."
     }
   ],
+  "coverage": "Read 1 page: the Settings page.",
   "checks": [
     {
       "rule": "label-parity",

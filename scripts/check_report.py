@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Checks FLOWIE reports against REPORT-CONTRACT.md (v1.0 and v1.1): envelope, finding fields, worst-first order, counts, body sections, and that each finding's kind matches its name.
+# Checks FLOWIE reports against REPORT-CONTRACT.md (v1.0 to v1.2): envelope, finding fields, worst-first order, counts, body sections, that each finding's kind matches its name, and that a code run's per-rule results agree with its findings.
 #
 # Usage:  python3 scripts/check_report.py operator/reports/<report>.md [more reports...]
 #
@@ -14,6 +14,10 @@
 # and candidate:<name> are judgment; no other names are allowed. For a report
 # that declares contract 1.1 or later a mismatch is a problem. For a 1.0 report
 # it stays a warning, as it was when those reports were written.
+#
+# What ran: contract 1.2 adds `engine` (code, model or both) and `checks`, the
+# per-rule results of the code checks. A code-only report has no `contract` or
+# `verified_clean` section, and every rule's status must agree with the findings.
 import json
 import os
 import re
@@ -24,8 +28,14 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENVELOPE = ["tool", "script_version", "contract_version", "target", "target_type",
             "lens", "timestamp", "invariant_failures", "counts"]
 BODY = ["findings", "contract", "verified_clean", "coverage"]
+# Where the optional 1.2 fields sit among the others.
+ORDER = ENVELOPE[:7] + ["engine"] + ENVELOPE[7:] + BODY + ["checks", "pages"]
+MODEL_SECTIONS = ["contract", "verified_clean"]
 FINDING = ["id", "invariant", "kind", "severity", "location", "defect",
            "consequence", "source", "verified"]
+FINDING_OPTIONAL = ["fix", "page", "by"]
+ENGINES = {"code", "model", "both"}
+STATUSES = {"passed", "failed", "nothing-to-check", "not-checked"}
 RANK = {"critical": 4, "high": 3, "medium": 2, "low": 1}
 TARGET_TYPES = {"folder", "files", "url", "screenshot", "prose", "mcp"}
 LENSES = {"all", "navigator", "friction", "a11y"}
@@ -86,12 +96,25 @@ def in_order(keys, wanted):
 
 def check(report):
     problems, warnings = [], []
+    newer = at_least(report.get("contract_version"), (1, 2))
+    engine = report.get("engine", "model") if newer else "model"
+    if newer and engine not in ENGINES:
+        problems.append(f"engine {engine!r} is not code, model or both")
+        engine = "model"
     for key in ENVELOPE + BODY:
-        if key not in report:
-            problems.append(f"missing '{key}'")
-    if not in_order(list(report), ENVELOPE + BODY):
+        if key in report:
+            continue
+        if engine == "code" and key in MODEL_SECTIONS:
+            continue
+        problems.append(f"missing '{key}'")
+    if engine == "code":
+        for key in MODEL_SECTIONS:
+            if key in report:
+                problems.append(f"'{key}' is in a code-only report (a model writes that section)")
+    known = ORDER if newer else ENVELOPE + BODY
+    if not in_order(list(report), known):
         warnings.append("top-level fields are not in the contract's order")
-    extra = [k for k in report if k not in ENVELOPE + BODY]
+    extra = [k for k in report if k not in known]
     if extra:
         warnings.append(f"fields the contract does not define: {extra}")
     if report.get("target_type") not in TARGET_TYPES:
@@ -121,7 +144,7 @@ def check(report):
         if fid in seen:
             problems.append(f"{fid}: id used twice")
         seen.add(fid)
-        if not in_order(list(finding), FINDING + ["fix"]):
+        if not in_order(list(finding), FINDING + FINDING_OPTIONAL):
             warnings.append(f"{fid}: fields are not in the contract's order")
         kind = finding.get("kind")
         if kind not in ("deterministic", "judgment"):
@@ -155,6 +178,9 @@ def check(report):
             problems.append(f"{fid}: {severity} listed after a lower severity (not worst-first)")
         previous = RANK[severity]
 
+    if engine in ("code", "both"):
+        problems.extend(check_rules(report, findings, engine, names))
+
     if report.get("invariant_failures") != len(findings):
         problems.append(f"invariant_failures is {report.get('invariant_failures')} but there are {len(findings)} findings")
     if report.get("counts") != tally:
@@ -165,6 +191,46 @@ def check(report):
     if "coverage" in report and not str(report["coverage"]).strip():
         problems.append("coverage note is empty")
     return problems, warnings, tally
+
+
+def check_rules(report, findings, engine, names):
+    """Contract 1.2, section 5a: each rule's status has to agree with the findings code found."""
+    problems = []
+    checks = report.get("checks")
+    if not isinstance(checks, list) or not checks:
+        return ["'checks' is missing or empty, and the code checks ran"]
+    status = {}
+    for entry in checks:
+        rule = entry.get("rule") if isinstance(entry, dict) else None
+        if not rule:
+            problems.append("a 'checks' entry has no rule")
+            continue
+        if names is not None and rule not in names:
+            problems.append(f"checks: {rule!r} is not a named invariant")
+        if rule in status:
+            problems.append(f"checks: {rule} is listed twice")
+        if entry.get("status") not in STATUSES:
+            problems.append(f"checks: {rule} has status {entry.get('status')!r}")
+        status[rule] = entry.get("status")
+
+    by_code = {}
+    for finding in findings:
+        name = finding.get("invariant")
+        ran = status.get(name) in ("passed", "failed", "nothing-to-check")
+        who = finding.get("by") or ("code" if ran and finding.get("kind") == "deterministic" else "model")
+        if who not in ("code", "model"):
+            problems.append(f"{finding.get('id', '?')}: 'by' is {who!r}, not code or model")
+        if engine == "code" and (who != "code" or not ran):
+            problems.append(f"{finding.get('id', '?')}: {name} is in a code-only report but code did not run that rule")
+        if who == "code":
+            by_code[name] = by_code.get(name, 0) + 1
+    for rule, state in status.items():
+        count = by_code.get(rule, 0)
+        if state == "failed" and count == 0:
+            problems.append(f"checks: {rule} is failed but has no finding")
+        if state in ("passed", "nothing-to-check", "not-checked") and count:
+            problems.append(f"checks: {rule} is {state} but code reported {count} finding(s) for it")
+    return problems
 
 
 def main(paths):

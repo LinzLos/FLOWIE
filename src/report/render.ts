@@ -121,6 +121,9 @@ function findingRow(finding: Finding, withConsequence: boolean, label = ''): str
           </div>`
 }
 
+/** The heuristic or candidate a finding is named for, as words: "information access cost". */
+const named = (finding: Finding) => finding.invariant.replace(/^[a-z]+:/, '').replaceAll('-', ' ')
+
 /** Marks a finding the run before this one did not have. */
 const newTag = (finding: Finding, added: Set<string>) =>
   added.has(finding.id) ? `<span class="tag tag-info">${COPY.tagNew}</span> ` : ''
@@ -317,8 +320,8 @@ function aiSection(report: Report, facts: Finding[], review: Finding[]): string 
     const rows = review.map((finding) => {
       const candidate = finding.invariant.startsWith('candidate:')
       const tag = candidate
-        ? `<span class="tag tag-info">${COPY.candidate}</span> `
-        : `<span class="tag">${COPY.opinion}</span> `
+        ? `<span class="tag tag-info">${COPY.candidate}: ${escapeHtml(named(finding))}</span> `
+        : `<span class="tag">${COPY.opinion}: ${escapeHtml(named(finding))}</span> `
       return findingRow(finding, true, tag)
     })
     items.push(group(false, COPY.groupReview, review.length, capped(rows), 'muted'))

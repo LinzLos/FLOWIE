@@ -109,7 +109,12 @@ export const COPY = {
 
   // What the terminal says about the AI review.
   sending: (tokens: number, command: string) =>
-    `Asking your agent (${command}). About ${tokens.toLocaleString('en-US')} tokens go to it; what that costs is set by your agent. Its answers can change between runs.`,
+    `Asking your agent: ${command} · about ${Math.max(1, Math.round(tokens / 1000))}k tokens, billed by your agent`,
+  waiting: 'Waiting for your agent…',
+  doneIn: (seconds: number) => `done in ${seconds}s.`,
+  agentStopped: 'stopped.',
+  agentLastLines: 'The last lines it printed:',
+  agentLog: (path: string) => `Everything it printed: ${path}`,
   noAgent: (mode: string, promptPath: string, command: string) =>
     [
       `No AI agent is set, so the ${mode} prompt was saved: ${promptPath}`,

@@ -47,6 +47,28 @@ test('a review joins the code checks in one report, and both checkers accept it'
   assert.equal(python.status, 0, String(python.stdout))
 })
 
+test("the agent's progress is saved, never shown, unless it fails", () => {
+  const out = folder()
+  const good = run(out, FAILING, '--review', '--agent', agent('good'))
+  assert.doesNotMatch(good.text, /STAND-IN NOISE|flowie-script start/)
+  assert.match(good.text, /Waiting for your agent… done in \d+s\./)
+  assert.match(
+    good.text,
+    /Asking your agent: node test\/agents\/stand-in\.mjs good · about \d+k tokens/,
+  )
+  assert.match(readFileSync(join(out, 'review-agent-log.txt'), 'utf8'), /STAND-IN NOISE/)
+
+  const failed = run(folder(), FAILING, '--review', '--agent', agent('fails'))
+  assert.match(failed.text, /The last lines it printed:[\s\S]*Error: not signed in/)
+  assert.match(failed.text, /Everything it printed: .*review-agent-log\.txt/)
+})
+
+test('an agent that repeats the prompt is read from its own answer, not the example', () => {
+  const { report } = run(folder(), FAILING, '--review', '--agent', agent('echo'))
+  assert.equal(report.engine, 'both')
+  assert.doesNotMatch(JSON.stringify(report), /Net Flow/)
+})
+
 test('what an agent finds never changes pass or fail', () => {
   const { status, report } = run(folder(), CLEAN, '--review', '--agent', agent('good'))
   assert.equal(report.findings.filter((finding) => finding.by === 'model').length, 3)

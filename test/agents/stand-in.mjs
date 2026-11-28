@@ -1,9 +1,12 @@
 // A stand-in for an AI agent, for the tests: it reads the prompt as any agent would and prints a fixed answer, so the review path is tested with no model and no cost.
-// Usage: node test/agents/stand-in.mjs <good|made-up-rule|no-report|silent|fails|verify|map|half-map>
+// Usage: node test/agents/stand-in.mjs <good|echo|made-up-rule|no-report|silent|fails|verify|map|half-map>
 import { readFileSync } from 'node:fs'
 
 const prompt = readFileSync(0, 'utf8')
 const kind = process.argv[2] ?? 'good'
+
+// Like some real agents, it prints what it is doing, and the whole prompt, on its error output.
+process.stderr.write(`working\n${prompt}\nSTAND-IN NOISE\n`)
 
 const finding = (id, invariant, severity, defect) => ({
   id,
@@ -42,13 +45,18 @@ const report = {
 
 const answers = {
   good: () => `Here is the report.\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n`,
+  // Repeats the prompt (and with it the contract's example report) before its own answer.
+  echo: () => `${prompt}\n${JSON.stringify(report)}`,
   'made-up-rule': () => {
     report.findings[1].invariant = 'looks-odd'
     return JSON.stringify(report)
   },
   'no-report': () => 'I looked at the page and it seems fine to me.',
   silent: () => '',
-  fails: () => process.exit(3),
+  fails: () => {
+    process.stderr.write('Error: not signed in\n')
+    process.exit(3)
+  },
   // Only R1 is still there; the other earlier finding is fixed.
   verify: () => {
     report.findings = [

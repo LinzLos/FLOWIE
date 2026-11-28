@@ -47,7 +47,7 @@ export function takeReview(
   code?: Report,
   earlier?: Finding[],
 ): Reviewed {
-  const found = findReport(answer)
+  const found = findReport(answer, true)
   if (!found)
     return {
       ok: false,

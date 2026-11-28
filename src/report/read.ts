@@ -36,9 +36,15 @@ function objectTexts(text: string): string[] {
   return found
 }
 
-/** The first FLOWIE report in a piece of text, or none. An agent's answer may wrap it in a sentence or a code fence. */
-export function findReport(text: string): Report | undefined {
-  for (const candidate of objectTexts(text)) {
+/**
+ * The first FLOWIE report in a piece of text, or none; the last one when `last` is set. An agent's
+ * answer may wrap its report in a sentence or a code fence, and an agent that repeats the prompt
+ * first would repeat the contract's example report too, so an answer is read from the end.
+ */
+export function findReport(text: string, last = false): Report | undefined {
+  const candidates = objectTexts(text)
+  if (last) candidates.reverse()
+  for (const candidate of candidates) {
     try {
       const parsed: unknown = JSON.parse(candidate)
       if (

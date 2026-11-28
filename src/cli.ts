@@ -9,7 +9,7 @@ import { readReport } from './report/read.js'
 import { renderReport } from './report/render.js'
 import type { Finding, Report } from './report/types.js'
 import { foundBy, nothingChecked } from './report/verdict.js'
-import { askAgent } from './review/agent.js'
+import { askAgent, lastLines } from './review/agent.js'
 import { takeReview } from './review/merge.js'
 import { MAP_HEADINGS, buildPrompt, type Ask, type Content, type Mode } from './review/prompt.js'
 import { classify, type Target } from './target.js'
@@ -145,7 +145,12 @@ function answerTo(
   args: Args,
   folder: string,
   again: string,
-): { text?: string; answerPath: string; notes: string[] } {
+): {
+  text?: string
+  answerPath: string
+  notes: string[]
+  ran?: { agent: string; seconds: number }
+} {
   const prompt = buildPrompt(ask)
   const promptPath = join(folder, `${mode}-prompt.md`)
   const answerPath = join(folder, `${mode}-answer.md`)
@@ -157,11 +162,22 @@ function answerTo(
   const agent = args.values.get('--agent') ?? process.env.FLOWIE_AGENT
   if (!agent) return { answerPath, notes: [COPY.noAgent(mode, shown(promptPath), again)] }
 
-  console.log(`\n  ${COPY.sending(prompt.tokens, agent)}\n`)
+  // The cost is said before the agent is asked. What the agent prints as it works is saved, not shown.
+  console.log(`\n  ${COPY.sending(prompt.tokens, agent)}`)
+  process.stdout.write(`  ${COPY.waiting}`)
   const answer = askAgent(agent, prompt.text, promptPath)
-  if (!answer.ok) return { answerPath, notes: [COPY.reviewFailed(answer.why)] }
+  const logPath = join(folder, `${mode}-agent-log.txt`)
+  write(logPath, answer.log)
+  if (!answer.ok) {
+    console.log(` ${COPY.agentStopped}\n`)
+    const last = lastLines(answer.log)
+    const said = last.length ? [COPY.agentLastLines, ...last.map((line) => `  ${line}`)] : []
+    const failed = [COPY.reviewFailed(answer.why), ...said, COPY.agentLog(shown(logPath))]
+    return { answerPath, notes: [failed.join('\n  ')] }
+  }
+  console.log(` ${COPY.doneIn(answer.seconds)}`)
   write(answerPath, answer.text)
-  return { text: answer.text, answerPath, notes: [] }
+  return { text: answer.text, answerPath, notes: [], ran: { agent, seconds: answer.seconds } }
 }
 
 async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): Promise<number> {

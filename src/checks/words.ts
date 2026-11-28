@@ -101,6 +101,30 @@ export const WORDS = {
       `${WORDS.groupName(group)}: ${WORDS.entries(group, sections)}, ${count(sections, 'section')}. Same order.`,
   },
 
+  listed: {
+    defect: (heading: string, shown: string[]) => `"${heading}" shows them as ${shown.join(', ')}.`,
+    consequence: 'Readers follow the heading, then have to re-map it against what is below it.',
+    fix: 'reorder the items, or reword the heading.',
+    none: 'No heading here names two or more things that appear below it.',
+    failed: (headings: number, wrong: number) =>
+      `${count(headings, 'heading')} that ${headings === 1 ? 'names' : 'name'} a list. ${wrong === 1 ? '1 is' : `${wrong} are`} out of order.`,
+    passed: (heading: string) => `"${heading}": shown in the order it names.`,
+  },
+
+  formula: {
+    defect: (formula: string, shownFirst: string, shownSecond: string) =>
+      `"${formula}", but ${shownFirst} is shown before ${shownSecond}.`,
+    proof: (asShown: string, printed: string) =>
+      ` Read in that order it gives ${asShown}, not the ${printed} shown.`,
+    consequence: 'Read left to right, the numbers give the wrong sign.',
+    fix: 'show the inputs in the order the formula uses them.',
+    none: 'No formula is printed here beside its inputs.',
+    failed: (formulas: number, wrong: number) =>
+      `${count(formulas, 'printed formula', 'printed formulas')}. ${wrong === 1 ? '1 has' : `${wrong} have`} its inputs out of order.`,
+    passed: (formula: string, first: string, second: string) =>
+      `"${formula}": ${first} is shown before ${second}.`,
+  },
+
   links: {
     name: (label: string) => (label ? `"${label}" link` : 'Link'),
     noAddress: (label: string) => `${WORDS.links.name(label)} has no address.`,

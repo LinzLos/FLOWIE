@@ -3,9 +3,11 @@ import { readFileSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import { controlHasEffect } from './control-has-effect.js'
 import { countParity } from './count-parity.js'
+import { enumerationOrder } from './enumeration-order.js'
 import { findGroups, type Group } from './groups.js'
 import { indexedOrder } from './indexed-order.js'
 import { labelParity } from './label-parity.js'
+import { operandOrder } from './operand-order.js'
 import { readUrl } from '../page/browser.js'
 import { parsePage, type Page } from '../page/read.js'
 import { RULES } from '../report/rules.js'
@@ -24,6 +26,8 @@ const CHECKS: Record<string, Check> = {
   'count-parity': countParity,
   'indexed-order': indexedOrder,
   'control-has-effect': controlHasEffect,
+  'enumeration-order': enumerationOrder,
+  'operand-order': operandOrder,
 }
 
 const RANK: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1 }

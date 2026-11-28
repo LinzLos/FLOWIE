@@ -117,11 +117,13 @@
     },
     {
       "rule": "enumeration-order",
-      "status": "not-checked"
+      "status": "nothing-to-check",
+      "summary": "Nothing on these pages for this rule to check."
     },
     {
       "rule": "operand-order",
-      "status": "not-checked"
+      "status": "nothing-to-check",
+      "summary": "Nothing on these pages for this rule to check."
     },
     {
       "rule": "value-parity",

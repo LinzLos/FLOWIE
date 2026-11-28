@@ -12,6 +12,7 @@ import { renderReport } from '../dist/report/render.js'
 const PAGES = {
   'case-004-label-parity': 'cases/004-label-parity/input.html',
   'case-005-count-parity': 'cases/005-count-parity/input.html',
+  'case-008-enumeration-order': 'cases/008-enumeration-order/input.html',
   'menu-order': 'examples/pages/menu-order.html',
   'empty-links': 'examples/pages/empty-links.html',
   'rendered-as-file': 'examples/pages/rendered.html',
@@ -85,6 +86,30 @@ test('several pages in one run give one report with every finding tied to its pa
   assert.match(html, /Files: examples\/pages · 3 files/)
   assert.match(html, /Files with nothing to check/)
   assert.doesNotMatch(html, /Files with no problems/)
+})
+
+test('case 008: both order defects are caught, with the arithmetic, and the correct table is left alone', () => {
+  const page = PAGES['case-008-enumeration-order']
+  const report = checkFile(page, page, WHEN)
+  assert.deepEqual(
+    report.findings.map((finding) => [finding.invariant, finding.defect]),
+    [
+      ['enumeration-order', '"Inflow vs. Outflow" shows them as Outflow, Inflow.'],
+      [
+        'operand-order',
+        '"Net flow = inflow − outflow", but Outflow is shown before Inflow. Read in that order it gives −16, not the +16 shown.',
+      ],
+    ],
+  )
+  assert.ok(report.findings.every((finding) => !/Received|Cleared/.test(finding.defect)))
+})
+
+test('the two order rules find nothing on any page written for another rule', () => {
+  for (const [name, page] of Object.entries(PAGES)) {
+    if (name === 'case-008-enumeration-order') continue
+    const rules = checkFile(page, page, WHEN).findings.map((finding) => finding.invariant)
+    assert.ok(!rules.includes('enumeration-order') && !rules.includes('operand-order'), name)
+  }
 })
 
 const run = (...args) =>

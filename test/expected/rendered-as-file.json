@@ -39,11 +39,13 @@
     },
     {
       "rule": "enumeration-order",
-      "status": "not-checked"
+      "status": "nothing-to-check",
+      "summary": "No heading here names two or more things that appear below it."
     },
     {
       "rule": "operand-order",
-      "status": "not-checked"
+      "status": "nothing-to-check",
+      "summary": "No formula is printed here beside its inputs."
     },
     {
       "rule": "value-parity",

@@ -1,5 +1,6 @@
 // The part of control-has-effect code can prove without clicking: every link has somewhere to go.
 import type { El } from '../page/read.js'
+import { isRoute } from './groups.js'
 import type { Check } from './run.js'
 import { WORDS } from './words.js'
 
@@ -57,7 +58,7 @@ export const controlHasEffect: Check = (page, groups) => {
       )
       continue
     }
-    if (!href.startsWith('#') || inGroup.has(el)) continue
+    if (!href.startsWith('#') || isRoute(href) || inGroup.has(el)) continue
     const id = decoded(href.slice(1))
     // "#top" scrolls to the top of any page, with or without something named "top".
     if (id.toLowerCase() === 'top' || page.byId.has(id) || named.has(id)) continue

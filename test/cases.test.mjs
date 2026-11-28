@@ -18,6 +18,7 @@ const PAGES = {
   'rendered-as-file': 'examples/pages/rendered.html',
   clean: 'test/pages/clean.html',
   'plain-list': 'test/pages/plain-list.html',
+  'edge-cases': 'test/pages/edge-cases.html',
 }
 const WHEN = '2026-01-01T09:00:00+00:00'
 
@@ -104,9 +105,20 @@ test('case 008: both order defects are caught, with the arithmetic, and the corr
   assert.ok(report.findings.every((finding) => !/Received|Cleared/.test(finding.defect)))
 })
 
+test('app routes are not missing sections, a styled part of a word is not a new word, and decimals subtract', () => {
+  const page = PAGES['edge-cases']
+  const report = checkFile(page, page, WHEN)
+  assert.deepEqual(
+    report.findings.map((finding) => finding.defect),
+    [
+      '"Remaining = budget − spent", but Spent is shown before Budget. Read in that order it gives −0.2, not the +0.2 shown.',
+    ],
+  )
+})
+
 test('the two order rules find nothing on any page written for another rule', () => {
   for (const [name, page] of Object.entries(PAGES)) {
-    if (name === 'case-008-enumeration-order') continue
+    if (name === 'case-008-enumeration-order' || name === 'edge-cases') continue
     const rules = checkFile(page, page, WHEN).findings.map((finding) => finding.invariant)
     assert.ok(!rules.includes('enumeration-order') && !rules.includes('operand-order'), name)
   }

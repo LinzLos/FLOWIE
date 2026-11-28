@@ -32,10 +32,21 @@ const clean = (text: string) => text.replace(/\s+/g, ' ').trim()
 /** Text a reader would never see is left out of an element's text. */
 const UNSEEN = new Set(['script', 'style', 'template', 'noscript'])
 
+/**
+ * Tags that only style words. Text runs straight through them, so "Pric<em>ing</em>" reads "Pricing".
+ * Every other element starts and ends a word, as a link, a list item or a box does on screen. A span is
+ * left out on purpose: apps use spans as separate items far more often than to style part of a word.
+ */
+const STYLING = new Set([
+  ...['em', 'strong', 'b', 'i', 'u', 's', 'mark', 'small', 'sub', 'sup', 'code', 'kbd', 'var'],
+  ...['abbr', 'cite', 'q', 'dfn', 'samp', 'wbr', 'bdi', 'bdo', 'ins', 'del', 'font', 'tt'],
+])
+
 function rawText(node: Node): string {
   if (node.nodeName === '#text') return (node as DefaultTreeAdapterTypes.TextNode).value
   if (!('childNodes' in node) || UNSEEN.has(node.nodeName)) return ''
-  return node.childNodes.map(rawText).join(' ')
+  const inner = node.childNodes.map(rawText).join('')
+  return STYLING.has(node.nodeName) ? inner : ` ${inner} `
 }
 
 export function parsePage(html: string, name: string, kind: Page['kind'] = 'file'): Page {

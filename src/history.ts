@@ -1,5 +1,6 @@
 // Keeps every run of the code checks in the output folder and compares a run with the one before it on the same target: what was fixed, what is new, what is still open.
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Finding, Report, Since } from './report/types.js'
 import { foundBy } from './report/verdict.js'
@@ -18,18 +19,31 @@ function rulesRun(report: Report): Set<string> {
   )
 }
 
-/** Saves the run under runs/, named by its time, so earlier runs are never overwritten. */
+/** When a run happened, as a number. Two timestamps can show the same moment with different offsets, so they are never compared as text. */
+const timeOf = (report: Report) => Date.parse(report.timestamp) || 0
+
+/**
+ * Saves the run under runs/, named by its time and a short mark for its target. Two runs in the same
+ * second, of the same target or different ones, each get their own file.
+ */
 export function saveRun(folder: string, report: Report): void {
   mkdirSync(join(folder, RUNS), { recursive: true })
-  const name = `${report.timestamp.replace(/[^0-9A-Za-z]+/g, '-')}.json`
+  const stamp = report.timestamp.replace(/[^0-9A-Za-z]+/g, '-')
+  const mark = createHash('sha256').update(report.target).digest('hex').slice(0, 8)
+  let name = `${stamp}-${mark}.json`
+  for (let again = 2; existsSync(join(folder, RUNS, name)); again++)
+    name = `${stamp}-${mark}-${again}.json`
   writeFileSync(join(folder, RUNS, name), `${JSON.stringify(report, null, 2)}\n`, 'utf8')
 }
 
-/** The most recent saved run of the same target that used the code checks, or none. */
+/** The most recent saved run of the same target that used the code checks, or none. Call it before saving the new run. */
 export function previousRun(folder: string, report: Report): Report | undefined {
   let names: string[]
   try {
-    names = readdirSync(join(folder, RUNS)).filter((name) => name.endsWith('.json'))
+    // Sorted, so when two saved runs share a moment the one saved later wins, every time.
+    names = readdirSync(join(folder, RUNS))
+      .filter((name) => name.endsWith('.json'))
+      .sort()
   } catch {
     return undefined
   }
@@ -43,8 +57,8 @@ export function previousRun(folder: string, report: Report): Report | undefined 
       continue
     }
     if (saved.tool !== 'FLOWIE' || saved.target !== report.target || !saved.checks) continue
-    if (saved.timestamp >= report.timestamp) continue
-    if (!latest || saved.timestamp > latest.timestamp) latest = saved
+    if (timeOf(saved) > timeOf(report)) continue
+    if (!latest || timeOf(saved) >= timeOf(latest)) latest = saved
   }
   return latest
 }

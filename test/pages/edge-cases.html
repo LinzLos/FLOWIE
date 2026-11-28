@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- A made-up page of things the checks once got wrong: links that are app routes, a label with part of a word in italics, and a formula with decimals. Only the formula is a real problem. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Edge cases</title>
+</head>
+<body>
+  <nav aria-label="App">
+    <a href="#/settings">Settings</a>
+    <a href="#/billing">Billing</a>
+    <a href="#!/help">Help</a>
+  </nav>
+
+  <nav aria-label="On this page">
+    <a href="#pricing">Pric<em>ing</em></a>
+    <a href="#budget"><strong>Bud</strong>get</a>
+  </nav>
+
+  <p>Jump to <a href="#:~:text=Twelve%20people">the team size</a>.</p>
+
+  <section id="pricing">
+    <h2>Pricing</h2>
+    <p>Twelve people use this plan.</p>
+  </section>
+
+  <section id="budget">
+    <h2>Budget</h2>
+    <div class="card">
+      <div class="label">Remaining</div>
+      <div class="value">0.2</div>
+      <p>Remaining = budget − spent.</p>
+      <div><div class="label">Spent</div><div class="value">0.1</div></div>
+      <div><div class="label">Budget</div><div class="value">0.3</div></div>
+    </div>
+  </section>
+</body>
+</html>

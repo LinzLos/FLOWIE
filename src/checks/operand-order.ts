@@ -9,6 +9,10 @@ import type { Checked } from '../report/types.js'
 const FORMULA =
   /([\p{L}][\p{L} ]*?)\s*=\s*([\p{L}][\p{L} ]*?)\s*[-−–]\s*([\p{L}][\p{L} ]*?)(?=\s*(?:[.,;:!?)]|$))/u
 
+/** Decimals do not subtract exactly in a computer (0.3 − 0.1 is not quite 0.2), so numbers are compared and shown to six places. */
+const rounded = (value: number) => Number(value.toFixed(6))
+const sameNumber = (a: number, b: number) => rounded(a) === rounded(b)
+
 interface Formula {
   el: El
   text: string
@@ -69,8 +73,8 @@ export const operandOrder: Check = (page) => {
     )
     const printed = resultLabel ? numberBeside(resultLabel) : undefined
     const proof =
-      a !== undefined && b !== undefined && printed !== undefined && a - b === printed
-        ? WORDS.formula.proof(signed(b - a), signed(printed))
+      a !== undefined && b !== undefined && printed !== undefined && sameNumber(a - b, printed)
+        ? WORDS.formula.proof(signed(rounded(b - a)), signed(printed))
         : ''
     findings.push({
       invariant: 'operand-order',

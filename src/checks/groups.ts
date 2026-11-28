@@ -37,10 +37,16 @@ const PROSE = new Set([
 /** The words of a piece of text, to tell "only links" from "links inside a sentence". */
 const wordsOf = (text: string) => (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ')
 
+/**
+ * True when a "#..." address is not the name of a part of this page: "#/settings" and "#!/x" are routes
+ * in an app that routes by hash, and "#:~:text=" asks the browser to find some words.
+ */
+export const isRoute = (href: string) => /^#(\/|!|:~:)/.test(href)
+
 /** The id an element points at inside this page: a "#billing" link, or a tab that names its panel. */
 function targetIdOf(el: El): string | undefined {
   const href = el.attrs.href
-  if (el.tag === 'a' && href && href.startsWith('#') && href.length > 1) {
+  if (el.tag === 'a' && href && href.startsWith('#') && href.length > 1 && !isRoute(href)) {
     try {
       return decodeURIComponent(href.slice(1))
     } catch {

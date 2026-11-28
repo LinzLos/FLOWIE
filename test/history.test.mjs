@@ -68,3 +68,21 @@ test('the report page shows the comparison', () => {
   assert.match(html, /Fixed since the last run/)
   assert.match(html, /tag-info">New<\/span> &quot;Careers&quot; link has no address\./)
 })
+
+test('two runs in the same second never overwrite each other, whatever their targets', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-history-'))
+  const when = '2026-01-01T09:00:00+00:00'
+  saveRun(folder, checkFile('test/pages/clean.html', 'a.html', when))
+  saveRun(folder, checkFile('test/pages/clean.html', 'b.html', when))
+  saveRun(folder, checkFile('test/pages/clean.html', 'a.html', when))
+  assert.equal(readdirSync(join(folder, 'runs')).length, 3)
+})
+
+test('runs are ordered by the moment they happened, not by how the time is written', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-history-'))
+  // 09:30 at +02:00 is 07:30 UTC, which is before 08:00 UTC even though "09" sorts after "08".
+  saveRun(folder, checkFile('test/pages/clean.html', 'a.html', '2026-01-01T09:30:00+02:00'))
+  saveRun(folder, checkFile('test/pages/clean.html', 'a.html', '2026-01-01T08:00:00+00:00'))
+  const next = checkFile('test/pages/clean.html', 'a.html', '2026-01-01T08:30:00+00:00')
+  assert.equal(previousRun(folder, next).timestamp, '2026-01-01T08:00:00+00:00')
+})

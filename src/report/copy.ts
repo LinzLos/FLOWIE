@@ -1,0 +1,106 @@
+// Every fixed line of text on the report page, in one place, so the words can be edited without touching the layout.
+const plural = (count: number, one: string, many: string) => (count === 1 ? one : many)
+
+/** The words for what was checked, so the report never calls a screenshot or a Figma file a "page". */
+export interface Source {
+  /** Label in the header: "Page", "Screenshot", "Figma file". */
+  label: string
+  a: string
+  the: string
+  many: string
+  Many: string
+  /** Whether the code checks can read this kind of source at all. */
+  codeReads: boolean
+}
+const source = (label: string, name: string, many: string, codeReads: boolean): Source => ({
+  label,
+  a: name === 'files' ? name : `a ${name}`,
+  the: `the ${name}`,
+  many,
+  Many: many.charAt(0).toUpperCase() + many.slice(1),
+  codeReads,
+})
+export const SOURCES: Record<string, Source> = {
+  url: source('Page', 'page', 'pages', true),
+  site: source('Site', 'site', 'pages', true),
+  folder: source('Folder', 'folder', 'files', true),
+  files: source('Files', 'files', 'files', true),
+  screenshot: source('Screenshot', 'screenshot', 'screenshots', false),
+  figma: source('Figma file', 'Figma file', 'frames', false),
+  mcp: source('Design file', 'design file', 'frames', false),
+  prose: source('Description', 'description', 'descriptions', false),
+}
+
+export const COPY = {
+  title: 'FLOWIE report',
+  tagline: 'Catches the UI bugs your tests miss.',
+  rulesVersion: (version: string) => `rules v${version}`,
+  rulesLink: 'What each rule means',
+  rulesUrl: 'https://github.com/LinzLos/FLOWIE#readme',
+  count: (count: number, source: Source) => `${count} ${source.many}`,
+
+  problems: (count: number) => plural(count, '1 problem', `${count} problems`),
+  noProblems: 'No problems',
+  problemsOnPages: (problems: number, withProblems: number, pages: number, source: Source) =>
+    `${plural(problems, '1 problem', `${problems} problems`)} on ${withProblems} of ${pages} ${source.many}`,
+  aiProblems: (count: number) =>
+    `AI review found ${plural(count, '1 problem', `${count} problems`)}`,
+  aiNoProblems: 'AI review found no problems',
+  bothVerdict: (code: number, ai: number) =>
+    `Code checks: ${code === 0 ? 'no problems' : plural(code, '1 problem', `${code} problems`)} · AI review: ${ai === 0 ? 'no problems' : plural(ai, '1 problem', `${ai} problems`)}`,
+
+  sectionCode: 'Code checks',
+  sectionAi: 'AI review',
+  tagCode: 'No model used',
+  tagAiRun: 'Run by a model',
+  tagNotRun: 'Not run',
+  descCode: (count: number) =>
+    `${plural(count, '1 rule', `${count} rules`)}, checked by code. These decide pass or fail.`,
+  descCodeNotRun: (source: Source) =>
+    source.codeReads
+      ? 'Not run. Only the AI review ran this time.'
+      : `Code can't read ${source.a}, so only the AI review ran.`,
+  descAi: (source: Source) =>
+    `An AI agent reads ${source.the}. Its results can change between runs, so they never count as pass or fail.`,
+
+  groupPassed: 'Passed',
+  groupNothing: 'Nothing to check',
+  groupCleanPages: (source: Source) => `${source.Many} with no problems`,
+  groupAiRules: 'Rules that need an AI agent',
+  groupReview: 'Candidates and opinions',
+  groupClean: 'Checked and fine',
+  groupKeep: 'Rules this flow must keep',
+  groupRead: 'What was read',
+
+  fix: 'Fix:',
+  unverified: 'Not verified',
+  candidate: 'Candidate',
+  opinion: 'Opinion',
+
+  showing: (shown: number, total: number) => `Showing ${shown} of ${total}.`,
+  showAll: (total: number) => `Show all ${total}`,
+
+  aiNotRun: (count: number) =>
+    plural(
+      count,
+      'The AI review was not run, so this rule was not checked:',
+      'The AI review was not run, so these rules were not checked:',
+    ),
+  toRun: 'To run the AI review:',
+  reviewCommand: (target: string) => `npx flowie-check ${target} --review`,
+
+  keepIntro: 'Written by the model for this flow. If the flow changes, these must still hold.',
+
+  creditReport: 'Report by',
+  repoLabel: 'FLOWIE on GitHub',
+  repoUrl: 'https://github.com/LinzLos/FLOWIE',
+  creditBuilt: 'Built with',
+  tinyWire: 'Tiny Wire',
+  tinyWireUrl: 'https://linzlos.github.io/tiny-wire/',
+
+  brandMark: 'ZUNIGO',
+  brandUrl: 'https://zunigo.net',
+  brandLabel: "Zunigo, Lindsay Zúñiga's portfolio",
+  brandSign: 'Ship fast, laugh last.',
+  brandHeartLabel: 'made with love',
+}

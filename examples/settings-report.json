@@ -1,0 +1,104 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "2.10",
+  "contract_version": "1.1",
+  "target": "http://localhost:5173/settings",
+  "target_type": "url",
+  "lens": "all",
+  "timestamp": "2026-11-27",
+  "engine": "code",
+  "invariant_failures": 2,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 2,
+    "low": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "label-parity",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Billing\" tab · line 13 of settings.html",
+      "defect": "Tab \"Billing\" opens \"Payments\".",
+      "consequence": "Users click \"Billing\" and land on \"Payments\".",
+      "source": "flowie",
+      "verified": true,
+      "fix": "use one word for both."
+    },
+    {
+      "id": "F2",
+      "invariant": "count-parity",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Webhooks\" link · line 22 of settings.html",
+      "defect": "\"Webhooks\" link has no section.",
+      "consequence": "The link goes nowhere.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "add the section or remove the link."
+    }
+  ],
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "failed",
+      "summary": "3 tabs, 3 headings. 1 doesn't match."
+    },
+    {
+      "rule": "count-parity",
+      "status": "failed",
+      "summary": "6 links, 5 sections. 1 link has no section."
+    },
+    {
+      "rule": "indexed-order",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Settings sections\" tabs: 3 tabs, 3 sections. Same order.",
+          "detail": "Billing → Security → Team",
+          "where": "\"Settings sections\" tabs · line 12 of settings.html"
+        },
+        {
+          "what": "\"Contents\" menu: 5 links, 5 sections. Same order.",
+          "detail": "Getting started → Authentication → Endpoints → Rate limits → Changelog",
+          "where": "\"Contents\" menu · line 17 of settings.html"
+        }
+      ]
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "9 links. Each has an address.",
+          "detail": "3 tabs and 6 menu links",
+          "where": "Whole page · settings.html"
+        }
+      ]
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "nothing-to-check",
+      "summary": "No text here names a list."
+    },
+    {
+      "rule": "operand-order",
+      "status": "nothing-to-check",
+      "summary": "No calculations here."
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

@@ -3,3 +3,8 @@
 ROADMAP.md
 .issuie/
 operator/sweep-targets.txt
+# Build output and installed packages for the flowie-check code.
+node_modules/
+dist/
+# Reports that flowie-check saves when it runs here.
+.flowie/

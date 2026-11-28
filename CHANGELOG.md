@@ -10,6 +10,15 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
   A code-only report has no Contract or Verified clean section. Model-run
   reports are unchanged. `scripts/check_report.py` checks that each rule's
   status agrees with the findings.
+- `flowie-check --review` adds a review by the developer's own AI agent to the
+  same report as the code checks. The agent is any command that reads a
+  prompt and prints an answer; with none named, the prompt is saved to paste
+  into any agent and the answer is handed back with `--answer`. The prompt is
+  the script, the report contract and the target, with no vendor's name in
+  it. The answer is checked against the contract by code before it is shown,
+  and what an agent finds never changes the exit code. `flowie-check verify`
+  asks only whether the last review's findings are fixed; `flowie-check map`
+  asks only for the shape of a system.
 
 ## [2.10] — 2026-11
 

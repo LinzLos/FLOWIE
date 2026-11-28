@@ -1,5 +1,6 @@
 // Turns a FLOWIE report into one self-contained HTML page, built with Tiny Wire.
 import { readFileSync } from 'node:fs'
+import { conform } from './conform.js'
 import { COPY, SOURCES, type Source } from './copy.js'
 import { RULES, holdsFor, titleFor } from './rules.js'
 import type { Finding, Report, RuleResult, Severity } from './types.js'
@@ -353,9 +354,14 @@ function aiSection(report: Report, facts: Finding[], review: Finding[]): string 
         'muted',
       ),
     )
+  // The answer an agent gave is only as good as its shape: code checks that shape and the page says how it went.
+  const conforms = conform(report).problems.length === 0
+  const checked = conforms
+    ? `<span class="tag tag-success">${COPY.tagConforms}</span>`
+    : `<span class="tag tag-danger">${COPY.tagNotConforming}</span>`
   return section(
     COPY.sectionAi,
-    `<span class="tag tag-warn">${COPY.tagAiRun}</span>`,
+    `<span class="report-tags"><span class="tag tag-warn">${COPY.tagAiRun}</span> ${checked}</span>`,
     descAi,
     items,
   )

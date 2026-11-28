@@ -103,7 +103,39 @@ export const COPY = {
   reviewCommand: (target: string) => `npx flowie-check ${target} --review`,
   terminalWaiting: (count: number) =>
     `${plural(count, '1 rule needs', `${count} rules need`)} an AI agent. To include ${plural(count, 'it', 'them')}, run:`,
-  reviewNotBuilt: 'The AI review (--review) is not built yet. Only the code checks ran.',
+  tagConforms: 'Checked against the contract',
+  tagNotConforming: 'Does not match the contract',
+
+  // What the terminal says about the AI review.
+  sending: (tokens: number, command: string) =>
+    `Asking your agent (${command}). About ${tokens.toLocaleString('en-US')} tokens go to it; what that costs is set by your agent. Its answers can change between runs.`,
+  noAgent: (mode: string, promptPath: string, command: string) =>
+    [
+      `No AI agent is set, so the ${mode} prompt was saved: ${promptPath}`,
+      'Paste it into any agent, save the answer to a file, then run:',
+      `  ${command} --answer <file>`,
+      'To have FLOWIE ask your agent itself, name its command once:',
+      '  export FLOWIE_AGENT="<a command that reads a prompt and prints the answer>"',
+    ].join('\n  '),
+  reviewFailed: (why: string) => `The AI review did not run. ${why}`,
+  reviewRejected: (count: number) =>
+    `The agent's answer did not pass the contract check (${plural(count, '1 problem', `${count} problems`)}), so it is not in the report:`,
+  answerSaved: (path: string) => `The answer as it came back: ${path}`,
+  codeStands: 'The code checks above are not affected.',
+  aiLine: (problems: number, opinions: number) =>
+    `AI review · ${plural(problems, '1 problem', `${problems} problems`)} · ${plural(opinions, '1 opinion or candidate', `${opinions} opinions and candidates`)} · checked against the contract`,
+  tallyLeftToAi: 'left to the AI review',
+  aiNeverFails: 'AI findings never change pass or fail.',
+  verified: (fixed: number, asked: number) =>
+    `Verify: ${fixed} of ${asked} fixed · ${asked - fixed} still there`,
+  noEarlierReview: (target: string) =>
+    `No earlier AI review of ${target} is saved here, so there is nothing to verify. Run it with --review first.`,
+  nothingToVerify: 'The last AI review found no problems, so there is nothing to verify.',
+  mapSaved: (path: string) => `Map saved: ${path}`,
+  mapRejected: (missing: string[]) =>
+    `The agent's answer is missing ${plural(missing.length, 'a heading', 'headings')} a map must have: ${missing.join(', ')}.`,
+  needsReview: (target: string) =>
+    `${target} is not an HTML file or a URL, so the code checks cannot read it. An AI agent can: add --review.`,
 
   keepIntro: 'Written by the model for this flow. If the flow changes, these must still hold.',
 

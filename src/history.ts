@@ -36,8 +36,8 @@ export function saveRun(folder: string, report: Report): void {
   writeFileSync(join(folder, RUNS, name), `${JSON.stringify(report, null, 2)}\n`, 'utf8')
 }
 
-/** The most recent saved run of the same target that used the code checks, or none. Call it before saving the new run. */
-export function previousRun(folder: string, report: Report): Report | undefined {
+/** Every saved run of a target, oldest first. A file that cannot be read is skipped, never treated as a run. */
+function savedRuns(folder: string, target: string): Report[] {
   let names: string[]
   try {
     // Sorted, so when two saved runs share a moment the one saved later wins, every time.
@@ -45,22 +45,36 @@ export function previousRun(folder: string, report: Report): Report | undefined 
       .filter((name) => name.endsWith('.json'))
       .sort()
   } catch {
-    return undefined
+    return []
   }
-  let latest: Report | undefined
+  const runs: Report[] = []
   for (const name of names) {
-    let saved: Report
     try {
-      saved = JSON.parse(readFileSync(join(folder, RUNS, name), 'utf8')) as Report
+      const saved = JSON.parse(readFileSync(join(folder, RUNS, name), 'utf8')) as Report
+      if (saved.tool === 'FLOWIE' && saved.target === target) runs.push(saved)
     } catch {
-      // A file that cannot be read is skipped, never treated as a run.
       continue
     }
-    if (saved.tool !== 'FLOWIE' || saved.target !== report.target || !saved.checks) continue
-    if (timeOf(saved) > timeOf(report)) continue
-    if (!latest || timeOf(saved) >= timeOf(latest)) latest = saved
   }
-  return latest
+  return runs
+}
+
+const latest = (runs: Report[]) =>
+  runs.reduce<Report | undefined>(
+    (best, run) => (!best || timeOf(run) >= timeOf(best) ? run : best),
+    undefined,
+  )
+
+/** The most recent saved run of the same target that used the code checks, or none. Call it before saving the new run. */
+export function previousRun(folder: string, report: Report): Report | undefined {
+  return latest(
+    savedRuns(folder, report.target).filter((run) => run.checks && timeOf(run) <= timeOf(report)),
+  )
+}
+
+/** The most recent saved run of a target in which an AI agent reviewed it, or none. A verify asks about that run's findings. */
+export function previousReview(folder: string, target: string): Report | undefined {
+  return latest(savedRuns(folder, target).filter((run) => run.engine !== 'code'))
 }
 
 /**

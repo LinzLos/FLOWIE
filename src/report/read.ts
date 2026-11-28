@@ -1,4 +1,4 @@
-// Finds the FLOWIE report object inside a saved report file, which may be bare JSON or JSON inside a Markdown file.
+// Finds the FLOWIE report object inside a saved report file or an agent's answer, which may be bare JSON or JSON inside other text.
 import { readFileSync } from 'node:fs'
 import type { Report } from './types.js'
 
@@ -36,8 +36,8 @@ function objectTexts(text: string): string[] {
   return found
 }
 
-export function readReport(path: string): Report {
-  const text = readFileSync(path, 'utf8')
+/** The first FLOWIE report in a piece of text, or none. An agent's answer may wrap it in a sentence or a code fence. */
+export function findReport(text: string): Report | undefined {
   for (const candidate of objectTexts(text)) {
     try {
       const parsed: unknown = JSON.parse(candidate)
@@ -53,5 +53,11 @@ export function readReport(path: string): Report {
       // Not JSON; keep looking.
     }
   }
-  throw new Error(`No FLOWIE report found in ${path}`)
+  return undefined
+}
+
+export function readReport(path: string): Report {
+  const report = findReport(readFileSync(path, 'utf8'))
+  if (!report) throw new Error(`No FLOWIE report found in ${path}`)
+  return report
 }

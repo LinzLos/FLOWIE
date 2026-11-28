@@ -48,37 +48,31 @@ function commonFolder(paths: string[]): string {
   return shared.join('/') || '.'
 }
 
-/**
- * Checks HTML files. `typed` holds the paths as the person typed them and `date` is when the run
- * happened. Both are passed in, so the same files always give the same report, byte for byte, apart
- * from that one time.
- */
-export function checkFiles(typed: string[], date: string): Report {
+/** Pages as read, with the name the run goes by. The AI review is handed the same pages code checked. */
+export interface Loaded {
+  pages: Page[]
+  target: string
+  type: 'files' | 'url'
+}
+
+/** Reads HTML files. `typed` holds the paths as the person typed them. */
+export function loadFiles(typed: string[]): Loaded {
   const many = typed.length > 1
   // One file is named the short way, "settings.html". Several are named as typed, so two files called the same in different folders stay apart.
   const pages = typed.map((path) =>
-    many ? parsePage(readFileSync(path, 'utf8'), path) : parsePageShort(path),
+    parsePage(readFileSync(path, 'utf8'), many ? path : basename(path)),
   )
   // Files from unrelated folders have no folder to be named by, so the run is named by its files.
   const folder = commonFolder(typed)
   const target = !many ? typed[0]! : folder === '.' ? typed.join(', ') : folder
-  return checkPages(pages, target, 'files', date)
-}
-
-function parsePageShort(path: string): Page {
-  return parsePage(readFileSync(path, 'utf8'), basename(path))
-}
-
-/** One file, with the report's target set by the caller. Kept for the tests and for single-file runs. */
-export function checkFile(path: string, target: string, date: string): Report {
-  return checkPages([parsePageShort(path)], target, 'files', date)
+  return { pages, target, type: 'files' }
 }
 
 /**
- * The same checks on live pages, read in a real browser. Each address is asked for once first, so an
- * error page (404, 500) is reported as an error and never checked as if it were the page.
+ * Reads live pages in a real browser. Each address is asked for once first, so an error page
+ * (404, 500) is reported as an error and never checked as if it were the page.
  */
-export async function checkUrls(typed: string[], date: string): Promise<Report> {
+export async function loadUrls(typed: string[]): Promise<Loaded> {
   const urls = typed.map((address) => new URL(address))
   for (const url of urls) {
     let status: number
@@ -91,7 +85,7 @@ export async function checkUrls(typed: string[], date: string): Promise<Report> 
     if (status >= 400)
       throw new Error(`${url.href} answered with an error (${status}), so nothing was checked.`)
   }
-  if (urls.length === 1) return checkPages([readUrl(typed[0]!)], typed[0]!, 'url', date)
+  if (urls.length === 1) return { pages: [readUrl(typed[0]!)], target: typed[0]!, type: 'url' }
 
   // Pages of one site are named by their path, "/billing". Pages of different sites keep their host.
   const oneSite = urls.every((url) => url.origin === urls[0]!.origin)
@@ -100,8 +94,26 @@ export async function checkUrls(typed: string[], date: string): Promise<Report> 
     return oneSite ? { ...page, name: `${url.pathname}${url.search}` } : page
   })
   const target = oneSite ? urls[0]!.origin : [...new Set(urls.map((url) => url.host))].join(', ')
-  return checkPages(pages, target, 'url', date)
+  return { pages, target, type: 'url' }
 }
+
+/**
+ * Runs the checks on pages already read. `date` is when the run happened; it is passed in, so the
+ * same pages always give the same report, byte for byte, apart from that one time.
+ */
+export const checkLoaded = (loaded: Loaded, date: string): Report =>
+  checkPages(loaded.pages, loaded.target, loaded.type, date)
+
+export const checkFiles = (typed: string[], date: string): Report =>
+  checkLoaded(loadFiles(typed), date)
+
+/** One file, with the report's target set by the caller. Kept for the tests and for single-file runs. */
+export function checkFile(path: string, target: string, date: string): Report {
+  return checkLoaded({ ...loadFiles([path]), target }, date)
+}
+
+export const checkUrls = async (typed: string[], date: string): Promise<Report> =>
+  checkLoaded(await loadUrls(typed), date)
 
 const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
 

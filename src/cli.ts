@@ -1,27 +1,53 @@
 #!/usr/bin/env node
 // The flowie-check command: run the code checks on an HTML file or a live URL, or turn a saved FLOWIE report into the report page.
-import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { checkFiles, checkUrls } from './checks/run.js'
-import { compare, previousRun, saveRun } from './history.js'
+import { checkLoaded, loadFiles, loadUrls, type Loaded } from './checks/run.js'
+import { compare, previousReview, previousRun, saveRun } from './history.js'
 import { COPY } from './report/copy.js'
 import { readReport } from './report/read.js'
 import { renderReport } from './report/render.js'
-import { nothingChecked } from './report/verdict.js'
+import type { Finding, Report } from './report/types.js'
+import { foundBy, nothingChecked } from './report/verdict.js'
+import { askAgent } from './review/agent.js'
+import { takeReview } from './review/merge.js'
+import { MAP_HEADINGS, buildPrompt, type Ask, type Content, type Mode } from './review/prompt.js'
+import { classify, type Target } from './target.js'
 import { terminalSummary } from './terminal.js'
 
 const USAGE = `Usage:
   flowie-check <file.html or URL>... [--out <folder>] [--allow-empty]
+  flowie-check <target>... --review [--lens navigator|friction|a11y]
+  flowie-check verify <target>...
+  flowie-check map <target>...
   flowie-check report <saved-report> [--out <file>]
 
-The first form checks one or more pages with code: HTML files, or live URLs
-opened in a browser already on this machine (nothing is clicked). Several
-pages give one report with a row for each. No model is used, and
-the same page gives the same findings every time. It writes report.json and
+Code checks (the first form). Checks one or more pages with code: HTML files,
+or live URLs opened in a browser already on this machine (nothing is clicked).
+Several pages give one report with a row for each. No model is used, and the
+same page gives the same findings every time. It writes report.json and
 report.html to .flowie/ (or the folder --out names), keeps every run under
 runs/ there, and says what changed since the last run of the same page.
 
-The second form turns a saved FLOWIE report (JSON, or JSON inside a Markdown
+AI review (only when you ask). --review adds a review by your own AI agent to
+the same report, in its own section. An agent can also read what code cannot:
+a screenshot, a folder, a written description. Its findings can change between
+runs, so they never change the exit code. Its answer is checked against the
+report contract by code before it is shown.
+
+  verify   asks the agent one thing: are the findings of the last review fixed?
+  map      asks the agent for the shape only: screens, routes, ways in and out,
+           dead ends. Saved as map.md.
+
+Your agent is any command that reads a prompt and prints an answer. Name it
+once, or pass it with --agent:
+  export FLOWIE_AGENT="codex exec -"       (or "claude -p", or any other)
+The prompt goes to the command's input. If it wants a file instead, write
+{prompt} in the command where the file's path should go.
+With no agent named, the prompt is saved for you to paste into any agent;
+save what it answers to a file and hand it back with --answer <file>.
+
+The last form turns a saved FLOWIE report (JSON, or JSON inside a Markdown
 file) into a page you can open in a browser.
 
 Exit codes:
@@ -34,23 +60,24 @@ Exit codes:
 const NOT_CHECKED = 2
 
 /** Flags that take a value, and flags that stand alone. Anything else is a mistake worth stopping for. */
-const WITH_VALUE = new Set(['--out'])
+const WITH_VALUE = new Set(['--out', '--agent', '--answer', '--lens'])
 const ALONE = new Set(['--allow-empty', '--review'])
+const LENSES = ['all', 'navigator', 'friction', 'a11y']
 
 interface Args {
   words: string[]
-  out?: string
+  values: Map<string, string>
   flags: Set<string>
 }
 
 function parse(args: string[]): Args {
-  const parsed: Args = { words: [], flags: new Set() }
+  const parsed: Args = { words: [], values: new Map(), flags: new Set() }
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!
     if (WITH_VALUE.has(arg)) {
       const value = args[++i]
       if (value === undefined || value.startsWith('--')) throw new Error(`${arg} needs a value.`)
-      parsed.out = value
+      parsed.values.set(arg, value)
     } else if (ALONE.has(arg)) parsed.flags.add(arg)
     else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}. Run flowie-check --help.`)
     else parsed.words.push(arg)
@@ -74,7 +101,7 @@ function write(path: string, text: string): void {
 }
 
 function renderSaved(file: string, args: Args): number {
-  const out = resolve(args.out ?? '.flowie/report.html')
+  const out = resolve(args.values.get('--out') ?? '.flowie/report.html')
   const report = readReport(file)
   write(out, renderReport(report))
   const facts = report.findings.filter((finding) => finding.kind === 'deterministic').length
@@ -86,19 +113,117 @@ function renderSaved(file: string, args: Args): number {
   return 0
 }
 
-async function check(targets: string[], args: Args): Promise<number> {
-  const live = targets.filter((target) => /^https?:\/\//i.test(target))
-  if (live.length && live.length < targets.length)
-    throw new Error('Give it files or URLs in one run, not both.')
-  for (const target of live.length ? [] : targets) {
-    if (!existsSync(target) || !statSync(target).isFile())
-      throw new Error(`No file at ${target}. Give it an HTML file or a URL that starts with http.`)
-    if (!/\.html?$/i.test(target))
-      throw new Error(`${target} is not an HTML file. The code checks read .html files and URLs.`)
+/** Shown the short way when the file is inside the folder the command ran in. */
+function shown(path: string): string {
+  const inside = relative(process.cwd(), path)
+  return inside.startsWith('..') ? path : inside
+}
+
+/** What FLOWIE can hand an agent as text: the pages code read, or a written description. */
+function contentOf(target: Target, loaded?: Loaded): Pick<Ask, 'content' | 'rendered'> {
+  if (loaded)
+    return {
+      content: loaded.pages.map((page): Content => ({ name: page.name, text: page.html })),
+      rendered: loaded.type === 'url',
+    }
+  if (target.type === 'prose')
+    return {
+      content: target.typed.map((path) => ({ name: path, text: readFileSync(path, 'utf8') })),
+    }
+  return {}
+}
+
+/**
+ * Gets an agent's answer to a prompt, one of three ways: from a file the person saved, from the
+ * agent command they named, or not at all, in which case the prompt is saved for them to paste.
+ * The prompt and the answer are both kept in the output folder, so what was asked and what came
+ * back can always be read.
+ */
+function answerTo(
+  mode: Mode,
+  ask: Ask,
+  args: Args,
+  folder: string,
+  again: string,
+): { text?: string; answerPath: string; notes: string[] } {
+  const prompt = buildPrompt(ask)
+  const promptPath = join(folder, `${mode}-prompt.md`)
+  const answerPath = join(folder, `${mode}-answer.md`)
+  write(promptPath, prompt.text)
+
+  const saved = args.values.get('--answer')
+  if (saved) return { text: readFileSync(saved, 'utf8'), answerPath: resolve(saved), notes: [] }
+
+  const agent = args.values.get('--agent') ?? process.env.FLOWIE_AGENT
+  if (!agent) return { answerPath, notes: [COPY.noAgent(mode, shown(promptPath), again)] }
+
+  console.log(`\n  ${COPY.sending(prompt.tokens, agent)}\n`)
+  const answer = askAgent(agent, prompt.text, promptPath)
+  if (!answer.ok) return { answerPath, notes: [COPY.reviewFailed(answer.why)] }
+  write(answerPath, answer.text)
+  return { text: answer.text, answerPath, notes: [] }
+}
+
+async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): Promise<number> {
+  const target = classify(typed)
+  if (!target.code && !mode) throw new Error(COPY.needsReview(typed.join(', ')))
+  const lens = args.values.get('--lens') ?? 'all'
+  if (!LENSES.includes(lens)) throw new Error(`--lens is one of: ${LENSES.slice(1).join(', ')}.`)
+
+  const folder = resolve(args.values.get('--out') ?? '.flowie')
+  const date = now()
+  const loaded = !target.code
+    ? undefined
+    : target.type === 'url'
+      ? await loadUrls(typed)
+      : loadFiles(typed)
+  const code = loaded && checkLoaded(loaded, date)
+  const name = code?.target ?? typed.join(', ')
+
+  let report: Report | undefined = code
+  const notes: string[] = []
+  if (mode) {
+    let earlier: Finding[] | undefined
+    if (mode === 'verify') {
+      const last = previousReview(folder, name)
+      if (!last) throw new Error(COPY.noEarlierReview(name))
+      earlier = last.findings.filter((finding) => foundBy(last, finding) === 'model')
+    }
+    if (earlier?.length === 0) notes.push(COPY.nothingToVerify)
+    else {
+      const envelope = { target: name, targetType: target.type, lens, date }
+      const ask: Ask = { mode, typed, ...envelope, ...contentOf(target, loaded), code, earlier }
+      const again =
+        mode === 'verify'
+          ? `npx flowie-check verify ${typed.join(' ')}`
+          : COPY.reviewCommand(typed.join(' '))
+      const answer = answerTo(mode, ask, args, folder, again)
+      notes.push(...answer.notes)
+      if (answer.text !== undefined) {
+        const reviewed = takeReview(answer.text, envelope, code, earlier)
+        if (reviewed.ok) {
+          report = reviewed.report
+          if (earlier)
+            notes.push(COPY.verified(earlier.length - reviewed.findings.length, earlier.length))
+        } else
+          notes.push(
+            [
+              COPY.reviewRejected(reviewed.problems.length),
+              ...reviewed.problems.slice(0, 10).map((problem) => `  - ${problem}`),
+              COPY.answerSaved(shown(answer.answerPath)),
+            ].join('\n  '),
+          )
+      }
+    }
+    if (code && report === code && notes.length) notes.push(COPY.codeStands)
   }
 
-  const folder = resolve(args.out ?? '.flowie')
-  const report = live.length ? await checkUrls(targets, now()) : checkFiles(targets, now())
+  // Only an agent can read this target, and no review came back: nothing was checked.
+  if (!report) {
+    console.log(`\n  ${notes.join('\n\n  ')}\n`)
+    return notes[0] === COPY.nothingToVerify ? 0 : NOT_CHECKED
+  }
+
   // Compared with the last run of this target kept in the same folder, when there is one.
   const previous = previousRun(folder, report)
   if (previous) report.since = compare(previous, report)
@@ -106,17 +231,59 @@ async function check(targets: string[], args: Args): Promise<number> {
   write(join(folder, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
   write(join(folder, 'report.html'), renderReport(report))
 
-  // Shown the short way when the report is inside the folder the command ran in.
-  const inside = relative(process.cwd(), join(folder, 'report.html'))
-  const page = inside.startsWith('..') ? join(folder, 'report.html') : inside
-  console.log(terminalSummary(report, page, targets.join(' ')))
-  if (args.flags.has('--review')) console.log(`  ${COPY.reviewNotBuilt}\n`)
+  const page = shown(join(folder, 'report.html'))
+  console.log(terminalSummary(report, page, typed.join(' '), notes, Boolean(mode)))
 
-  if (report.findings.length) return 1
+  // Only what code found decides pass or fail. What an agent found never does.
+  const whole = report
+  if (whole.findings.some((finding) => foundBy(whole, finding) === 'code')) return 1
   if (nothingChecked(report) && !args.flags.has('--allow-empty')) {
     console.log(`  ${COPY.notAPass}\n`)
     return NOT_CHECKED
   }
+  return 0
+}
+
+/** The shape of a system, from an agent: saved as Markdown, not a report, because it holds no findings. */
+async function map(typed: string[], args: Args): Promise<number> {
+  const target = classify(typed)
+  const folder = resolve(args.values.get('--out') ?? '.flowie')
+  const loaded = !target.code
+    ? undefined
+    : target.type === 'url'
+      ? await loadUrls(typed)
+      : loadFiles(typed)
+  const name = loaded?.target ?? typed.join(', ')
+  const date = now()
+  const ask: Ask = {
+    mode: 'map',
+    target: name,
+    typed,
+    targetType: target.type,
+    lens: 'all',
+    date,
+    ...contentOf(target, loaded),
+  }
+  const answer = answerTo('map', ask, args, folder, `npx flowie-check map ${typed.join(' ')}`)
+  if (answer.text === undefined) {
+    console.log(`\n  ${answer.notes.join('\n\n  ')}\n`)
+    return NOT_CHECKED
+  }
+  const missing = MAP_HEADINGS.filter(
+    (heading) => !new RegExp(`^#{1,6}\\s*${heading}\\s*$`, 'im').test(answer.text!),
+  )
+  if (missing.length) {
+    console.log(
+      `\n  ${COPY.mapRejected(missing)}\n  ${COPY.answerSaved(shown(answer.answerPath))}\n`,
+    )
+    return NOT_CHECKED
+  }
+  const out = join(folder, 'map.md')
+  write(
+    out,
+    `# FLOWIE map · ${name}\n\n${date} · written by an AI agent\n\n${answer.text.trim()}\n`,
+  )
+  console.log(`\n${answer.text.trim()}\n\n  ${COPY.mapSaved(shown(out))}\n`)
   return 0
 }
 
@@ -126,13 +293,21 @@ async function main(argv: string[]): Promise<number> {
     return 0
   }
   const args = parse(argv)
-  const [first, second] = args.words
+  const [first, ...rest] = args.words
   if (!first) throw new Error('Give it an HTML file or a URL. Run flowie-check --help.')
   if (first === 'report') {
-    if (!second) throw new Error('Give it the saved report to turn into a page.')
-    return renderSaved(second, args)
+    if (!rest[0]) throw new Error('Give it the saved report to turn into a page.')
+    return renderSaved(rest[0], args)
   }
-  return check(args.words, args)
+  if (first === 'verify' || first === 'map') {
+    if (!rest.length) throw new Error(`Give ${first} a file, a folder or a URL.`)
+    return first === 'map' ? map(rest, args) : check(rest, args, 'verify')
+  }
+  const review = args.flags.has('--review')
+  for (const flag of ['--agent', '--answer', '--lens'])
+    if (args.values.has(flag) && !review)
+      throw new Error(`${flag} goes with --review, verify or map.`)
+  return check(args.words, args, review ? 'review' : undefined)
 }
 
 // Anything that goes wrong here means nothing was checked. It must never look like "a check failed".

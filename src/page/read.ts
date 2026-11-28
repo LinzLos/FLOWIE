@@ -22,6 +22,8 @@ export interface Page {
   /** Every element, in the order the file lists them. */
   all: El[]
   byId: Map<string, El>
+  /** The HTML as it was read, kept so the AI review can be handed the same thing code checked. */
+  html: string
 }
 
 type Node = DefaultTreeAdapterTypes.ChildNode
@@ -73,7 +75,7 @@ export function parsePage(html: string, name: string, kind: Page['kind'] = 'file
     }
   }
   walk(parse(html, { sourceCodeLocationInfo: true }))
-  return { kind, name, all, byId }
+  return { kind, name, all, byId, html }
 }
 
 export function readPage(path: string): Page {

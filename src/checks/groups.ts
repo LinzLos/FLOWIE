@@ -4,7 +4,7 @@ import { descendants, type El, type Page } from '../page/read.js'
 export interface Entry {
   /** The words on the link or tab. */
   label: string
-  line: number
+  el: El
   /** The id the entry points at. */
   targetId: string
   /** The element with that id, when the page has one. */
@@ -15,7 +15,7 @@ export interface Group {
   kind: 'tabs' | 'menu'
   /** The group's own name, when the page gives it one: "Settings sections". */
   name?: string
-  line: number
+  el: El
   entries: Entry[]
 }
 
@@ -65,12 +65,12 @@ export function findGroups(page: Page): Group[] {
     groups.push({
       kind: tabs ? 'tabs' : 'menu',
       name: nameOf(el, page),
-      line: el.line,
+      el,
       entries: members.map((member) => {
         const targetId = targetIdOf(member)!
         return {
           label: member.text || member.attrs['aria-label']?.trim() || '',
-          line: member.line,
+          el: member,
           targetId,
           target: page.byId.get(targetId),
         }

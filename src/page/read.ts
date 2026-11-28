@@ -1,4 +1,4 @@
-// Reads one HTML file into a small tree the checks can walk: tags, attributes, text and the line each element starts on.
+// Turns HTML into a small tree the checks can walk: tags, attributes, text and the line each element starts on. Reads it from a file here; browser.ts reads it from a live URL.
 import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { parse, type DefaultTreeAdapterTypes } from 'parse5'
@@ -15,7 +15,9 @@ export interface El {
 }
 
 export interface Page {
-  /** The file name without its folders, as locations show it: "settings.html". */
+  /** A file read from disk, or a URL opened in a browser. Only a file has line numbers worth showing. */
+  kind: 'file' | 'url'
+  /** How locations name the page: "settings.html" for a file, "localhost:5173/settings" for a URL. */
   name: string
   /** Every element, in the order the file lists them. */
   all: El[]
@@ -36,7 +38,7 @@ function rawText(node: Node): string {
   return node.childNodes.map(rawText).join(' ')
 }
 
-export function parsePage(html: string, name: string): Page {
+export function parsePage(html: string, name: string, kind: Page['kind'] = 'file'): Page {
   const all: El[] = []
   const byId = new Map<string, El>()
 
@@ -60,7 +62,7 @@ export function parsePage(html: string, name: string): Page {
     }
   }
   walk(parse(html, { sourceCodeLocationInfo: true }))
-  return { name, all, byId }
+  return { kind, name, all, byId }
 }
 
 export function readPage(path: string): Page {

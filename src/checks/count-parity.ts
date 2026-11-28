@@ -18,7 +18,7 @@ export const countParity: Check = (page, groups) => {
         invariant: 'count-parity',
         kind: 'deterministic' as const,
         severity: 'medium' as const,
-        location: WORDS.where(WORDS.entryName(group, entry), entry.line, page),
+        location: WORDS.where(WORDS.entryName(group, entry), entry.el, page),
         defect: WORDS.count.defect(group, entry),
         consequence: WORDS.count.consequence(group),
         source: 'flowie',
@@ -29,7 +29,7 @@ export const countParity: Check = (page, groups) => {
       checked.push({
         what: WORDS.count.passed(group, found.size),
         detail: WORDS.labels(group),
-        where: WORDS.where(WORDS.groupName(group), group.line, page),
+        where: WORDS.where(WORDS.groupName(group), group.el, page),
       })
   }
 

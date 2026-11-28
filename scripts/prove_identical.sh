@@ -1,13 +1,13 @@
 #!/bin/sh
 # Proves the code checks give the same answer every time: runs flowie-check on one
-# HTML file many times and compares the reports byte for byte. No model is used.
+# HTML file or live URL many times and compares the reports byte for byte. No model is used.
 #
-# Usage:  scripts/prove_identical.sh <file.html> [runs]     (default 20 runs)
+# Usage:  scripts/prove_identical.sh <file.html or URL> [runs]     (default 20 runs)
 # Needs a build first:  npm run build
 # Exit 0 when every run wrote the same report.json and report.html, 1 otherwise.
 
 set -eu
-file="${1:?usage: scripts/prove_identical.sh <file.html> [runs]}"
+file="${1:?usage: scripts/prove_identical.sh <file.html or URL> [runs]}"
 runs="${2:-20}"
 cli="$(cd "$(dirname "$0")/.." && pwd)/dist/cli.js"
 [ -f "$cli" ] || { echo "no build found: run npm run build first"; exit 1; }

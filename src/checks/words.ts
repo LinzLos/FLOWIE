@@ -1,9 +1,29 @@
 // Every sentence the code checks write into a finding or a result, in one place, so the words can be edited without touching the checks.
-import type { Page } from '../page/read.js'
+import type { El, Page } from '../page/read.js'
 import type { Entry, Group } from './groups.js'
 
 const ENTRY = { tabs: 'tab', menu: 'link' } as const
 const GROUP = { tabs: 'tabs', menu: 'menu' } as const
+
+/** A short selector for one element: its tag, then its id or first class, then its address if it is a link. */
+function selector(el: El): string {
+  const first = (el.attrs.class ?? '').split(/\s+/).find(Boolean)
+  const base = el.attrs.id ? `${el.tag}#${el.attrs.id}` : first ? `${el.tag}.${first}` : el.tag
+  return el.tag === 'a' && el.attrs.href !== undefined ? `${base}[href="${el.attrs.href}"]` : base
+}
+
+/** The element's selector, led by the menu or tab strip it sits in when it has one. */
+function path(el: El): string {
+  for (let up = el.parent; up; up = up.parent)
+    if (up.tag === 'nav' || up.attrs.role === 'tablist' || up.attrs.role === 'navigation')
+      return `${selector(up)} ${selector(el)}`
+  return selector(el)
+}
+
+const ORDINALS = ['th', 'st', 'nd', 'rd']
+/** 1st, 2nd, 3rd, 4th, 11th, 21st. */
+const ordinal = (n: number) =>
+  `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (ORDINALS[n % 10] ?? 'th')}`
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -18,8 +38,15 @@ export const WORDS = {
   /** '"Settings sections" tabs', or 'Tabs' when the page gives the group no name. */
   groupName: (group: Group) =>
     group.name ? `"${group.name}" ${GROUP[group.kind]}` : capital(GROUP[group.kind]),
-  /** Where something is, words first: '"Billing" tab · line 13 of settings.html'. */
-  where: (what: string, line: number, page: Page) => `${what} · line ${line} of ${page.name}`,
+  /**
+   * Where something is, words first. A file gives the line: '"Billing" tab · line 13 of settings.html'.
+   * A live page has no source lines, so it gives a selector: '"Billing" tab · nav.tabs a.tab[href="#payments"]'.
+   */
+  where: (what: string, el: El, page: Page) =>
+    page.kind === 'file' ? `${what} · line ${el.line} of ${page.name}` : `${what} · ${path(el)}`,
+  wholePage: (page: Page) => `Whole page · ${page.name}`,
+  /** The labels in a group in menu order, as the detail line of an order check. */
+  inOrder: (labels: string[]) => labels.join(' → '),
   /** The labels in a group, as the detail line of a passed check. */
   labels: (group: Group) =>
     group.entries
@@ -40,6 +67,35 @@ export const WORDS = {
       `${count(compared, 'label')} compared with ${compared === 1 ? 'its heading' : 'their headings'}. ${wrong === 1 ? "1 doesn't match" : `${wrong} don't match`}.`,
     passed: (group: Group, compared: number) =>
       `${WORDS.groupName(group)}: ${WORDS.entries(group, compared)}, ${count(compared, 'heading')}. ${compared === 1 ? 'It matches' : 'All match'}.`,
+  },
+
+  order: {
+    defect: (group: Group, label: string, inMenu: number, onPage: number) =>
+      `"${label}" is ${ordinal(inMenu)} in the ${GROUP[group.kind]} and ${ordinal(onPage)} on the page.`,
+    consequence: (group: Group) =>
+      `The ${GROUP[group.kind]} and the page list the same sections in a different order.`,
+    fix: (group: Group) => `put the ${GROUP[group.kind]} and the page in the same order.`,
+    tooFew: 'No menu or tabs here have two sections to put in order.',
+    failed: (entries: number, moved: number) =>
+      `${count(entries, 'entry', 'entries')} compared with page order. ${moved === 1 ? '1 is' : `${moved} are`} out of order.`,
+    passed: (group: Group, sections: number) =>
+      `${WORDS.groupName(group)}: ${WORDS.entries(group, sections)}, ${count(sections, 'section')}. Same order.`,
+  },
+
+  links: {
+    name: (label: string) => (label ? `"${label}" link` : 'Link'),
+    noAddress: (label: string) => `${WORDS.links.name(label)} has no address.`,
+    noAddressConsequence: 'Clicking it does nothing.',
+    noAddressFix: 'give it an address, or make it a button.',
+    noPlace: (label: string, href: string) =>
+      `${WORDS.links.name(label)} points to "${href}", which is not on this page.`,
+    noPlaceConsequence: 'Clicking it goes nowhere.',
+    noPlaceFix: 'add the section or fix the address.',
+    none: 'No links here.',
+    failed: (links: number, broken: number) =>
+      `${count(links, 'link')}. ${broken === 1 ? '1 has' : `${broken} have`} no destination.`,
+    passed: (links: number) =>
+      `${count(links, 'link')}. ${links === 1 ? 'It has' : 'Each has'} an address.`,
   },
 
   count: {

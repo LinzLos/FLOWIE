@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- A made-up settings page whose tabs and sections are built by a script, the way an app builds them. Read as a file it is empty; opened in a browser it has two tabs that do not match what they open. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Workspace settings</title>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    const parts = [
+      { id: 'payments', tab: 'Billing', heading: 'Payments' },
+      { id: 'security', tab: 'Security', heading: 'Security' },
+      { id: 'members', tab: 'Team', heading: 'Members' },
+    ]
+    const app = document.getElementById('app')
+    const nav = document.createElement('nav')
+    nav.className = 'tabs'
+    nav.setAttribute('aria-label', 'Workspace')
+    for (const part of parts) {
+      const tab = document.createElement('a')
+      tab.href = '#' + part.id
+      tab.className = 'tab'
+      tab.textContent = part.tab
+      nav.append(tab)
+    }
+    app.append(nav)
+    for (const part of parts) {
+      const section = document.createElement('section')
+      section.id = part.id
+      const heading = document.createElement('h2')
+      heading.textContent = part.heading
+      section.append(heading)
+      app.append(section)
+    }
+  </script>
+</body>
+</html>

@@ -42,7 +42,7 @@ export const labelParity: Check = (page, groups) => {
         invariant: 'label-parity',
         kind: 'deterministic' as const,
         severity: 'medium' as const,
-        location: WORDS.where(WORDS.entryName(group, entry), entry.line, page),
+        location: WORDS.where(WORDS.entryName(group, entry), entry.el, page),
         defect: WORDS.label.defect(group, entry.label, heading),
         consequence: WORDS.label.consequence(entry.label, heading),
         source: 'flowie',
@@ -77,6 +77,6 @@ function passedGroup(group: Group, compared: number, page: Parameters<Check>[0])
   return {
     what: WORDS.label.passed(group, compared),
     detail: WORDS.labels(group),
-    where: WORDS.where(WORDS.groupName(group), group.line, page),
+    where: WORDS.where(WORDS.groupName(group), group.el, page),
   }
 }

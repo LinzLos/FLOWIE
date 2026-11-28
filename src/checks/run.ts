@@ -1,8 +1,11 @@
-// Runs the code checks on one HTML file and returns a FLOWIE report. No model is used and nothing is written.
+// Runs the code checks on one page, from a file or a live URL, and returns a FLOWIE report. No model is used and nothing is written.
 import { readFileSync } from 'node:fs'
+import { controlHasEffect } from './control-has-effect.js'
 import { countParity } from './count-parity.js'
 import { findGroups, type Group } from './groups.js'
+import { indexedOrder } from './indexed-order.js'
 import { labelParity } from './label-parity.js'
+import { readUrl } from '../page/browser.js'
 import { readPage, type Page } from '../page/read.js'
 import { RULES } from '../report/rules.js'
 import type { Finding, Report, RuleResult, Severity } from '../report/types.js'
@@ -17,6 +20,8 @@ export type Check = (page: Page, groups: Group[]) => Outcome
 const CHECKS: Record<string, Check> = {
   'label-parity': labelParity,
   'count-parity': countParity,
+  'indexed-order': indexedOrder,
+  'control-has-effect': controlHasEffect,
 }
 
 const RANK: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1 }
@@ -34,6 +39,22 @@ function scriptVersion(): string {
  */
 export function checkFile(path: string, target: string, date: string): Report {
   const page = readPage(path)
+  return checkPage(page, target, 'files', `Read 1 file: ${page.name}.`, date)
+}
+
+/** The same checks on a live page, read in a real browser. */
+export function checkUrl(url: string, date: string): Report {
+  const page = readUrl(url)
+  return checkPage(page, url, 'url', `Read 1 page in a browser: ${page.name}.`, date)
+}
+
+function checkPage(
+  page: Page,
+  target: string,
+  targetType: string,
+  coverage: string,
+  date: string,
+): Report {
   const groups = findGroups(page)
 
   const checks: RuleResult[] = []
@@ -61,14 +82,14 @@ export function checkFile(path: string, target: string, date: string): Report {
     script_version: scriptVersion(),
     contract_version: '1.2',
     target,
-    target_type: 'files',
+    target_type: targetType,
     lens: 'all',
     timestamp: date,
     engine: 'code',
     invariant_failures: findings.length,
     counts,
     findings,
-    coverage: `Read 1 file: ${page.name}.`,
+    coverage,
     checks,
   }
 }

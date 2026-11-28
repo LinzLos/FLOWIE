@@ -1,20 +1,22 @@
 #!/usr/bin/env node
-// The flowie-check command: run the code checks on an HTML file, or turn a saved FLOWIE report into the report page.
+// The flowie-check command: run the code checks on an HTML file or a live URL, or turn a saved FLOWIE report into the report page.
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { checkFile } from './checks/run.js'
+import { checkFile, checkUrl } from './checks/run.js'
 import { COPY } from './report/copy.js'
 import { readReport } from './report/read.js'
 import { renderReport } from './report/render.js'
 import { terminalSummary } from './terminal.js'
 
 const USAGE = `Usage:
-  flowie-check <file.html> [--out <folder>]
+  flowie-check <file.html or URL> [--out <folder>]
   flowie-check report <saved-report> [--out <file>]
 
-The first form checks an HTML file with code. No model is used, and the same
-file gives the same report every time. It writes report.json and report.html
-to .flowie/ (or the folder --out names) and exits 1 when a check fails.
+The first form checks a page with code: an HTML file, or a live URL opened in
+a browser already on this machine (nothing is clicked). No model is used, and
+the same page gives the same report every time. It writes report.json and
+report.html to .flowie/ (or the folder --out names) and exits 1 when a check
+fails.
 
 The second form turns a saved FLOWIE report (JSON, or JSON inside a Markdown
 file) into a page you can open in a browser.`
@@ -51,20 +53,24 @@ function renderSaved(file: string, rest: string[]): number {
 }
 
 function check(target: string, rest: string[]): number {
-  if (/^https?:\/\//.test(target)) {
-    console.error('Live URLs are not supported yet. Give it an HTML file for now.')
+  const live = /^https?:\/\//i.test(target)
+  if (!live && (!existsSync(target) || !statSync(target).isFile())) {
+    console.error(`No file at ${target}. Give it an HTML file or a URL that starts with http.`)
     return 2
   }
-  if (!existsSync(target) || !statSync(target).isFile()) {
-    console.error(`No file at ${target}. Give it the path to an HTML file.`)
-    return 2
-  }
-  if (!/\.html?$/i.test(target)) {
-    console.error(`${target} is not an HTML file. The code checks read .html files for now.`)
+  if (!live && !/\.html?$/i.test(target)) {
+    console.error(`${target} is not an HTML file. The code checks read .html files and URLs.`)
     return 2
   }
   const folder = resolve(option(rest, '--out') ?? '.flowie')
-  const report = checkFile(target, target, today())
+  let report
+  try {
+    report = live ? checkUrl(target, today()) : checkFile(target, target, today())
+  } catch (error) {
+    // A page that could not be read is not a pass and not a fail.
+    console.error(error instanceof Error ? error.message : String(error))
+    return 2
+  }
   write(join(folder, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
   write(join(folder, 'report.html'), renderReport(report))
 

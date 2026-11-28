@@ -167,6 +167,14 @@ found. A rule that is `passed` or `nothing-to-check` has none.
 A run that covered more than one page may also list them in `pages`, an array
 of strings, after `checks`.
 
+A run that found an earlier run of the same target to compare with may add
+`since`, after `pages`: `previous` (the earlier run's timestamp), `fixed` (the
+earlier findings this run no longer has, each with `invariant`, `defect`,
+`location` and, when present, `page`), `added` (the ids of findings the
+earlier run did not have) and `still` (how many both have). Only findings code
+found are compared, under rules both runs checked, because only those are the
+same on every run.
+
 ---
 
 ## 6. Machine form (source of truth)

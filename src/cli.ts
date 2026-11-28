@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { checkFile, checkUrl } from './checks/run.js'
+import { compare, previousRun, saveRun } from './history.js'
 import { COPY } from './report/copy.js'
 import { readReport } from './report/read.js'
 import { renderReport } from './report/render.js'
@@ -16,7 +17,8 @@ const USAGE = `Usage:
 The first form checks a page with code: an HTML file, or a live URL opened in
 a browser already on this machine (nothing is clicked). No model is used, and
 the same page gives the same findings every time. It writes report.json and
-report.html to .flowie/ (or the folder --out names).
+report.html to .flowie/ (or the folder --out names), keeps every run under
+runs/ there, and says what changed since the last run of the same page.
 
 The second form turns a saved FLOWIE report (JSON, or JSON inside a Markdown
 file) into a page you can open in a browser.
@@ -92,6 +94,10 @@ async function check(target: string, args: Args): Promise<number> {
 
   const folder = resolve(args.out ?? '.flowie')
   const report = live ? await checkUrl(target, now()) : checkFile(target, target, now())
+  // Compared with the last run of this target kept in the same folder, when there is one.
+  const previous = previousRun(folder, report)
+  if (previous) report.since = compare(previous, report)
+  saveRun(folder, report)
   write(join(folder, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
   write(join(folder, 'report.html'), renderReport(report))
 

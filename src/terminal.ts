@@ -37,6 +37,10 @@ export function terminalSummary(report: Report, reportPath: string, typed: strin
   lines.push(`  ${tally.join(' · ')}`)
   // An empty read says what it read, so the reason is on screen and not only in the report.
   if (empty && report.coverage) lines.push(`  ${report.coverage}`)
+  if (report.since)
+    lines.push(
+      `  ${COPY.sinceShort(report.since.fixed.length, report.since.added.length, report.since.still)}`,
+    )
   lines.push(`  Report: ${reportPath}`)
 
   const waiting = checks.filter((result) => result.status === 'not-checked').length

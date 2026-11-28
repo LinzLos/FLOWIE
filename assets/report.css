@@ -42,6 +42,11 @@ body {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.report-since {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  margin: 0;
+}
 .report-section {
   display: flex;
   flex-wrap: wrap;

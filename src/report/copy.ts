@@ -42,6 +42,12 @@ export const COPY = {
   problems: (count: number) => plural(count, '1 problem', `${count} problems`),
   noProblems: 'No problems',
   nothingToCheck: 'Nothing to check',
+  since: (when: string, fixed: number, added: number, still: number) =>
+    `Since the last run (${when}): ${fixed} fixed · ${added} new · ${still} still open.`,
+  sinceShort: (fixed: number, added: number, still: number) =>
+    `Since last run: ${fixed} fixed · ${added} new · ${still} still open`,
+  groupFixed: 'Fixed since the last run',
+  tagNew: 'New',
   notAPass:
     'Nothing was checked, so this is not a pass. If the page really has nothing to check, add --allow-empty.',
   problemsOnPages: (problems: number, withProblems: number, pages: number, source: Source) =>

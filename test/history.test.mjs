@@ -1,0 +1,70 @@
+// Checks run history: every run is kept, and a run is compared with the one before it on the same target (fixed, new, still open).
+import assert from 'node:assert/strict'
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { checkFile } from '../dist/checks/run.js'
+import { compare, previousRun, saveRun } from '../dist/history.js'
+import { renderReport } from '../dist/report/render.js'
+
+const BEFORE = readFileSync('cases/004-label-parity/input.html', 'utf8')
+// The same page after one fix (the Billing tab now opens "Billing"), one problem left alone, and one new problem.
+const AFTER = BEFORE.replace('<h2>Payments</h2>', '<h2>Billing</h2>').replace(
+  '</main>',
+  '</main>\n  <footer><a href="#">Careers</a></footer>',
+)
+
+function twoRuns() {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-history-'))
+  const page = join(folder, 'page.html')
+  writeFileSync(page, BEFORE)
+  const first = checkFile(page, 'page.html', '2026-01-01T09:00:00+00:00')
+  saveRun(folder, first)
+  writeFileSync(page, AFTER)
+  const second = checkFile(page, 'page.html', '2026-01-02T09:00:00+00:00')
+  return { folder, first, second }
+}
+
+test('the first run of a page has nothing to compare with', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-history-'))
+  const report = checkFile('test/pages/clean.html', 'clean.html', '2026-01-01T09:00:00+00:00')
+  assert.equal(previousRun(folder, report), undefined)
+})
+
+test('a later run says what was fixed, what is new and what is still open', () => {
+  const { folder, second } = twoRuns()
+  const since = compare(previousRun(folder, second), second)
+  assert.deepEqual(
+    since.fixed.map((finding) => finding.defect),
+    ['Tab "Billing" opens "Payments".'],
+  )
+  assert.equal(since.still, 1)
+  const added = second.findings.filter((finding) => since.added.includes(finding.id))
+  assert.deepEqual(
+    added.map((finding) => finding.defect),
+    ['"Careers" link has no address.'],
+  )
+})
+
+test('every run is kept, and a run of another page is never the one compared with', () => {
+  const { folder, second } = twoRuns()
+  saveRun(folder, second)
+  saveRun(folder, checkFile('test/pages/clean.html', 'other.html', '2026-01-03T09:00:00+00:00'))
+  assert.equal(readdirSync(join(folder, 'runs')).length, 3)
+  const third = checkFile(join(folder, 'page.html'), 'page.html', '2026-01-04T09:00:00+00:00')
+  assert.equal(previousRun(folder, third).timestamp, '2026-01-02T09:00:00+00:00')
+  assert.deepEqual(compare(previousRun(folder, third), third).fixed, [])
+})
+
+test('the report page shows the comparison', () => {
+  const { folder, second } = twoRuns()
+  second.since = compare(previousRun(folder, second), second)
+  const html = renderReport(second)
+  assert.match(
+    html,
+    /Since the last run \(1 Jan 2026, 9:00:00 AM\): 1 fixed · 1 new · 1 still open\./,
+  )
+  assert.match(html, /Fixed since the last run/)
+  assert.match(html, /tag-info">New<\/span> &quot;Careers&quot; link has no address\./)
+})

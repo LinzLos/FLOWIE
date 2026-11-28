@@ -41,6 +41,18 @@ export interface RuleResult {
   checked?: Checked[]
 }
 
+/** How a run compares with the one before it on the same target. Only findings code found are compared. */
+export interface Since {
+  /** When the earlier run happened. */
+  previous: string
+  /** Findings the earlier run had that this one does not. */
+  fixed: Pick<Finding, 'invariant' | 'defect' | 'location' | 'page'>[]
+  /** The ids of findings in this run that the earlier one did not have. */
+  added: string[]
+  /** How many findings both runs have. */
+  still: number
+}
+
 export interface Report {
   tool: string
   script_version: string
@@ -61,4 +73,6 @@ export interface Report {
   checks?: RuleResult[]
   /** Every page the run covered, when it covered more than one. */
   pages?: string[]
+  /** Present when an earlier run of the same target was found to compare with. */
+  since?: Since
 }

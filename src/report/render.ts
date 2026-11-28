@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { COPY, SOURCES, type Source } from './copy.js'
 import { RULES, holdsFor, titleFor } from './rules.js'
 import type { Finding, Report, RuleResult, Severity } from './types.js'
-import { nothingChecked } from './verdict.js'
+import { codeRan, foundBy, modelRan, nothingChecked } from './verdict.js'
 
 /** Lists longer than this show the first few and a "Show all" button. */
 const LIST_LIMIT = 10
@@ -120,6 +120,10 @@ function findingRow(finding: Finding, withConsequence: boolean, label = ''): str
           </div>`
 }
 
+/** Marks a finding the run before this one did not have. */
+const newTag = (finding: Finding, added: Set<string>) =>
+  added.has(finding.id) ? `<span class="tag tag-info">${COPY.tagNew}</span> ` : ''
+
 /** Findings gathered under their rule, worst rule first, then the rule with the most. */
 function byRule(findings: Finding[]): [string, Finding[]][] {
   const groups = new Map<string, Finding[]>()
@@ -130,19 +134,24 @@ function byRule(findings: Finding[]): [string, Finding[]][] {
   return [...groups.entries()].sort(([, a], [, b]) => worst(b) - worst(a) || b.length - a.length)
 }
 
-function problemItems(facts: Finding[], byCode: boolean): string[] {
+function problemItems(facts: Finding[], byCode: boolean, added = new Set<string>()): string[] {
   return byRule(facts).map(([rule, list]) =>
     group(
       true,
       titleFor(rule, byCode),
       list.length,
-      capped(list.map((finding) => findingRow(finding, !byCode))),
+      capped(list.map((finding) => findingRow(finding, !byCode, newTag(finding, added)))),
       'red',
     ),
   )
 }
 
-function pageItems(facts: Finding[], pages: string[], source: Source): string[] {
+function pageItems(
+  facts: Finding[],
+  pages: string[],
+  source: Source,
+  added: Set<string>,
+): string[] {
   const onPage = (page: string) => facts.filter((finding) => finding.page === page)
   const withProblems = pages
     .filter((page) => onPage(page).length > 0)
@@ -153,7 +162,7 @@ function pageItems(facts: Finding[], pages: string[], source: Source): string[] 
       .map(
         ([rule, list]) =>
           `<div class="report-sub">${escapeHtml(titleFor(rule, true))} ${badge(list.length)}</div>
-          ${capped(list.map((finding) => findingRow(finding, false)))}`,
+          ${capped(list.map((finding) => findingRow(finding, false, newTag(finding, added))))}`,
       )
       .join('\n          ')
     return group(index === 0, page, onPage(page).length, body, 'red')
@@ -191,20 +200,6 @@ function sourceOf(report: Report): Source {
   return SOURCES[type] ?? SOURCES.url!
 }
 
-/** A report with no engine named was written before the code checks existed, so it was a model run. */
-const codeRan = (report: Report) => report.engine === 'code' || report.engine === 'both'
-const modelRan = (report: Report) => report.engine !== 'code'
-
-/** Who found a finding. In a run that used both, code owns the rules it ran and the model owns the rest. */
-function foundBy(report: Report, finding: Finding): 'code' | 'model' {
-  if (finding.by) return finding.by
-  if (!codeRan(report)) return 'model'
-  if (!modelRan(report)) return 'code'
-  if (finding.kind !== 'deterministic') return 'model'
-  const check = (report.checks ?? []).find((result) => result.rule === finding.invariant)
-  return check && check.status !== 'not-checked' ? 'code' : 'model'
-}
-
 function section(title: string, tag: string, description: string, items: string[]): string {
   return `<div class="report-section">
       <h2 class="report-h2">${title}</h2>
@@ -228,7 +223,27 @@ function codeSection(report: Report, facts: Finding[], pages: string[]): string 
   const ran = (report.checks ?? []).filter((result) => result.status !== 'not-checked')
   const passed = ran.filter((result) => result.status === 'passed')
   const nothing = ran.filter((result) => result.status === 'nothing-to-check')
-  const items = pages.length > 1 ? pageItems(facts, pages, source) : problemItems(facts, true)
+  const added = new Set(report.since?.added ?? [])
+  const items =
+    pages.length > 1 ? pageItems(facts, pages, source, added) : problemItems(facts, true, added)
+  const fixed = report.since?.fixed ?? []
+  if (fixed.length)
+    items.push(
+      group(
+        false,
+        COPY.groupFixed,
+        fixed.length,
+        capped(
+          fixed.map(
+            (finding) => `<div class="report-line">
+            <strong>${escapeHtml(finding.defect)}</strong>
+            <span class="report-where">${escapeHtml(finding.location)}</span>
+          </div>`,
+          ),
+        ),
+        'green',
+      ),
+    )
   if (passed.length)
     items.push(
       group(
@@ -356,6 +371,19 @@ document.querySelectorAll('[data-show-all]').forEach(function (button) {
   });
 });`
 
+/** One line under the verdict when an earlier run of the same target was found. */
+function sinceLine(report: Report): string {
+  const since = report.since
+  if (!since) return ''
+  const text = COPY.since(
+    formatDate(since.previous),
+    since.fixed.length,
+    since.added.length,
+    since.still,
+  )
+  return `    <p class="report-since">${escapeHtml(text)}</p>\n`
+}
+
 export function renderReport(report: Report): string {
   const deterministic = report.findings.filter((finding) => finding.kind === 'deterministic')
   const facts = deterministic.filter((finding) => foundBy(report, finding) === 'code')
@@ -438,6 +466,7 @@ ${css}
       <span style="font-weight: var(--weight-semibold);">${escapeHtml(verdict)}</span>
     </div>
 
+${sinceLine(report)}
     ${codeSection(report, facts, pages)}
 
     ${aiSection(report, aiFacts, review)}

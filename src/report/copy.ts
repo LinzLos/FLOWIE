@@ -14,7 +14,7 @@ export interface Source {
 }
 const source = (label: string, name: string, many: string, codeReads: boolean): Source => ({
   label,
-  a: name === 'files' ? name : `a ${name}`,
+  a: `a ${name}`,
   the: `the ${name}`,
   many,
   Many: many.charAt(0).toUpperCase() + many.slice(1),
@@ -24,7 +24,7 @@ export const SOURCES: Record<string, Source> = {
   url: source('Page', 'page', 'pages', true),
   site: source('Site', 'site', 'pages', true),
   folder: source('Folder', 'folder', 'files', true),
-  files: source('Files', 'files', 'files', true),
+  files: source('File', 'file', 'files', true),
   screenshot: source('Screenshot', 'screenshot', 'screenshots', false),
   figma: source('Figma file', 'Figma file', 'frames', false),
   mcp: source('Design file', 'design file', 'frames', false),
@@ -88,6 +88,9 @@ export const COPY = {
     ),
   toRun: 'To run the AI review:',
   reviewCommand: (target: string) => `npx flowie-check ${target} --review`,
+  terminalWaiting: (count: number) =>
+    `${plural(count, '1 rule needs', `${count} rules need`)} an AI agent. To include ${plural(count, 'it', 'them')}, run:`,
+  reviewNotBuilt: 'The AI review (--review) is not built yet. Only the code checks ran.',
 
   keepIntro: 'Written by the model for this flow. If the flow changes, these must still hold.',
 

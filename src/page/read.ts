@@ -1,0 +1,73 @@
+// Reads one HTML file into a small tree the checks can walk: tags, attributes, text and the line each element starts on.
+import { readFileSync } from 'node:fs'
+import { basename } from 'node:path'
+import { parse, type DefaultTreeAdapterTypes } from 'parse5'
+
+export interface El {
+  tag: string
+  attrs: Record<string, string>
+  /** The line the element starts on, counted from 1. 0 when the parser added the element itself. */
+  line: number
+  parent?: El
+  children: El[]
+  /** The element's own text and its descendants' text, with runs of whitespace made one space. */
+  text: string
+}
+
+export interface Page {
+  /** The file name without its folders, as locations show it: "settings.html". */
+  name: string
+  /** Every element, in the order the file lists them. */
+  all: El[]
+  byId: Map<string, El>
+}
+
+type Node = DefaultTreeAdapterTypes.ChildNode
+type Parent = DefaultTreeAdapterTypes.ParentNode
+
+const clean = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/** Text a reader would never see is left out of an element's text. */
+const UNSEEN = new Set(['script', 'style', 'template', 'noscript'])
+
+function rawText(node: Node): string {
+  if (node.nodeName === '#text') return (node as DefaultTreeAdapterTypes.TextNode).value
+  if (!('childNodes' in node) || UNSEEN.has(node.nodeName)) return ''
+  return node.childNodes.map(rawText).join(' ')
+}
+
+export function parsePage(html: string, name: string): Page {
+  const all: El[] = []
+  const byId = new Map<string, El>()
+
+  const walk = (node: Parent, parent?: El) => {
+    for (const child of node.childNodes) {
+      if (!('tagName' in child)) continue
+      const el: El = {
+        tag: child.tagName,
+        attrs: Object.fromEntries(child.attrs.map((attr) => [attr.name, attr.value])),
+        line: child.sourceCodeLocation?.startLine ?? 0,
+        parent,
+        children: [],
+        text: clean(rawText(child)),
+      }
+      parent?.children.push(el)
+      all.push(el)
+      // The first element with an id wins, as it does in a browser.
+      const id = el.attrs.id
+      if (id && !byId.has(id)) byId.set(id, el)
+      walk(child, el)
+    }
+  }
+  walk(parse(html, { sourceCodeLocationInfo: true }))
+  return { name, all, byId }
+}
+
+export function readPage(path: string): Page {
+  return parsePage(readFileSync(path, 'utf8'), basename(path))
+}
+
+/** Every element under `el`, in file order. */
+export function descendants(el: El): El[] {
+  return el.children.flatMap((child) => [child, ...descendants(child)])
+}

@@ -49,6 +49,8 @@ export interface Report {
   target_type?: string
   lens?: string
   timestamp: string
+  invariant_failures?: number
+  counts?: Record<Severity, number>
   findings: Finding[]
   contract?: string[]
   verified_clean?: string[]

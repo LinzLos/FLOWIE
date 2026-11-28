@@ -38,7 +38,10 @@ test('a review joins the code checks in one report, and both checkers accept it'
   assert.equal(report.target, FAILING, 'FLOWIE names the target, not the agent')
   assert.match(report.coverage, /Script: true\. Contract: true\. Target: true\./)
   assert.deepEqual(conform(report).problems, [])
-  assert.match(text, /AI review · 1 problem · 2 opinions and candidates · answer checked by code/)
+  assert.match(text, /AI review · 1 problem · never decides pass or fail/)
+  assert.match(text, /◦ 2 opinions and candidates, in the report/)
+  assert.match(text, /By node test\/agents\/stand-in\.mjs good in \d+s · answer checked by code/)
+  assert.match(text, /✗ Failed: code found 2 problems\n  Report: (open|start|xdg-open) /)
   assert.match(readFileSync(join(out, 'report.html'), 'utf8'), /Answer checked by code/)
   assert.ok(existsSync(join(out, 'review-prompt.md')) && existsSync(join(out, 'review-answer.md')))
 
@@ -126,7 +129,7 @@ test('a target only an agent can read is reviewed by the agent alone', () => {
   assert.equal(report.target_type, 'prose')
   assert.equal(report.checks, undefined)
   assert.deepEqual(conform(report).problems, [])
-  assert.match(text, /FLOWIE · AI review/)
+  assert.match(text, /◦ AI review only: it never decides pass or fail/)
 })
 
 test('verify asks only about the findings of the last review', () => {
@@ -205,4 +208,26 @@ test('the prompt is the same every time, names no vendor, and says what code fou
 test('the review flags belong to a review', () => {
   assert.equal(run(folder(), CLEAN, '--agent', agent('good')).status, 2)
   assert.equal(run(folder(), CLEAN, '--review', '--lens', 'x-ray').status, 2)
+})
+
+test('the terminal is plain in a log, coloured on request, and NO_COLOR wins', () => {
+  const plain = run(folder(), FAILING)
+  assert.doesNotMatch(plain.text, /\u001b\[/)
+  const env = (extra) => {
+    const done = spawnSync('node', ['dist/cli.js', FAILING, '--out', folder()], {
+      encoding: 'utf8',
+      env: { ...process.env, NO_COLOR: '', FORCE_COLOR: '', ...extra },
+    })
+    return done.stdout
+  }
+  assert.match(env({ FORCE_COLOR: '1' }), /\u001b\[31m✗/)
+  assert.doesNotMatch(env({ FORCE_COLOR: '1', NO_COLOR: '1' }), /\u001b\[/)
+})
+
+test('each problem is one short line with its place, and the verdict is last', () => {
+  const { text } = run(folder(), FAILING)
+  assert.match(text, /Tab "Billing" opens "Payments" {2,}"Billing" tab · line 13\n/)
+  assert.match(text, /Rules: 1 failed · 3 passed · 2 nothing to check · 3 not checked/)
+  const lines = text.trim().split('\n')
+  assert.match(lines.at(-2), /✗ Failed: code found 2 problems/)
 })

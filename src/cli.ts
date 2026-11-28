@@ -198,6 +198,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
 
   let report: Report | undefined = code
   const notes: string[] = []
+  let ran: { agent: string; seconds: number } | undefined
   if (mode) {
     let earlier: Finding[] | undefined
     if (mode === 'verify') {
@@ -215,6 +216,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
           : COPY.reviewCommand(typed.join(' '))
       const answer = answerTo(mode, ask, args, folder, again)
       notes.push(...answer.notes)
+      ran = answer.ran
       if (answer.text !== undefined) {
         const reviewed = takeReview(answer.text, envelope, code, earlier)
         if (reviewed.ok) {
@@ -247,16 +249,22 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
   write(join(folder, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
   write(join(folder, 'report.html'), renderReport(report))
 
-  const page = shown(join(folder, 'report.html'))
-  console.log(terminalSummary(report, page, typed.join(' '), notes, Boolean(mode)))
+  const allowEmpty = args.flags.has('--allow-empty')
+  console.log(
+    terminalSummary(report, {
+      reportPath: shown(join(folder, 'report.html')),
+      typed: typed.join(' '),
+      notes,
+      asked: Boolean(mode),
+      ran,
+      allowEmpty,
+    }),
+  )
 
   // Only what code found decides pass or fail. What an agent found never does.
   const whole = report
   if (whole.findings.some((finding) => foundBy(whole, finding) === 'code')) return 1
-  if (nothingChecked(report) && !args.flags.has('--allow-empty')) {
-    console.log(`  ${COPY.notAPass}\n`)
-    return NOT_CHECKED
-  }
+  if (nothingChecked(report) && !allowEmpty) return NOT_CHECKED
   return 0
 }
 

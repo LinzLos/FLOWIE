@@ -103,7 +103,7 @@ export const COPY = {
   toRun: 'To run the AI review:',
   reviewCommand: (target: string) => `npx flowie-check ${target} --review`,
   terminalWaiting: (count: number) =>
-    `${plural(count, '1 rule needs', `${count} rules need`)} an AI agent. To include ${plural(count, 'it', 'them')}, run:`,
+    `${plural(count, '1 rule needs', `${count} rules need`)} an AI agent. To include ${plural(count, 'it', 'them')}:`,
   tagConforms: 'Answer checked by code',
   tagNotConforming: 'Answer failed the code check',
 
@@ -128,10 +128,22 @@ export const COPY = {
     `The agent's answer did not pass the contract check (${plural(count, '1 problem', `${count} problems`)}), so it is not in the report:`,
   answerSaved: (path: string) => `The answer as it came back: ${path}`,
   codeStands: 'The code checks above are not affected.',
-  aiLine: (problems: number, opinions: number) =>
-    `AI review · ${plural(problems, '1 problem', `${problems} problems`)} · ${plural(opinions, '1 opinion or candidate', `${opinions} opinions and candidates`)} · answer checked by code`,
-  tallyLeftToAi: 'left to the AI review',
-  aiNeverFails: 'AI findings never change pass or fail.',
+  codeDecides: 'decides pass or fail',
+  aiNeverDecides: 'never decides pass or fail',
+  tallyRules: 'Rules:',
+  tallyLeftToAi: 'left to AI',
+  terminalProblemsOn: (problems: number, withProblems: number, pages: number) =>
+    `${plural(problems, '1 problem', `${problems} problems`)} on ${withProblems} of ${pages} pages`,
+  opinionsInReport: (count: number) =>
+    `${plural(count, '1 opinion or candidate', `${count} opinions and candidates`)}, in the report`,
+  aiBy: (ran?: { agent: string; seconds: number }) =>
+    `${ran ? `By ${ran.agent} in ${ran.seconds}s` : 'From a pasted answer'} · answer checked by code`,
+  verdictFailed: (count: number) =>
+    `Failed: code found ${plural(count, '1 problem', `${count} problems`)}`,
+  verdictPassed: 'Passed: code found no problems',
+  verdictEmptyAllowed: 'Nothing to check, which --allow-empty accepts',
+  verdictAiOnly: 'AI review only: it never decides pass or fail',
+  reportAt: 'Report:',
   verified: (fixed: number, asked: number) =>
     `Verify: ${fixed} of ${asked} fixed · ${asked - fixed} still there`,
   noEarlierReview: (target: string) =>

@@ -25,11 +25,20 @@ export function escapeHtml(value: unknown): string {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
+/**
+ * The time of the run as people read it: "27 Nov 2026, 9:14:05 PM". The clock time is shown as the
+ * report recorded it, never moved to the reader's time zone, so a report reads the same anywhere.
+ * A report that recorded only a date shows only the date.
+ */
 function formatDate(timestamp: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(timestamp)
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(timestamp)
   const month = match ? MONTHS[Number(match[2]) - 1] : undefined
   if (!match || !month) return timestamp
-  return `${Number(match[3])} ${month} ${match[1]}`
+  const day = `${Number(match[3])} ${month} ${match[1]}`
+  if (match[4] === undefined) return day
+  const hour = Number(match[4])
+  const utc = /Z$/i.test(timestamp) ? ' UTC' : ''
+  return `${day}, ${hour % 12 || 12}:${match[5]}:${match[6] ?? '00'} ${hour < 12 ? 'AM' : 'PM'}${utc}`
 }
 
 function yearOf(timestamp: string): string {
@@ -374,7 +383,7 @@ export function renderReport(report: Report): string {
   const meta = [
     `${source.label}: ${escapeHtml(displayTarget(report.target))}`,
     manyPages ? COPY.count(pages.length, source) : '',
-    escapeHtml(formatDate(report.timestamp)),
+    `<time datetime="${escapeHtml(report.timestamp)}">${escapeHtml(formatDate(report.timestamp))}</time>`,
     escapeHtml(COPY.rulesVersion(report.script_version)),
     `<a href="${COPY.rulesUrl}">${COPY.rulesLink}</a>`,
   ]

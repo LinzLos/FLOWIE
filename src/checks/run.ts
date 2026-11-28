@@ -34,8 +34,8 @@ function scriptVersion(): string {
 }
 
 /**
- * `target` is the path as the person typed it and `date` is today as YYYY-MM-DD. Both are passed in,
- * so the same file on the same day always gives the same report, byte for byte.
+ * `target` is the path as the person typed it and `date` is when the run happened. Both are passed in,
+ * so the same file always gives the same report, byte for byte, apart from that one time.
  */
 export function checkFile(path: string, target: string, date: string): Report {
   const page = readPage(path)

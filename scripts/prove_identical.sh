@@ -1,6 +1,7 @@
 #!/bin/sh
 # Proves the code checks give the same answer every time: runs flowie-check on one
 # HTML file or live URL many times and compares the reports byte for byte. No model is used.
+# The one thing left out of the comparison is the time of the run, which each report records.
 #
 # Usage:  scripts/prove_identical.sh <file.html or URL> [runs]     (default 20 runs)
 # Needs a build first:  npm run build
@@ -24,7 +25,9 @@ done
 
 different=0
 for name in report.json report.html; do
-  kinds=$(for d in "$work"/*/; do shasum -a 256 < "$d$name"; done | sort -u | wc -l | tr -d ' ')
+  kinds=$(for d in "$work"/*/; do
+    sed -E -e 's/"timestamp": "[^"]*"/"timestamp": ""/' -e 's/<time datetime="[^"]*">[^<]*<\/time>/<time><\/time>/' "$d$name" | shasum -a 256
+  done | sort -u | wc -l | tr -d ' ')
   echo "$name: $runs runs, $kinds distinct"
   [ "$kinds" -eq 1 ] || different=1
 done
@@ -32,5 +35,5 @@ outputs=$(for t in "$work"/*.txt; do sed "s|$work/[0-9]*/||" "$t" | shasum -a 25
 echo "terminal output: $runs runs, $outputs distinct"
 [ "$outputs" -eq 1 ] || different=1
 
-if [ "$different" -eq 0 ]; then echo "identical: yes"; else echo "identical: NO"; fi
+if [ "$different" -eq 0 ]; then echo "identical apart from the time of the run: yes"; else echo "identical apart from the time of the run: NO"; fi
 exit "$different"

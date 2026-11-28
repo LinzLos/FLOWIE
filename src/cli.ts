@@ -27,11 +27,14 @@ function option(args: string[], flag: string): string | undefined {
   return at !== -1 ? args[at + 1] : undefined
 }
 
-/** Today's date where the person is, as YYYY-MM-DD. */
-function today(): string {
-  const now = new Date()
-  const two = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
+/** The moment of the run where the person is, to the second, with the offset from UTC: 2026-11-27T21:14:05-08:00. */
+function now(): string {
+  const at = new Date()
+  const two = (n: number) => String(Math.trunc(Math.abs(n))).padStart(2, '0')
+  const offset = -at.getTimezoneOffset()
+  const zone = `${offset < 0 ? '-' : '+'}${two(offset / 60)}:${two(offset % 60)}`
+  const day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`
+  return `${day}T${two(at.getHours())}:${two(at.getMinutes())}:${two(at.getSeconds())}${zone}`
 }
 
 function write(path: string, text: string): void {
@@ -65,7 +68,7 @@ function check(target: string, rest: string[]): number {
   const folder = resolve(option(rest, '--out') ?? '.flowie')
   let report
   try {
-    report = live ? checkUrl(target, today()) : checkFile(target, target, today())
+    report = live ? checkUrl(target, now()) : checkFile(target, target, now())
   } catch (error) {
     // A page that could not be read is not a pass and not a fail.
     console.error(error instanceof Error ? error.message : String(error))

@@ -34,7 +34,8 @@ export const SOURCES: Record<string, Source> = {
 
 export const COPY = {
   title: 'FLOWIE report',
-  tagline: 'Checks your UX reliably, and gives agent insight on app experience.',
+  tagline:
+    'Checks your UX reliably, agent insight on app experience, derived from human-factors research.',
   rulesVersion: (version: string) => `rules v${version}`,
   rulesLink: 'What each rule means',
   rulesUrl: 'https://github.com/LinzLos/FLOWIE#readme',

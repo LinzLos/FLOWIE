@@ -1,7 +1,7 @@
 // Turns a FLOWIE report into one self-contained HTML page, built with Tiny Wire.
 import { readFileSync } from 'node:fs'
 import { COPY, SOURCES, type Source } from './copy.js'
-import { RULES, ruleFor } from './rules.js'
+import { RULES, holdsFor, titleFor } from './rules.js'
 import type { Finding, Report, RuleResult, Severity } from './types.js'
 
 /** Lists longer than this show the first few and a "Show all" button. */
@@ -129,15 +129,13 @@ function byRule(findings: Finding[]): [string, Finding[]][] {
   return [...groups.entries()].sort(([, a], [, b]) => worst(b) - worst(a) || b.length - a.length)
 }
 
-const ruleTitle = (name: string) => ruleFor(name)?.title ?? name
-
-function problemItems(facts: Finding[], withConsequence: boolean): string[] {
+function problemItems(facts: Finding[], byCode: boolean): string[] {
   return byRule(facts).map(([rule, list]) =>
     group(
       true,
-      ruleTitle(rule),
+      titleFor(rule, byCode),
       list.length,
-      capped(list.map((finding) => findingRow(finding, withConsequence))),
+      capped(list.map((finding) => findingRow(finding, !byCode))),
       'red',
     ),
   )
@@ -153,7 +151,7 @@ function pageItems(facts: Finding[], pages: string[], source: Source): string[] 
     const body = byRule(onPage(page))
       .map(
         ([rule, list]) =>
-          `<div class="report-sub">${escapeHtml(ruleTitle(rule))} ${badge(list.length)}</div>
+          `<div class="report-sub">${escapeHtml(titleFor(rule, true))} ${badge(list.length)}</div>
           ${capped(list.map((finding) => findingRow(finding, false)))}`,
       )
       .join('\n          ')
@@ -165,7 +163,7 @@ function pageItems(facts: Finding[], pages: string[], source: Source): string[] 
 }
 
 function ruleRow(result: RuleResult): string {
-  const name = ruleFor(result.rule)?.holds ?? result.rule
+  const name = holdsFor(result.rule, true)
   const checked = result.checked ?? []
   if (checked.length === 0) {
     const summary = result.summary ? `\n            <span>${escapeHtml(result.summary)}</span>` : ''
@@ -229,7 +227,7 @@ function codeSection(report: Report, facts: Finding[], pages: string[]): string 
   const ran = (report.checks ?? []).filter((result) => result.status !== 'not-checked')
   const passed = ran.filter((result) => result.status === 'passed')
   const nothing = ran.filter((result) => result.status === 'nothing-to-check')
-  const items = pages.length > 1 ? pageItems(facts, pages, source) : problemItems(facts, false)
+  const items = pages.length > 1 ? pageItems(facts, pages, source) : problemItems(facts, true)
   if (passed.length)
     items.push(
       group(
@@ -262,7 +260,7 @@ function aiSection(report: Report, facts: Finding[], review: Finding[]): string 
     const waiting = [
       ...checks.filter((result) => result.status === 'not-checked').map((result) => result.rule),
       ...RULES.filter((rule) => !known.has(rule.name)).map((rule) => rule.name),
-    ].map((name) => ruleFor(name)?.holds ?? name)
+    ].map((name) => holdsFor(name, false))
     if (waiting.length === 0) return ''
     const body = `<div class="report-line">
             <span>${escapeHtml(COPY.aiNotRun(waiting.length))}</span>
@@ -276,7 +274,7 @@ function aiSection(report: Report, facts: Finding[], review: Finding[]): string 
       group(true, COPY.groupAiRules, waiting.length, body, 'muted'),
     ])
   }
-  const items = problemItems(facts, true)
+  const items = problemItems(facts, false)
   if (review.length) {
     const rows = review.map((finding) => {
       const candidate = finding.invariant.startsWith('candidate:')

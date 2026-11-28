@@ -1,6 +1,6 @@
 // What a run prints in the terminal: the verdict, each problem with its rule and place, the tally, and where the report page is.
 import { COPY } from './report/copy.js'
-import { RULES, ruleFor } from './report/rules.js'
+import { RULES, titleFor } from './report/rules.js'
 import type { Report } from './report/types.js'
 
 const TALLY = [
@@ -18,7 +18,7 @@ export function terminalSummary(report: Report, reportPath: string, typed: strin
   for (const rule of RULES) {
     const mine = findings.filter((finding) => finding.invariant === rule.name)
     if (mine.length === 0) continue
-    lines.push(`  ✗ ${(ruleFor(rule.name)?.title ?? rule.name).padEnd(40)} ${rule.name}`)
+    lines.push(`  ✗ ${titleFor(rule.name, true).padEnd(40)} ${rule.name}`)
     for (const finding of mine)
       lines.push(`      ${finding.defect.replace(/\.$/, '')}`, `      ${finding.location}`, '')
   }

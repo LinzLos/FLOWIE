@@ -5,6 +5,8 @@ export interface Rule {
   title: string
   /** The rule as a plain statement, used when it passed, had nothing to check or wasn't checked. */
   holds: string
+  /** Narrower words for the part of the rule code checks, when code checks only part of it. */
+  code?: { title: string; holds: string }
 }
 
 export const RULES: Rule[] = [
@@ -23,7 +25,13 @@ export const RULES: Rule[] = [
     title: "Menu order doesn't match page order",
     holds: 'Menu order matches page order',
   },
-  { name: 'control-has-effect', title: 'Control does nothing', holds: 'No link is empty' },
+  {
+    name: 'control-has-effect',
+    title: 'Control does nothing',
+    holds: 'Every control does something',
+    // Code can prove a link has nowhere to go. Whether a button or filter does anything takes a click.
+    code: { title: 'Link goes nowhere', holds: 'Every link goes somewhere' },
+  },
   {
     name: 'enumeration-order',
     title: 'Items out of the order the text names',
@@ -49,4 +57,16 @@ export const RULES: Rule[] = [
 
 export function ruleFor(name: string): Rule | undefined {
   return RULES.find((rule) => rule.name === name)
+}
+
+/** The rule's heading when it has problems. `byCode` picks the narrower words for what code checked. */
+export const titleFor = (name: string, byCode: boolean) => {
+  const rule = ruleFor(name)
+  return (byCode ? rule?.code?.title : undefined) ?? rule?.title ?? name
+}
+
+/** The rule as a plain statement. `byCode` picks the narrower words for what code checked. */
+export const holdsFor = (name: string, byCode: boolean) => {
+  const rule = ruleFor(name)
+  return (byCode ? rule?.code?.holds : undefined) ?? rule?.holds ?? name
 }

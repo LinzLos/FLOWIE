@@ -103,8 +103,8 @@ export const COPY = {
   reviewCommand: (target: string) => `npx flowie-check ${target} --review`,
   terminalWaiting: (count: number) =>
     `${plural(count, '1 rule needs', `${count} rules need`)} an AI agent. To include ${plural(count, 'it', 'them')}, run:`,
-  tagConforms: 'Checked against the contract',
-  tagNotConforming: 'Does not match the contract',
+  tagConforms: 'Answer checked by code',
+  tagNotConforming: 'Answer failed the code check',
 
   // What the terminal says about the AI review.
   sending: (tokens: number, command: string) =>
@@ -123,7 +123,7 @@ export const COPY = {
   answerSaved: (path: string) => `The answer as it came back: ${path}`,
   codeStands: 'The code checks above are not affected.',
   aiLine: (problems: number, opinions: number) =>
-    `AI review · ${plural(problems, '1 problem', `${problems} problems`)} · ${plural(opinions, '1 opinion or candidate', `${opinions} opinions and candidates`)} · checked against the contract`,
+    `AI review · ${plural(problems, '1 problem', `${problems} problems`)} · ${plural(opinions, '1 opinion or candidate', `${opinions} opinions and candidates`)} · answer checked by code`,
   tallyLeftToAi: 'left to the AI review',
   aiNeverFails: 'AI findings never change pass or fail.',
   verified: (fixed: number, asked: number) =>

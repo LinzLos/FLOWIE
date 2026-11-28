@@ -38,11 +38,8 @@ test('a review joins the code checks in one report, and both checkers accept it'
   assert.equal(report.target, FAILING, 'FLOWIE names the target, not the agent')
   assert.match(report.coverage, /Script: true\. Contract: true\. Target: true\./)
   assert.deepEqual(conform(report).problems, [])
-  assert.match(
-    text,
-    /AI review · 1 problem · 2 opinions and candidates · checked against the contract/,
-  )
-  assert.match(readFileSync(join(out, 'report.html'), 'utf8'), /Checked against the contract/)
+  assert.match(text, /AI review · 1 problem · 2 opinions and candidates · answer checked by code/)
+  assert.match(readFileSync(join(out, 'report.html'), 'utf8'), /Answer checked by code/)
   assert.ok(existsSync(join(out, 'review-prompt.md')) && existsSync(join(out, 'review-answer.md')))
 
   const python = spawnSync('python3', ['scripts/check_report.py', join(out, 'report.json')])

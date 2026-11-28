@@ -12,10 +12,14 @@ function selector(el: El): string {
   return el.tag === 'a' && el.attrs.href !== undefined ? `${base}[href="${el.attrs.href}"]` : base
 }
 
-/** The element's selector, led by the menu or tab strip it sits in when it has one. */
+/** The element's selector, led by the menu, list or tab strip it sits in when it has one. */
 function path(el: El): string {
   for (let up = el.parent; up; up = up.parent)
-    if (up.tag === 'nav' || up.attrs.role === 'tablist' || up.attrs.role === 'navigation')
+    if (
+      ['nav', 'ul', 'ol', 'menu'].includes(up.tag) ||
+      up.attrs.role === 'tablist' ||
+      up.attrs.role === 'navigation'
+    )
       return `${selector(up)} ${selector(el)}`
   return selector(el)
 }

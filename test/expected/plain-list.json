@@ -1,0 +1,113 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "test/pages/plain-list.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "invariant_failures": 2,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 2,
+    "low": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "label-parity",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Billing\" link · line 11 of plain-list.html",
+      "defect": "Link \"Billing\" opens \"Payments\".",
+      "consequence": "Users click \"Billing\" and land on \"Payments\".",
+      "source": "flowie",
+      "verified": true,
+      "fix": "use one word for both."
+    },
+    {
+      "id": "F2",
+      "invariant": "label-parity",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Team\" link · line 12 of plain-list.html",
+      "defect": "Link \"Team\" opens \"Members\".",
+      "consequence": "Users click \"Team\" and land on \"Members\".",
+      "source": "flowie",
+      "verified": true,
+      "fix": "use one word for both."
+    }
+  ],
+  "coverage": "Read 1 file: plain-list.html.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "failed",
+      "summary": "5 labels compared with their headings. 2 don't match."
+    },
+    {
+      "rule": "count-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "Menu: 3 links, 3 sections. Every link has one.",
+          "detail": "Billing · Team · Help",
+          "where": "Menu · line 10 of plain-list.html"
+        },
+        {
+          "what": "Tabs: 2 tabs, 2 sections. Every tab has one.",
+          "detail": "Overview · Activity",
+          "where": "Tabs · line 17 of plain-list.html"
+        }
+      ]
+    },
+    {
+      "rule": "indexed-order",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "Menu: 3 links, 3 sections. Same order.",
+          "detail": "Billing → Team → Help",
+          "where": "Menu · line 10 of plain-list.html"
+        },
+        {
+          "what": "Tabs: 2 tabs, 2 sections. Same order.",
+          "detail": "Overview → Activity",
+          "where": "Tabs · line 17 of plain-list.html"
+        }
+      ]
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "9 links. Each has an address.",
+          "where": "Whole page · plain-list.html"
+        }
+      ]
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "not-checked"
+    },
+    {
+      "rule": "operand-order",
+      "status": "not-checked"
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

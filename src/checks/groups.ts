@@ -1,4 +1,4 @@
-// Finds the menus and tab strips on a page whose entries point at a part of the same page. The rules compare each entry with what it points at.
+// Finds the menus and tab strips on a page whose entries point at a part of the same page, whether the page marks them as menus or writes them as a plain list or row of links. The rules compare each entry with what it points at.
 import { descendants, type El, type Page } from '../page/read.js'
 
 export interface Entry {
@@ -22,8 +22,20 @@ export interface Group {
 const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
 const hasWord = (el: El, word: RegExp) => word.test(el.attrs.class ?? '')
 
-const isGroup = (el: El) =>
+/** A menu or tab strip the page marks as one. */
+const isMarked = (el: El) =>
   el.tag === 'nav' || el.attrs.role === 'tablist' || el.attrs.role === 'navigation'
+
+const LISTS = new Set(['ul', 'ol', 'menu'])
+/** Elements that hold running text. Two links inside one of these are a sentence, not a menu. */
+const PROSE = new Set([
+  ...HEADINGS,
+  ...['p', 'li', 'td', 'th', 'dd', 'dt', 'span', 'a', 'label', 'button', 'summary'],
+  ...['figcaption', 'blockquote', 'caption'],
+])
+
+/** The words of a piece of text, to tell "only links" from "links inside a sentence". */
+const wordsOf = (text: string) => (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ')
 
 /** The id an element points at inside this page: a "#billing" link, or a tab that names its panel. */
 function targetIdOf(el: El): string | undefined {
@@ -39,9 +51,33 @@ function targetIdOf(el: El): string | undefined {
   return undefined
 }
 
-function nearestGroup(el: El): El | undefined {
-  for (let up = el.parent; up; up = up.parent) if (isGroup(up)) return up
+function nearestMarked(el: El): El | undefined {
+  for (let up = el.parent; up; up = up.parent) if (isMarked(up)) return up
   return undefined
+}
+
+/**
+ * The links that make `el` a menu or tab strip, or none. Three shapes count:
+ * a group the page marks (nav, tab list); a plain list whose items are each one link and nothing
+ * else; and a row of links with nothing between them but the links. A marked group owns every
+ * link inside it, so a list or row inside one is not counted again.
+ */
+function membersOf(el: El): El[] {
+  if (isMarked(el))
+    return descendants(el).filter(
+      (inner) => targetIdOf(inner) !== undefined && nearestMarked(inner) === el,
+    )
+  if (nearestMarked(el)) return []
+  if (LISTS.has(el.tag))
+    return el.children.flatMap((item) => {
+      if (item.tag !== 'li') return []
+      const link = descendants(item).find((inner) => targetIdOf(inner) !== undefined)
+      return link && wordsOf(item.text) === wordsOf(link.text) ? [link] : []
+    })
+  if (PROSE.has(el.tag)) return []
+  const links = el.children.filter((child) => targetIdOf(child) !== undefined)
+  const onlyLinks = wordsOf(el.text) === wordsOf(links.map((link) => link.text).join(' '))
+  return onlyLinks ? links : []
 }
 
 function nameOf(el: El, page: Page): string | undefined {
@@ -53,10 +89,8 @@ function nameOf(el: El, page: Page): string | undefined {
 /** Every menu or tab strip with two or more entries that point inside the page, in file order. */
 export function findGroups(page: Page): Group[] {
   const groups: Group[] = []
-  for (const el of page.all.filter(isGroup)) {
-    const members = descendants(el).filter(
-      (inner) => targetIdOf(inner) !== undefined && nearestGroup(inner) === el,
-    )
+  for (const el of page.all) {
+    const members = membersOf(el)
     if (members.length < 2) continue
     const tabs =
       el.attrs.role === 'tablist' ||

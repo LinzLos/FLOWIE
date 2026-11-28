@@ -16,6 +16,7 @@ const PAGES = {
   'empty-links': 'examples/pages/empty-links.html',
   'rendered-as-file': 'examples/pages/rendered.html',
   clean: 'test/pages/clean.html',
+  'plain-list': 'test/pages/plain-list.html',
 }
 const WHEN = '2026-01-01T09:00:00+00:00'
 
@@ -48,6 +49,21 @@ test('case 004 leaves the matching "Security" tab alone', () => {
   const page = PAGES['case-004-label-parity']
   const defects = checkFile(page, page, WHEN).findings.map((finding) => finding.defect)
   assert.deepEqual(defects, ['Tab "Billing" opens "Payments".', 'Tab "Team" opens "Members".'])
+})
+
+test('a menu written as a plain list is checked, and links inside sentences are not a menu', () => {
+  const page = PAGES['plain-list']
+  const report = checkFile(page, page, WHEN)
+  assert.deepEqual(
+    report.findings.map((finding) => finding.defect),
+    ['Link "Billing" opens "Payments".', 'Link "Team" opens "Members".'],
+  )
+  const order = report.checks.find((result) => result.rule === 'indexed-order')
+  assert.equal(
+    order.checked.length,
+    2,
+    'the list menu and the tab row; no sentence or bullet is a menu',
+  )
 })
 
 const run = (...args) =>

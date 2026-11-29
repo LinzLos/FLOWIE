@@ -12,7 +12,7 @@ import { foundBy, nothingChecked } from './report/verdict.js'
 import { askAgent, lastLines } from './review/agent.js'
 import { takeReview } from './review/merge.js'
 import { MAP_HEADINGS, buildPrompt, type Ask, type Content, type Mode } from './review/prompt.js'
-import { classify, type Target } from './target.js'
+import { classify, tidy, type Target } from './target.js'
 import { terminalSummary } from './terminal.js'
 
 const USAGE = `Usage:
@@ -194,7 +194,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
       ? await loadUrls(typed)
       : loadFiles(typed)
   const code = loaded && checkLoaded(loaded, date)
-  const name = code?.target ?? typed.join(', ')
+  const name = code?.target ?? typed.map(tidy).join(', ')
 
   let report: Report | undefined = code
   const notes: string[] = []
@@ -277,7 +277,7 @@ async function map(typed: string[], args: Args): Promise<number> {
     : target.type === 'url'
       ? await loadUrls(typed)
       : loadFiles(typed)
-  const name = loaded?.target ?? typed.join(', ')
+  const name = loaded?.target ?? typed.map(tidy).join(', ')
   const date = now()
   const ask: Ask = {
     mode: 'map',

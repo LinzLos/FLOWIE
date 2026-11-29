@@ -46,6 +46,7 @@ Every report opens with these fields:
 | `lens` | enum | `all` \| `navigator` \| `friction` \| `a11y` |
 | `timestamp` | string | ISO 8601 |
 | `engine` | enum | optional, 1.2. What ran: `code` (the code checks, no model) \| `model` \| `both` (one run that used both). Absent means `model`. |
+| `tool_version` | string | optional, 1.2. The version of `flowie-check` that made the report, when it did. Lets a later run say that the checker itself changed. |
 | `invariant_failures` | integer | count of failing findings (severity ≥ low) |
 | `counts` | object | `{critical, high, medium, low}` tallies |
 
@@ -69,6 +70,7 @@ Every finding carries the same fields, in this order:
 | `fix` | string | optional — the fix direction |
 | `page` | string | optional, 1.2 — which page the finding is on, when the run covered more than one |
 | `by` | enum | optional, 1.2 — `code` or `model`: who found it, in a run that used both. Absent: code if code ran that rule (§5a), otherwise the model. |
+| `key` | string | optional, 1.2 — what the finding is about, as the code checks saw it (a tab's words and the section it opens, say). Written by code only, never by a model, and never shown. It is how a finding is matched between runs (§5a), so rewording `defect` does not make an old finding look new. |
 
 The one-line human rendering of a finding:
 
@@ -175,7 +177,10 @@ earlier findings this run no longer has, each with `invariant`, `defect`,
 `location` and, when present, `page`), `added` (the ids of findings the
 earlier run did not have) and `still` (how many both have). Only findings code
 found are compared, under rules both runs checked, because only those are the
-same on every run.
+same on every run. Two findings are the same when their page, rule and `key`
+agree. When the two runs were made by different versions of the tool, `since`
+also carries `checker` (`from` and `to`, the two versions), because a
+difference may then come from the tool and not the page.
 
 ---
 
@@ -187,11 +192,12 @@ The report is a JSON object. The human/HTML report is rendered from it.
 {
   "tool": "FLOWIE",
   "script_version": "2.10",
-  "contract_version": "1.1",
+  "contract_version": "1.2",
   "target": "https://example.app/dashboard",
   "target_type": "url",
   "lens": "all",
   "timestamp": "2026-09-19T00:00:00Z",
+  "engine": "model",
   "invariant_failures": 2,
   "counts": { "critical": 1, "high": 0, "medium": 1, "low": 0 },
   "findings": [
@@ -237,7 +243,7 @@ The report is a JSON object. The human/HTML report is rendered from it.
 ## 7. Human form (rendered from the JSON)
 
 ```
-FLOWIE REPORT · script v2.10 · contract v1.1
+FLOWIE REPORT · script v2.10 · contract v1.2
 target: https://example.app/dashboard (url) · lens: all
 INVARIANT FAILURES: 2   (critical 1 · high 0 · medium 1 · low 0)
 —

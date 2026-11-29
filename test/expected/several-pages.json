@@ -7,6 +7,7 @@
   "lens": "all",
   "timestamp": "",
   "engine": "code",
+  "tool_version": "",
   "invariant_failures": 5,
   "counts": {
     "critical": 0,
@@ -26,7 +27,8 @@
       "source": "flowie",
       "verified": true,
       "fix": "put the menu and the page in the same order.",
-      "page": "examples/pages/menu-order.html"
+      "page": "examples/pages/menu-order.html",
+      "key": "Deploy → #deploy"
     },
     {
       "id": "F2",
@@ -39,7 +41,8 @@
       "source": "flowie",
       "verified": true,
       "fix": "add the section or fix the address.",
-      "page": "examples/pages/empty-links.html"
+      "page": "examples/pages/empty-links.html",
+      "key": "our pricing → #pricing"
     },
     {
       "id": "F3",
@@ -52,7 +55,8 @@
       "source": "flowie",
       "verified": true,
       "fix": "give it an address, or make it a button.",
-      "page": "examples/pages/empty-links.html"
+      "page": "examples/pages/empty-links.html",
+      "key": "Careers → #"
     },
     {
       "id": "F4",
@@ -65,7 +69,8 @@
       "source": "flowie",
       "verified": true,
       "fix": "give it an address, or make it a button.",
-      "page": "examples/pages/empty-links.html"
+      "page": "examples/pages/empty-links.html",
+      "key": "Press → "
     },
     {
       "id": "F5",
@@ -78,7 +83,8 @@
       "source": "flowie",
       "verified": true,
       "fix": "give it an address, or make it a button.",
-      "page": "examples/pages/empty-links.html"
+      "page": "examples/pages/empty-links.html",
+      "key": "Status → javascript:void(0)"
     }
   ],
   "coverage": "Read 3 files. Found 1 menu or tab strip, 12 links and 6 headings. Nothing to check on: examples/pages/rendered.html. 1 file has no content of its own: a script builds its page. Run the site and give FLOWIE the URL.",

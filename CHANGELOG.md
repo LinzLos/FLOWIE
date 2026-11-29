@@ -19,6 +19,13 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
   and what an agent finds never changes the exit code. `flowie-check verify`
   asks only whether the last review's findings are fixed; `flowie-check map`
   asks only for the shape of a system.
+- A finding from the code checks carries a `key`: what it is about, made
+  from the facts the rule found and not from its sentence. Findings are
+  matched between runs by page, rule and key, so rewording a message never
+  makes an old finding look new. A report records the version of the tool
+  that made it (`tool_version`), and a comparison across two versions says
+  so. One file typed two ways (`x.html`, `./x.html`) is one page with one
+  history. The contract's example report is now a 1.2 report.
 
 ## [2.10] — 2026-11
 

@@ -7,6 +7,7 @@
   "lens": "all",
   "timestamp": "",
   "engine": "code",
+  "tool_version": "",
   "invariant_failures": 0,
   "counts": {
     "critical": 0,

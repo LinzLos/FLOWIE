@@ -22,9 +22,10 @@ const PAGES = {
 }
 const WHEN = '2026-01-01T09:00:00+00:00'
 
-/** The report without the two things that change for reasons other than the checks: the time and the script version. */
+/** The report without the three things that change for reasons other than the checks: the time, the script version and the tool's version. */
 function stable(report) {
-  return JSON.stringify({ ...report, timestamp: '', script_version: '' }, null, 2) + '\n'
+  const blank = { timestamp: '', script_version: '', tool_version: '' }
+  return JSON.stringify({ ...report, ...blank }, null, 2) + '\n'
 }
 
 for (const [name, page] of Object.entries(PAGES)) {
@@ -153,5 +154,16 @@ test('the report says what was read, with counts', () => {
   assert.equal(
     checkFile(page, page, WHEN).coverage,
     'Read 1 file: input.html. Found 1 menu or tab strip, 6 links and 5 headings.',
+  )
+})
+
+test('one file typed two ways is one page with one history', () => {
+  const out = mkdtempSync(join(tmpdir(), 'flowie-test-'))
+  const typed = (path) =>
+    spawnSync('node', ['dist/cli.js', path, '--out', out], { encoding: 'utf8' })
+  assert.doesNotMatch(typed('test/pages/plain-list.html').stdout, /Since last run/)
+  assert.match(
+    typed('./test/pages/../pages/plain-list.html').stdout,
+    /Since last run: 0 fixed · 0 new/,
   )
 })

@@ -1,6 +1,7 @@
 // label-parity as code: the words on a tab or menu link must appear in the heading of the section it opens.
 import { headingOf, type Group } from './groups.js'
 import type { Check } from './run.js'
+import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 import type { Checked } from '../report/types.js'
 
@@ -48,6 +49,7 @@ export const labelParity: Check = (page, groups) => {
         source: 'flowie',
         verified: true,
         fix: WORDS.label.fix,
+        key: keyFor(entry.label, `#${entry.targetId}`),
       })
     if (wrong.length === 0) checked.push(passedGroup(group, pairs.length, page))
   }

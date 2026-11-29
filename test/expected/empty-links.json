@@ -7,6 +7,7 @@
   "lens": "all",
   "timestamp": "",
   "engine": "code",
+  "tool_version": "",
   "invariant_failures": 4,
   "counts": {
     "critical": 0,
@@ -25,7 +26,8 @@
       "consequence": "Clicking it goes nowhere.",
       "source": "flowie",
       "verified": true,
-      "fix": "add the section or fix the address."
+      "fix": "add the section or fix the address.",
+      "key": "our pricing → #pricing"
     },
     {
       "id": "F2",
@@ -37,7 +39,8 @@
       "consequence": "Clicking it does nothing.",
       "source": "flowie",
       "verified": true,
-      "fix": "give it an address, or make it a button."
+      "fix": "give it an address, or make it a button.",
+      "key": "Careers → #"
     },
     {
       "id": "F3",
@@ -49,7 +52,8 @@
       "consequence": "Clicking it does nothing.",
       "source": "flowie",
       "verified": true,
-      "fix": "give it an address, or make it a button."
+      "fix": "give it an address, or make it a button.",
+      "key": "Press → "
     },
     {
       "id": "F4",
@@ -61,7 +65,8 @@
       "consequence": "Clicking it does nothing.",
       "source": "flowie",
       "verified": true,
-      "fix": "give it an address, or make it a button."
+      "fix": "give it an address, or make it a button.",
+      "key": "Status → javascript:void(0)"
     }
   ],
   "coverage": "Read 1 file: empty-links.html. Found 0 menus or tab strips, 8 links and 2 headings.",

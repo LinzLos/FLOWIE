@@ -139,6 +139,13 @@ function codeSection(report: Report, findings: Finding[], ai: boolean): string[]
     lines.push(
       `    ${COPY.sinceShort(report.since.fixed.length, report.since.added.length, report.since.still)}`,
     )
+  if (report.since?.checker)
+    lines.push(
+      ...wrap(
+        COPY.sinceChecker(report.since.checker.from, report.since.checker.to),
+        width() - 4,
+      ).map((line) => `    ${line}`),
+    )
   return lines
 }
 

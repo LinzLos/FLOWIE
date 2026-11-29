@@ -1,5 +1,6 @@
 // count-parity as code: every entry in a menu or tab strip must have a section to open.
 import type { Check } from './run.js'
+import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 import type { Checked } from '../report/types.js'
 
@@ -24,6 +25,7 @@ export const countParity: Check = (page, groups) => {
         source: 'flowie',
         verified: true,
         fix: WORDS.count.fix(group),
+        key: keyFor(entry.label, `#${entry.targetId}`),
       })
     if (missing.length === 0)
       checked.push({

@@ -2,7 +2,7 @@
 import { conform } from '../report/conform.js'
 import { findReport } from '../report/read.js'
 import type { Finding, Report, Severity } from '../report/types.js'
-import { manifest } from './prompt.js'
+import { CONTRACT_VERSION, scriptVersion, toolVersion } from '../report/versions.js'
 
 export type Reviewed =
   { ok: true; report: Report; findings: Finding[] } | { ok: false; problems: string[] }
@@ -22,7 +22,7 @@ const worstFirst = <T extends { severity: string }>(list: T[]) =>
 function ordered(finding: Finding): Finding {
   const keys = [
     ...['id', 'invariant', 'kind', 'severity', 'location', 'defect', 'consequence'],
-    ...['source', 'verified', 'fix', 'page', 'by'],
+    ...['source', 'verified', 'fix', 'page', 'by', 'key'],
   ] as (keyof Finding)[]
   const entries = keys
     .filter((key) => finding[key] !== undefined)
@@ -54,14 +54,21 @@ export function takeReview(
       problems: ['no FLOWIE report in the answer (one JSON object with "tool": "FLOWIE")'],
     }
 
-  const written = found.findings.filter((item) => typeof item === 'object' && item !== null)
+  const written = found.findings
+    .filter((item) => typeof item === 'object' && item !== null)
+    // Only the code checks give a finding a key. One an agent wrote is dropped.
+    .map((finding) => {
+      const kept = { ...finding }
+      delete kept.key
+      return kept
+    })
   // A finding written as a sentence is not a finding. Dropping it quietly would read as "nothing found".
   const notFindings = found.findings.length - written.length
   let fromModel = worstFirst(written)
   const head = {
     tool: 'FLOWIE',
-    script_version: manifest().current_version,
-    contract_version: '1.2',
+    script_version: scriptVersion(),
+    contract_version: CONTRACT_VERSION,
     target: envelope.target,
     target_type: envelope.targetType,
     lens: envelope.lens,
@@ -75,6 +82,7 @@ export function takeReview(
   const asAnswered: Report = {
     ...head,
     engine: 'model',
+    tool_version: toolVersion(),
     ...counted(fromModel),
     findings: fromModel,
     ...sections,
@@ -113,6 +121,7 @@ export function takeReview(
   const report: Report = {
     ...head,
     engine: 'both',
+    tool_version: toolVersion(),
     ...counted(findings),
     findings,
     contract: found.contract,

@@ -2,6 +2,7 @@
 import type { El, Page } from '../page/read.js'
 import { labelsIn, plain } from './labels.js'
 import type { Check } from './run.js'
+import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 import type { Checked } from '../report/types.js'
 
@@ -101,6 +102,7 @@ export const enumerationOrder: Check = (page) => {
       source: 'flowie',
       verified: true,
       fix: WORDS.listed.fix,
+      key: keyFor(heading.text),
     })
   }
 

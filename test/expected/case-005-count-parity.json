@@ -7,6 +7,7 @@
   "lens": "all",
   "timestamp": "",
   "engine": "code",
+  "tool_version": "",
   "invariant_failures": 1,
   "counts": {
     "critical": 0,
@@ -25,7 +26,8 @@
       "consequence": "The link goes nowhere.",
       "source": "flowie",
       "verified": true,
-      "fix": "add the section or remove the link."
+      "fix": "add the section or remove the link.",
+      "key": "Webhooks → #webhooks"
     }
   ],
   "coverage": "Read 1 file: input.html. Found 1 menu or tab strip, 6 links and 5 headings.",

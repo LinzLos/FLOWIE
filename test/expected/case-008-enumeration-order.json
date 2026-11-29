@@ -7,6 +7,7 @@
   "lens": "all",
   "timestamp": "",
   "engine": "code",
+  "tool_version": "",
   "invariant_failures": 2,
   "counts": {
     "critical": 0,
@@ -25,7 +26,8 @@
       "consequence": "Readers follow the heading, then have to re-map it against what is below it.",
       "source": "flowie",
       "verified": true,
-      "fix": "reorder the items, or reword the heading."
+      "fix": "reorder the items, or reword the heading.",
+      "key": "Inflow vs. Outflow"
     },
     {
       "id": "F2",
@@ -37,7 +39,8 @@
       "consequence": "Read left to right, the numbers give the wrong sign.",
       "source": "flowie",
       "verified": true,
-      "fix": "show the inputs in the order the formula uses them."
+      "fix": "show the inputs in the order the formula uses them.",
+      "key": "Net flow = inflow − outflow"
     }
   ],
   "coverage": "Read 1 file: input.html. Found 0 menus or tab strips, 0 links and 3 headings.",

@@ -2,6 +2,7 @@
 import type { El } from '../page/read.js'
 import { isRoute } from './groups.js'
 import type { Check } from './run.js'
+import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 
 /** Signs that a script, not an address, makes the link work. Code cannot see what that script does, so these are left alone. */
@@ -47,6 +48,7 @@ export const controlHasEffect: Check = (page, groups) => {
       source: 'flowie',
       verified: true,
       fix,
+      key: keyFor(label, href ?? ''),
     })
     if (href === undefined || href === '' || href === '#' || /^javascript:/i.test(href)) {
       findings.push(

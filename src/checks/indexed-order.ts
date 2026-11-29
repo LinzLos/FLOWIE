@@ -1,6 +1,7 @@
 // indexed-order as code: a menu or tab strip must list its sections in the order the page shows them.
 import type { Entry, Group } from './groups.js'
 import type { Check } from './run.js'
+import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 import type { Checked } from '../report/types.js'
 
@@ -59,6 +60,7 @@ export const indexedOrder: Check = (page, groups) => {
         source: 'flowie',
         verified: true,
         fix: WORDS.order.fix(group),
+        key: keyFor(entry.label, `#${entry.targetId}`),
       })
     }
     if (moved.size === 0) checked.push(passedGroup(group, entries, page))

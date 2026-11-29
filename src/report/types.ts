@@ -18,6 +18,8 @@ export interface Finding {
   page?: string
   /** Who found it, when one run used both. Absent: code if code ran that rule, otherwise the model. */
   by?: Engine
+  /** What the finding is about, as the code checks saw it. Matches a finding between runs; never shown. */
+  key?: string
 }
 
 export type RuleStatus = 'passed' | 'failed' | 'nothing-to-check' | 'not-checked'
@@ -51,6 +53,8 @@ export interface Since {
   added: string[]
   /** How many findings both runs have. */
   still: number
+  /** Present when the two runs were made by different versions of the tool, so a difference may come from the tool and not the page. */
+  checker?: { from: string; to: string }
 }
 
 export interface Report {
@@ -69,6 +73,8 @@ export interface Report {
   coverage?: string
   /** What ran: the code checks, the AI review, or both in one run. Absent on reports written before the code checks existed, which were all model runs. */
   engine?: Engine | 'both'
+  /** The version of flowie-check that made the report. */
+  tool_version?: string
   /** One entry per named rule, present when the code checks ran. */
   checks?: RuleResult[]
   /** Every page the run covered, when it covered more than one. */

@@ -7,8 +7,13 @@ import { foundBy } from './report/verdict.js'
 
 const RUNS = 'runs'
 
-/** A finding's identity between runs: its page, its rule and what it says. Not its line, which moves when unrelated code is edited. */
-const keyOf = (finding: Finding) => `${finding.page ?? ''}\n${finding.invariant}\n${finding.defect}`
+/**
+ * A finding's identity between runs: its page, its rule and what it is about (the tab and the section
+ * it opens, say). Not its line, which moves when unrelated code is edited, and not its sentence, which
+ * a later version may reword. A report saved before findings carried a key falls back to the sentence.
+ */
+const keyOf = (finding: Finding) =>
+  `${finding.page ?? ''}\n${finding.invariant}\n${finding.key ?? finding.defect}`
 
 /** The rules code ran in a report. Only these can be compared between two runs. */
 function rulesRun(report: Report): Set<string> {
@@ -117,5 +122,14 @@ export function compare(previous: Report, current: Report): Since {
     location: finding.location,
     ...(finding.page ? { page: finding.page } : {}),
   }))
-  return { previous: previous.timestamp, fixed, added, still }
+  // Two versions of the tool can disagree about an unchanged page, so the comparison says when that may be why.
+  const from = previous.tool_version ?? 'an earlier version'
+  const to = current.tool_version ?? ''
+  return {
+    previous: previous.timestamp,
+    fixed,
+    added,
+    still,
+    ...(to && from !== to ? { checker: { from, to } } : {}),
+  }
 }

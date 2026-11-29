@@ -51,6 +51,8 @@ export const COPY = {
     `Since the last run (${when}): ${fixed} fixed · ${added} new · ${still} still open.`,
   sinceShort: (fixed: number, added: number, still: number) =>
     `Since last run: ${fixed} fixed · ${added} new · ${still} still open`,
+  sinceChecker: (from: string, to: string) =>
+    `FLOWIE itself changed since then (${from} to ${to}), so a difference may come from FLOWIE, not the page.`,
   groupFixed: 'Fixed since the last run',
   tagNew: 'New',
   notAPass:

@@ -7,6 +7,7 @@
   "lens": "all",
   "timestamp": "",
   "engine": "code",
+  "tool_version": "",
   "invariant_failures": 1,
   "counts": {
     "critical": 0,
@@ -25,7 +26,8 @@
       "consequence": "Read left to right, the numbers give the wrong sign.",
       "source": "flowie",
       "verified": true,
-      "fix": "show the inputs in the order the formula uses them."
+      "fix": "show the inputs in the order the formula uses them.",
+      "key": "Remaining = budget − spent"
     }
   ],
   "coverage": "Read 1 file: edge-cases.html. Found 1 menu or tab strip, 6 links and 2 headings.",

@@ -1,5 +1,6 @@
 // Works out what kind of thing the person pointed FLOWIE at, and whether the code checks can read it or only an AI agent can.
 import { existsSync, statSync } from 'node:fs'
+import { relative, resolve, sep } from 'node:path'
 
 export interface Target {
   /** As the person typed them. */
@@ -8,6 +9,15 @@ export interface Target {
   type: 'files' | 'url' | 'folder' | 'screenshot' | 'prose' | 'mcp'
   /** True when the code checks can read it: HTML files or live pages. */
   code: boolean
+}
+
+/**
+ * A path as FLOWIE names it: from the folder the command ran in when the file is inside it, in full
+ * when it is not. The same file typed two ways gets one name.
+ */
+export function tidy(path: string): string {
+  const inside = relative(process.cwd(), resolve(path))
+  return inside.startsWith('..') ? resolve(path) : inside.split(sep).join('/') || '.'
 }
 
 const isUrl = (item: string) => /^https?:\/\//i.test(item)

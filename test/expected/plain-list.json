@@ -7,6 +7,7 @@
   "lens": "all",
   "timestamp": "",
   "engine": "code",
+  "tool_version": "",
   "invariant_failures": 2,
   "counts": {
     "critical": 0,
@@ -25,7 +26,8 @@
       "consequence": "Users click \"Billing\" and land on \"Payments\".",
       "source": "flowie",
       "verified": true,
-      "fix": "use one word for both."
+      "fix": "use one word for both.",
+      "key": "Billing → #billing"
     },
     {
       "id": "F2",
@@ -37,7 +39,8 @@
       "consequence": "Users click \"Team\" and land on \"Members\".",
       "source": "flowie",
       "verified": true,
-      "fix": "use one word for both."
+      "fix": "use one word for both.",
+      "key": "Team → #team"
     }
   ],
   "coverage": "Read 1 file: plain-list.html. Found 2 menus or tab strips, 9 links and 5 headings.",

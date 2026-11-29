@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { RULES } from '../report/rules.js'
 import type { Finding, Report } from '../report/types.js'
 import { foundBy } from '../report/verdict.js'
+import { CONTRACT_VERSION } from '../report/versions.js'
 
 export type Mode = 'review' | 'verify' | 'map'
 
@@ -145,7 +146,7 @@ function envelope(ask: Ask, version: string): string {
   return [
     `"tool": "FLOWIE"`,
     `"script_version": "${version}"`,
-    `"contract_version": "1.2"`,
+    `"contract_version": "${CONTRACT_VERSION}"`,
     `"target": ${JSON.stringify(ask.target)}`,
     `"target_type": "${ask.targetType}"`,
     `"lens": "${ask.lens}"`,
@@ -164,7 +165,7 @@ const BEFORE_YOU_ANSWER = `Before you answer, check each of these:
 - Findings are listed worst first.
 - "contract" and "verified_clean" each hold at least one line, also when there are no findings.
 - "coverage" says what you read, how sure you are, and what you could not reach.
-- Leave out "checks", "pages", "unchecked" and "since". Code writes those.`
+- Leave out "tool_version", "checks", "pages", "unchecked" and "since", and "key" on a finding. Code writes those.`
 
 function reviewText(ask: Ask, version: string): string {
   const lens =

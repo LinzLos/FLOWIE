@@ -12,6 +12,8 @@ import { readUrl } from '../page/browser.js'
 import { parsePage, type Page } from '../page/read.js'
 import { RULES } from '../report/rules.js'
 import type { Finding, Report, RuleResult, Severity } from '../report/types.js'
+import { CONTRACT_VERSION, scriptVersion, toolVersion } from '../report/versions.js'
+import { tidy } from '../target.js'
 import { WORDS } from './words.js'
 
 export interface Outcome {
@@ -32,13 +34,6 @@ const CHECKS: Record<string, Check> = {
 
 const RANK: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1 }
 
-function scriptVersion(): string {
-  const manifest = JSON.parse(
-    readFileSync(new URL('../../manifest.json', import.meta.url), 'utf8'),
-  ) as { current_version?: string }
-  return manifest.current_version ?? ''
-}
-
 /** The folder every path shares, so a run of several files has one short name: "examples/pages". */
 function commonFolder(paths: string[]): string {
   const parts = paths.map((path) => dirname(path).split(/[\\/]/))
@@ -56,7 +51,9 @@ export interface Loaded {
 }
 
 /** Reads HTML files. `typed` holds the paths as the person typed them. */
-export function loadFiles(typed: string[]): Loaded {
+export function loadFiles(asTyped: string[]): Loaded {
+  // One file has one name however it is typed ("x.html", "./x.html"), so its runs share one history.
+  const typed = asTyped.map(tidy)
   const many = typed.length > 1
   // One file is named the short way, "settings.html". Several are named as typed, so two files called the same in different folders stay apart.
   const pages = typed.map((path) =>
@@ -85,7 +82,8 @@ export async function loadUrls(typed: string[]): Promise<Loaded> {
     if (status >= 400)
       throw new Error(`${url.href} answered with an error (${status}), so nothing was checked.`)
   }
-  if (urls.length === 1) return { pages: [readUrl(typed[0]!)], target: typed[0]!, type: 'url' }
+  if (urls.length === 1)
+    return { pages: [readUrl(urls[0]!.href)], target: urls[0]!.href, type: 'url' }
 
   // Pages of one site are named by their path, "/billing". Pages of different sites keep their host.
   const oneSite = urls.every((url) => url.origin === urls[0]!.origin)
@@ -164,6 +162,11 @@ function combine(rule: string, results: { page: Page; result: RuleResult }[], ma
   }
 }
 
+/** A finding with its page added, keeping the fields in the order the contract lists them (page before key). */
+function onPage({ key, ...finding }: Omit<Finding, 'id'>, page: string): Omit<Finding, 'id'> {
+  return { ...finding, page, ...(key === undefined ? {} : { key }) }
+}
+
 function checkPages(pages: Page[], target: string, targetType: string, date: string): Report {
   const many = pages.length > 1
   const groups = pages.map(findGroups)
@@ -181,7 +184,7 @@ function checkPages(pages: Page[], target: string, targetType: string, date: str
       const outcome = check(page, groups[index]!)
       if (outcome.result.status !== 'nothing-to-check') looked.add(page)
       found.push(
-        ...outcome.findings.map((finding) => (many ? { ...finding, page: page.name } : finding)),
+        ...outcome.findings.map((finding) => (many ? onPage(finding, page.name) : finding)),
       )
       return { page, result: outcome.result }
     })
@@ -199,12 +202,13 @@ function checkPages(pages: Page[], target: string, targetType: string, date: str
   return {
     tool: 'FLOWIE',
     script_version: scriptVersion(),
-    contract_version: '1.2',
+    contract_version: CONTRACT_VERSION,
     target,
     target_type: targetType,
     lens: 'all',
     timestamp: date,
     engine: 'code',
+    tool_version: toolVersion(),
     invariant_failures: findings.length,
     counts,
     findings,

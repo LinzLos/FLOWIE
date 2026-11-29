@@ -400,7 +400,8 @@ function sinceLine(report: Report): string {
     since.added.length,
     since.still,
   )
-  return `    <p class="report-since">${escapeHtml(text)}</p>\n`
+  const checker = since.checker ? ` ${COPY.sinceChecker(since.checker.from, since.checker.to)}` : ''
+  return `    <p class="report-since">${escapeHtml(text + checker)}</p>\n`
 }
 
 export function renderReport(report: Report): string {

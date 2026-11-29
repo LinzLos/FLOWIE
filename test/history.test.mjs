@@ -86,3 +86,33 @@ test('runs are ordered by the moment they happened, not by how the time is writt
   const next = checkFile('test/pages/clean.html', 'a.html', '2026-01-01T08:30:00+00:00')
   assert.equal(previousRun(folder, next).timestamp, '2026-01-01T08:00:00+00:00')
 })
+
+test('a finding is the same finding when only its sentence is reworded', () => {
+  const { folder, first } = twoRuns()
+  const reworded = structuredClone(first)
+  reworded.timestamp = '2026-01-03T09:00:00+00:00'
+  for (const finding of reworded.findings) finding.defect = `Reworded: ${finding.defect}`
+  const since = compare(previousRun(folder, reworded), reworded)
+  assert.deepEqual([since.fixed.length, since.added.length, since.still], [0, 0, 2])
+})
+
+test('every finding code makes carries what it is about, and no two on a page share it by accident', () => {
+  const pages = ['cases/004-label-parity/input.html', 'examples/pages/empty-links.html']
+  for (const page of pages) {
+    const { findings } = checkFile(page, page, '2026-01-01T09:00:00+00:00')
+    assert.ok(findings.length > 0)
+    for (const finding of findings) assert.ok(finding.key, `${finding.id} has no key`)
+  }
+  const [billing, team] = checkFile(pages[0], pages[0], '2026-01-01T09:00:00+00:00').findings
+  assert.equal(billing.key, 'Billing → #payments')
+  assert.notEqual(billing.key, team.key)
+})
+
+test('a comparison across two versions of the tool says so', () => {
+  const { folder, second } = twoRuns()
+  const earlier = previousRun(folder, second)
+  assert.equal(compare(earlier, second).checker, undefined)
+  const since = compare({ ...earlier, tool_version: '0.0.9' }, second)
+  assert.deepEqual(since.checker, { from: '0.0.9', to: second.tool_version })
+  assert.match(renderReport({ ...second, since }), /FLOWIE itself changed since then \(0\.0\.9 to /)
+})

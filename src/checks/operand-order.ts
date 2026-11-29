@@ -2,6 +2,7 @@
 import type { El, Page } from '../page/read.js'
 import { labelsIn, numberBeside, plain, signed } from './labels.js'
 import type { Check } from './run.js'
+import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 import type { Checked } from '../report/types.js'
 
@@ -86,6 +87,7 @@ export const operandOrder: Check = (page) => {
       source: 'flowie',
       verified: true,
       fix: WORDS.formula.fix,
+      key: keyFor(formula.text),
     })
   }
 

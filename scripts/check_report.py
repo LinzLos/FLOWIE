@@ -29,11 +29,11 @@ ENVELOPE = ["tool", "script_version", "contract_version", "target", "target_type
             "lens", "timestamp", "invariant_failures", "counts"]
 BODY = ["findings", "contract", "verified_clean", "coverage"]
 # Where the optional 1.2 fields sit among the others.
-ORDER = ENVELOPE[:7] + ["engine"] + ENVELOPE[7:] + BODY + ["checks", "pages", "unchecked", "since"]
+ORDER = ENVELOPE[:7] + ["engine", "tool_version"] + ENVELOPE[7:] + BODY + ["checks", "pages", "unchecked", "since"]
 MODEL_SECTIONS = ["contract", "verified_clean"]
 FINDING = ["id", "invariant", "kind", "severity", "location", "defect",
            "consequence", "source", "verified"]
-FINDING_OPTIONAL = ["fix", "page", "by"]
+FINDING_OPTIONAL = ["fix", "page", "by", "key"]
 ENGINES = {"code", "model", "both"}
 STATUSES = {"passed", "failed", "nothing-to-check", "not-checked"}
 RANK = {"critical": 4, "high": 3, "medium": 2, "low": 1}

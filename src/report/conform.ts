@@ -17,7 +17,7 @@ const BODY = ['findings', 'contract', 'verified_clean', 'coverage']
 /** Where the optional 1.2 fields sit among the others. */
 const ORDER = [
   ...ENVELOPE.slice(0, 7),
-  'engine',
+  ...['engine', 'tool_version'],
   ...ENVELOPE.slice(7),
   ...BODY,
   ...['checks', 'pages', 'unchecked', 'since'],
@@ -27,7 +27,7 @@ const FINDING = [
   ...['id', 'invariant', 'kind', 'severity', 'location', 'defect'],
   ...['consequence', 'source', 'verified'],
 ]
-const FINDING_OPTIONAL = ['fix', 'page', 'by']
+const FINDING_OPTIONAL = ['fix', 'page', 'by', 'key']
 const ENGINES = new Set(['code', 'model', 'both'])
 const STATUSES = new Set(['passed', 'failed', 'nothing-to-check', 'not-checked'])
 const RANK: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1 }

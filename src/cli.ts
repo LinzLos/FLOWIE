@@ -5,7 +5,8 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { checkLoaded, loadFiles, loadUrls, type Loaded } from './checks/run.js'
 import { compare, previousReview, previousRun, saveRun } from './history.js'
 import { COPY } from './report/copy.js'
-import { readReport } from './report/read.js'
+import { conform } from './report/conform.js'
+import { allReports, readReport } from './report/read.js'
 import { renderReport } from './report/render.js'
 import type { Finding, Report } from './report/types.js'
 import { foundBy, nothingChecked } from './report/verdict.js'
@@ -21,6 +22,7 @@ const USAGE = `Usage:
   flowie-check verify <target>...
   flowie-check map <target>...
   flowie-check report <saved-report> [--out <file>]
+  flowie-check validate <saved-report>...
 
 Code checks (the first form). Checks one or more pages with code: HTML files,
 or live URLs opened in a browser already on this machine (nothing is clicked).
@@ -47,8 +49,9 @@ The prompt goes to the command's input. If it wants a file instead, write
 With no agent named, the prompt is saved for you to paste into any agent;
 save what it answers to a file and hand it back with --answer <file>.
 
-The last form turns a saved FLOWIE report (JSON, or JSON inside a Markdown
-file) into a page you can open in a browser.
+report turns a saved FLOWIE report (JSON, or JSON inside a Markdown file)
+into a page you can open in a browser. validate checks saved reports against
+the report contract and exits 1 if any breaks it, 2 if a file holds no report.
 
 Exit codes:
   0  every check passed
@@ -111,6 +114,31 @@ function renderSaved(file: string, args: Args): number {
   )
   console.log(`Saved: ${out}`)
   return 0
+}
+
+/** Checks saved reports against the contract. A file may hold several, as a sweep's does. */
+function validate(files: string[]): number {
+  let worst = 0
+  for (const file of files) {
+    const reports = allReports(readFileSync(file, 'utf8'))
+    if (reports.length === 0) {
+      console.log(`  – ${file} · ${COPY.validNone}`)
+      worst = Math.max(worst, NOT_CHECKED)
+      continue
+    }
+    for (const report of reports) {
+      const { problems, warnings } = conform(report)
+      const { target, findings } = report as { target?: unknown; findings?: unknown }
+      const count = Array.isArray(findings) ? findings.length : 0
+      const verdict = problems.length ? COPY.validProblems(problems.length) : COPY.validOk
+      const about = [file, String(target ?? ''), COPY.validFindings(count), verdict]
+      console.log(`  ${problems.length ? '✗' : '✓'} ${about.filter(Boolean).join(' · ')}`)
+      for (const problem of problems) console.log(`      problem: ${problem}`)
+      for (const warning of warnings) console.log(`      note: ${warning}`)
+      if (problems.length) worst = Math.max(worst, 1)
+    }
+  }
+  return worst
 }
 
 /** Shown the short way when the file is inside the folder the command ran in. */
@@ -322,6 +350,10 @@ async function main(argv: string[]): Promise<number> {
   if (first === 'report') {
     if (!rest[0]) throw new Error('Give it the saved report to turn into a page.')
     return renderSaved(rest[0], args)
+  }
+  if (first === 'validate') {
+    if (!rest.length) throw new Error('Give validate one or more saved reports.')
+    return validate(rest)
   }
   if (first === 'verify' || first === 'map') {
     if (!rest.length) throw new Error(`Give ${first} a file, a folder or a URL.`)

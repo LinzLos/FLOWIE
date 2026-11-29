@@ -1,4 +1,4 @@
-// Checks a report against REPORT-CONTRACT.md (1.0 to 1.2). The same checks as scripts/check_report.py, in the tool's own language, so the AI review's answer is checked on any machine. test/conform.test.mjs proves the two agree.
+// Checks a report against REPORT-CONTRACT.md (1.0 to 1.2): the envelope, each finding's fields, that a finding's kind follows from its name, worst-first order, the totals, and that each rule's status agrees with the findings. The one checker: the AI review's answer, the report page and `flowie-check validate` all use it.
 import { readFileSync } from 'node:fs'
 import { RULES } from './rules.js'
 

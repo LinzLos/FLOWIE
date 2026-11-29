@@ -151,6 +151,11 @@ export const COPY = {
   noEarlierReview: (target: string) =>
     `No earlier AI review of ${target} is saved here, so there is nothing to verify. Run it with --review first.`,
   nothingToVerify: 'The last AI review found no problems, so there is nothing to verify.',
+  validOk: 'follows the contract',
+  validProblems: (count: number) =>
+    `${plural(count, '1 problem', `${count} problems`)} against the contract`,
+  validNone: 'no FLOWIE report found',
+  validFindings: (count: number) => plural(count, '1 finding', `${count} findings`),
   mapSaved: (path: string) => `Map saved: ${path}`,
   mapRejected: (missing: string[]) =>
     `The agent's answer is missing ${plural(missing.length, 'a heading', 'headings')} a map must have: ${missing.join(', ')}.`,

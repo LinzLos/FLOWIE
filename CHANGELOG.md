@@ -8,8 +8,12 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 - Report contract 1.2: a report says what ran (`engine`: code, model or both)
   and a run that used the code checks lists what each rule checked (`checks`).
   A code-only report has no Contract or Verified clean section. Model-run
-  reports are unchanged. `scripts/check_report.py` checks that each rule's
-  status agrees with the findings.
+  reports are unchanged.
+- `flowie-check validate <saved-report>...` checks saved reports against the
+  contract, including that each rule's status agrees with the findings. It
+  replaces `scripts/check_report.py`, which is removed: the tool, the report
+  page and this command now share one checker. Before the Python script was
+  removed, both were run on 61 saved reports and agreed on every one.
 - `flowie-check --review` adds a review by the developer's own AI agent to the
   same report as the code checks. The agent is any command that reads a
   prompt and prints an answer; with none named, the prompt is saved to paste

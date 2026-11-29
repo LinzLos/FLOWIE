@@ -25,7 +25,7 @@ function run(out, ...args) {
   return { status: done.status, text: done.stdout + done.stderr, report }
 }
 
-test('a review joins the code checks in one report, and both checkers accept it', (t) => {
+test('a review joins the code checks in one report, and the report follows the contract', () => {
   const out = folder()
   const { status, text, report } = run(out, FAILING, '--review', '--agent', agent('good'))
   assert.equal(status, 1, 'code found problems, so the run fails as it would without the review')
@@ -46,9 +46,8 @@ test('a review joins the code checks in one report, and both checkers accept it'
   assert.match(readFileSync(join(out, 'report.html'), 'utf8'), /Answer checked by code/)
   assert.ok(existsSync(join(out, 'review-prompt.md')) && existsSync(join(out, 'review-answer.md')))
 
-  const python = spawnSync('python3', ['scripts/check_report.py', join(out, 'report.json')])
-  if (python.error) return t.diagnostic('python3 is not on this machine')
-  assert.equal(python.status, 0, String(python.stdout))
+  const checked = spawnSync('node', ['dist/cli.js', 'validate', join(out, 'report.json')])
+  assert.equal(checked.status, 0, String(checked.stdout))
 })
 
 test("the agent's progress is saved, never shown, unless it fails", () => {

@@ -1,7 +1,7 @@
-// Proves the tool's report checker (src/report/conform.ts) and the Python one (scripts/check_report.py) agree: the same reports, good and broken, get the same number of problems from both.
+// Tests the report checker (src/report/conform.ts) and the validate command: the examples follow the contract, a report broken in any one of 22 ways is caught, and the tool's rule list is the script's.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -46,48 +46,6 @@ const BROKEN = {
   },
 }
 
-function fixtures() {
-  const list = [
-    ['example, code only', read('examples/settings-report.json')],
-    ['example, both', both()],
-    ...readdirSync('test/expected').map((name) => [name, read(`test/expected/${name}`)]),
-  ]
-  for (const [name, breakIt] of Object.entries(BROKEN)) {
-    const report = both()
-    breakIt(report)
-    list.push([name, report])
-  }
-  return list
-}
-
-/** How many problems the Python checker reports for each file, in the order given. */
-function pythonCounts(paths) {
-  const run = spawnSync('python3', ['scripts/check_report.py', ...paths], { encoding: 'utf8' })
-  if (run.error) return undefined
-  const counts = []
-  for (const line of run.stdout.split('\n')) {
-    if (/^\s+problem:/.test(line)) counts[counts.length - 1] += 1
-    else if (/: (ok|FAIL) {2}target=/.test(line)) counts.push(0)
-  }
-  return counts
-}
-
-test('the two report checkers count the same problems in every report', (t) => {
-  const folder = mkdtempSync(join(tmpdir(), 'flowie-conform-'))
-  const list = fixtures()
-  const paths = list.map(([, report], index) => {
-    const path = join(folder, `${index}.json`)
-    writeFileSync(path, JSON.stringify(report))
-    return path
-  })
-  const python = pythonCounts(paths)
-  if (!python) return t.skip('python3 is not on this machine')
-  assert.equal(python.length, list.length)
-  list.forEach(([name, report], index) => {
-    assert.equal(conform(report).problems.length, python[index], name)
-  })
-})
-
 test('the examples conform, and every broken one is caught', () => {
   assert.deepEqual(conform(read('examples/settings-report.json')).problems, [])
   assert.deepEqual(conform(both()).problems, [])
@@ -103,4 +61,34 @@ test("the tool's rule list is the script's rule list", () => {
   const script = read('manifest.json').script.xml
   const names = [...readFileSync(script, 'utf8').matchAll(/<invariant\s+name="([^"]+)"/g)]
   assert.deepEqual(RULES.map((rule) => rule.name).sort(), names.map((match) => match[1]).sort())
+})
+
+test('validate: 0 when every report follows the contract, 1 when one breaks it, 2 when a file holds none', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-validate-'))
+  const broken = both()
+  BROKEN['made-up rule name'](broken)
+  const bad = join(folder, 'bad.json')
+  writeFileSync(bad, JSON.stringify(broken))
+  // Two reports in one file, as a sweep writes them, with words around them.
+  const two = join(folder, 'two.md')
+  writeFileSync(two, `# Sweep\n\n${JSON.stringify(both())}\n\nNext:\n\n${JSON.stringify(broken)}\n`)
+  const validate = (...files) =>
+    spawnSync('node', ['dist/cli.js', 'validate', ...files], { encoding: 'utf8' })
+
+  const good = validate('examples/settings-report.json', 'examples/settings-both-report.json')
+  assert.equal(good.status, 0)
+  assert.equal(good.stdout.match(/follows the contract/g).length, 2)
+
+  const one = validate('examples/settings-report.json', bad)
+  assert.equal(one.status, 1)
+  assert.match(
+    one.stdout,
+    /1 problem against the contract\n +problem: F1: "looks-odd" is not a named rule/,
+  )
+
+  const mixed = validate(two)
+  assert.equal(mixed.status, 1)
+  assert.equal(mixed.stdout.match(/^ {2}[✓✗] /gm).length, 2)
+
+  assert.equal(validate('CHANGELOG.md').status, 2)
 })

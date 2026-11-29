@@ -67,6 +67,25 @@ export function findReport(text: string, last = false): Report | undefined {
   return undefined
 }
 
+/** Every object in a piece of text that says it is a FLOWIE report, well-formed or not. A sweep file holds one per target. */
+export function allReports(text: string): unknown[] {
+  const found: unknown[] = []
+  for (const candidate of objectTexts(text)) {
+    try {
+      const parsed: unknown = JSON.parse(candidate)
+      if (
+        typeof parsed === 'object' &&
+        parsed !== null &&
+        (parsed as { tool?: unknown }).tool === 'FLOWIE'
+      )
+        found.push(parsed)
+    } catch {
+      // Not JSON; keep looking.
+    }
+  }
+  return found
+}
+
 export function readReport(path: string): Report {
   const report = findReport(readFileSync(path, 'utf8'))
   if (!report) throw new Error(`No FLOWIE report found in ${path}`)

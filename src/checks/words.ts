@@ -70,10 +70,10 @@ export const WORDS = {
   failedOn: (failed: number, pages: number) => `Problems on ${failed} of ${pages} pages.`,
   builtByScriptMany: (files: number) =>
     files === 1
-      ? '1 file has no content of its own: a script builds its page. Run the site and give FLOWIE the URL.'
-      : `${files} files have no content of their own: a script builds their pages. Run the site and give FLOWIE the URLs.`,
+      ? '1 file has no content of its own: a script builds its page. Give FLOWIE the built folder, or the URL of the running site.'
+      : `${files} files have no content of their own: a script builds their pages. Give FLOWIE the built folder, or the URLs of the running site.`,
   builtByScript:
-    'The file has no content of its own: a script builds the page. Run the site and give FLOWIE the URL.',
+    'The file has no content of its own: a script builds the page. Give FLOWIE the built folder, or the URL of the running site.',
 
   label: {
     defect: (group: Group, label: string, heading: string) =>

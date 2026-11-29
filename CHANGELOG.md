@@ -30,6 +30,13 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
   that made it (`tool_version`), and a comparison across two versions says
   so. One file typed two ways (`x.html`, `./x.html`) is one page with one
   history. The contract's example report is now a 1.2 report.
+- `flowie-check <built-folder> [/page ...]` checks a built site from its
+  folder (`dist/`, `build/`), so a site whose pages are built by a script can
+  be checked in a build with no server to start. FLOWIE serves the folder
+  itself for the length of the run: on this machine's own address only, reads
+  only, nothing outside the folder (not through `../` and not through a
+  link), no folder listings. The browser that reads the pages is kept off the
+  internet, so a page can send nothing out and reads the same on every run.
 - The weekly sweep is removed (its two scripts, the launchd schedule and the
   example targets file). It ran a full AI review of every project on a timer;
   the code checks in a project's own build do that job at no cost and with

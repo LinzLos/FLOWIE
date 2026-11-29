@@ -9,6 +9,7 @@ import { indexedOrder } from './indexed-order.js'
 import { labelParity } from './label-parity.js'
 import { operandOrder } from './operand-order.js'
 import { readUrl } from '../page/browser.js'
+import { serveFolder } from '../page/serve.js'
 import { parsePage, type Page } from '../page/read.js'
 import { RULES } from '../report/rules.js'
 import type { Finding, Report, RuleResult, Severity } from '../report/types.js'
@@ -47,7 +48,7 @@ function commonFolder(paths: string[]): string {
 export interface Loaded {
   pages: Page[]
   target: string
-  type: 'files' | 'url'
+  type: 'files' | 'url' | 'folder'
 }
 
 /** Reads HTML files. `typed` holds the paths as the person typed them. */
@@ -83,16 +84,36 @@ export async function loadUrls(typed: string[]): Promise<Loaded> {
       throw new Error(`${url.href} answered with an error (${status}), so nothing was checked.`)
   }
   if (urls.length === 1)
-    return { pages: [readUrl(urls[0]!.href)], target: urls[0]!.href, type: 'url' }
+    return { pages: [await readUrl(urls[0]!.href)], target: urls[0]!.href, type: 'url' }
 
   // Pages of one site are named by their path, "/billing". Pages of different sites keep their host.
   const oneSite = urls.every((url) => url.origin === urls[0]!.origin)
-  const pages = urls.map((url) => {
-    const page = readUrl(url.href)
-    return oneSite ? { ...page, name: `${url.pathname}${url.search}` } : page
-  })
+  const pages: Page[] = []
+  for (const url of urls)
+    pages.push(await readUrl(url.href, oneSite ? { name: `${url.pathname}${url.search}` } : {}))
   const target = oneSite ? urls[0]!.origin : [...new Set(urls.map((url) => url.host))].join(', ')
   return { pages, target, type: 'url' }
+}
+
+/**
+ * Reads pages of a built site from its folder. FLOWIE serves the folder itself for the length of
+ * the run and opens each page in a browser kept off the internet, so a page built by a script is
+ * read as a visitor would see it, with no server for the developer to start.
+ */
+export async function loadBuilt(folder: string, routes: string[]): Promise<Loaded> {
+  const site = await serveFolder(folder)
+  const target = tidy(folder)
+  try {
+    const pages: Page[] = []
+    for (const route of routes) {
+      // One page is named with its folder, "dist/". Several are named by their path, as pages of one site are.
+      const name = routes.length > 1 ? route : `${target}${route}`
+      pages.push(await readUrl(`${site.origin}${route}`, { name, offline: true }))
+    }
+    return { pages, target, type: 'folder' }
+  } finally {
+    await site.close()
+  }
 }
 
 /**

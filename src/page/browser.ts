@@ -1,8 +1,9 @@
 // Opens a live URL in a real browser already on the machine and reads the page as the browser built it, scripts included. Nothing is clicked or typed.
-import { execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { promisify } from 'node:util'
 import { parsePage, type Page } from './read.js'
 
 const MAC = [
@@ -44,7 +45,26 @@ const nameOf = (url: URL) => `${url.host}${url.pathname.replace(/\/$/, '')}${url
  * Reads `address` with a fresh, empty browser profile, so no saved sign-in or cookie of the person's is used.
  * The browser gets a fixed five seconds of page time to finish building the page, then prints what it built.
  */
-export function readUrl(address: string): Page {
+export interface Reading {
+  /** How the page is named in the report, when not by its address. */
+  name?: string
+  /**
+   * Keeps the browser off the internet: every address but this machine's own fails. Used for a built
+   * folder FLOWIE serves itself, so a page can send nothing out and reads the same on every run.
+   */
+  offline?: boolean
+}
+
+/** Every request that is not to this machine is sent to a port nothing listens on, and no outside name is looked up. */
+const OFFLINE = [
+  '--proxy-server=http://127.0.0.1:9',
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+  '--disable-background-networking',
+  '--disable-component-update',
+  '--disable-sync',
+]
+
+export async function readUrl(address: string, reading: Reading = {}): Promise<Page> {
   const url = new URL(address)
   if (url.protocol !== 'http:' && url.protocol !== 'https:')
     throw new Error(`${address} is not an http or https address.`)
@@ -54,7 +74,7 @@ export function readUrl(address: string): Page {
   const profile = mkdtempSync(join(tmpdir(), 'flowie-'))
   let html: string
   try {
-    html = execFileSync(
+    const run = await promisify(execFile)(
       browser,
       [
         '--headless=new',
@@ -64,16 +84,13 @@ export function readUrl(address: string): Page {
         '--disable-extensions',
         `--user-data-dir=${profile}`,
         '--virtual-time-budget=5000',
+        ...(reading.offline ? OFFLINE : []),
         '--dump-dom',
         url.href,
       ],
-      {
-        encoding: 'utf8',
-        maxBuffer: 64 * 1024 * 1024,
-        timeout: 60_000,
-        stdio: ['ignore', 'pipe', 'ignore'],
-      },
+      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 60_000 },
     )
+    html = run.stdout
   } catch {
     throw new Error(`The browser could not open ${address}.`)
   } finally {
@@ -82,5 +99,5 @@ export function readUrl(address: string): Page {
   // The browser shows its own error page when nothing answers at the address.
   if (!html.trim() || html.includes('id="main-frame-error"'))
     throw new Error(`Nothing answered at ${address}. Is the site running?`)
-  return parsePage(html, nameOf(url), 'url')
+  return parsePage(html, reading.name ?? nameOf(url), 'url')
 }

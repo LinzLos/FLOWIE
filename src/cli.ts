@@ -2,7 +2,7 @@
 // The flowie-check command: run the code checks on an HTML file or a live URL, or turn a saved FLOWIE report into the report page.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { checkLoaded, loadFiles, loadUrls, type Loaded } from './checks/run.js'
+import { checkLoaded, loadBuilt, loadFiles, loadUrls, type Loaded } from './checks/run.js'
 import { compare, previousReview, previousRun, saveRun } from './history.js'
 import { COPY } from './report/copy.js'
 import { conform } from './report/conform.js'
@@ -18,6 +18,7 @@ import { terminalSummary } from './terminal.js'
 
 const USAGE = `Usage:
   flowie-check <file.html or URL>... [--out <folder>] [--allow-empty]
+  flowie-check <built-folder> [/page ...]
   flowie-check <target>... --review [--lens navigator|friction|a11y]
   flowie-check verify <target>...
   flowie-check map <target>...
@@ -26,6 +27,9 @@ const USAGE = `Usage:
 
 Code checks (the first form). Checks one or more pages with code: HTML files,
 or live URLs opened in a browser already on this machine (nothing is clicked).
+A built site's folder (dist/, build/) works too: FLOWIE serves it itself for
+the run, on this machine only and with the browser kept off the internet, so
+no server needs starting. Name the pages to check after it: dist/ /settings.
 Several pages give one report with a row for each. No model is used, and the
 same page gives the same findings every time. It writes report.json and
 report.html to .flowie/ (or the folder --out names), keeps every run under
@@ -147,12 +151,19 @@ function shown(path: string): string {
   return inside.startsWith('..') ? path : inside
 }
 
+/** Reads the target the way its kind needs, or not at all when only an agent can read it. */
+async function load(target: Target): Promise<Loaded | undefined> {
+  if (!target.code) return undefined
+  if (target.built) return loadBuilt(target.built.folder, target.built.routes)
+  return target.type === 'url' ? loadUrls(target.typed) : loadFiles(target.typed)
+}
+
 /** What FLOWIE can hand an agent as text: the pages code read, or a written description. */
 function contentOf(target: Target, loaded?: Loaded): Pick<Ask, 'content' | 'rendered'> {
   if (loaded)
     return {
       content: loaded.pages.map((page): Content => ({ name: page.name, text: page.html })),
-      rendered: loaded.type === 'url',
+      rendered: loaded.type !== 'files',
     }
   if (target.type === 'prose')
     return {
@@ -216,11 +227,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
 
   const folder = resolve(args.values.get('--out') ?? '.flowie')
   const date = now()
-  const loaded = !target.code
-    ? undefined
-    : target.type === 'url'
-      ? await loadUrls(typed)
-      : loadFiles(typed)
+  const loaded = await load(target)
   const code = loaded && checkLoaded(loaded, date)
   const name = code?.target ?? typed.map(tidy).join(', ')
 
@@ -300,11 +307,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
 async function map(typed: string[], args: Args): Promise<number> {
   const target = classify(typed)
   const folder = resolve(args.values.get('--out') ?? '.flowie')
-  const loaded = !target.code
-    ? undefined
-    : target.type === 'url'
-      ? await loadUrls(typed)
-      : loadFiles(typed)
+  const loaded = await load(target)
   const name = loaded?.target ?? typed.map(tidy).join(', ')
   const date = now()
   const ask: Ask = {

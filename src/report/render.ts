@@ -208,6 +208,8 @@ function sourceOf(report: Report): Source {
   const type = report.target_type ?? 'url'
   if (type === 'mcp' && /figma/i.test(report.target)) return SOURCES.figma!
   if (type === 'url' && (report.pages ?? []).length > 1) return SOURCES.site!
+  // A folder the code checks read is a built site FLOWIE served; one only an agent read is a project's source.
+  if (type === 'folder' && codeRan(report)) return SOURCES.built!
   if (type === 'files' && (report.pages ?? []).length > 1) return SOURCES.manyFiles!
   return SOURCES[type] ?? SOURCES.url!
 }

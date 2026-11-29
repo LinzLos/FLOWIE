@@ -87,7 +87,7 @@
       "key": "Status → javascript:void(0)"
     }
   ],
-  "coverage": "Read 3 files. Found 1 menu or tab strip, 12 links and 6 headings. Nothing to check on: examples/pages/rendered.html. 1 file has no content of its own: a script builds its page. Run the site and give FLOWIE the URL.",
+  "coverage": "Read 3 files. Found 1 menu or tab strip, 12 links and 6 headings. Nothing to check on: examples/pages/rendered.html. 1 file has no content of its own: a script builds its page. Give FLOWIE the built folder, or the URL of the running site.",
   "checks": [
     {
       "rule": "label-parity",

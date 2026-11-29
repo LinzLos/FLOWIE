@@ -43,7 +43,7 @@ The script lives in [`scripts/versions/`](scripts/versions/); `manifest.json` al
 
 **30-second start (no setup, any LLM).** Download the current script file — [`flowie_v2.10.txt`](scripts/versions/v2.10/flowie_v2.10.txt) — upload it to Claude, ChatGPT, or any capable LLM together with whatever you have of your UI (a screenshot, code, a URL, or a written description), and say *"Use this FLOWIE script to review this flow."* That's the whole install.
 
-**Claude Code users.** Clone the repo and open a session inside it — the [`flowie` subagent](.claude/agents/flowie.md) registers automatically, and *"run flowie on \<folder / files / URL\>"* runs the current release. [`scripts/flowie-sweep.sh`](scripts/flowie-sweep.sh) adds the scheduled sweep (see [The operator](#the-operator)); copy [`operator/sweep-targets.example.txt`](operator/sweep-targets.example.txt) to `operator/sweep-targets.txt` and point it at your own prototypes.
+**Claude Code users.** Clone the repo and open a session inside it — the [`flowie` subagent](.claude/agents/flowie.md) registers automatically, and *"run flowie on \<folder / files / URL\>"* runs the current release.
 
 **Primary — reference it from an agent.** Point your agent at the current script file and have it run FLOWIE's passes against the project or artifact you're reviewing. Because it's versioned, the agent always reads the same defined logic, and updates propagate by bumping the version.
 

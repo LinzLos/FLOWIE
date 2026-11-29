@@ -24,6 +24,7 @@ export const SOURCES: Record<string, Source> = {
   url: source('Page', 'page', 'pages', true),
   site: source('Site', 'site', 'pages', true),
   folder: source('Folder', 'folder', 'files', true),
+  built: source('Built site', 'built site', 'pages', true),
   files: source('File', 'file', 'files', true),
   manyFiles: source('Files', 'files', 'files', true),
   screenshot: source('Screenshot', 'screenshot', 'screenshots', false),

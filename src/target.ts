@@ -1,14 +1,16 @@
 // Works out what kind of thing the person pointed FLOWIE at, and whether the code checks can read it or only an AI agent can.
 import { existsSync, statSync } from 'node:fs'
-import { relative, resolve, sep } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 
 export interface Target {
   /** As the person typed them. */
   typed: string[]
   /** The contract's name for this kind of target. */
   type: 'files' | 'url' | 'folder' | 'screenshot' | 'prose' | 'mcp'
-  /** True when the code checks can read it: HTML files or live pages. */
+  /** True when the code checks can read it: HTML files, live pages, or a built site's folder. */
   code: boolean
+  /** A built site: the folder FLOWIE serves, and the pages of it to check. */
+  built?: { folder: string; routes: string[] }
 }
 
 /**
@@ -25,7 +27,26 @@ const IMAGE = /\.(png|jpe?g|webp|gif)$/i
 const WRITING = /\.(md|txt)$/i
 const HTML = /\.html?$/i
 
+/** A folder that holds a built site: it has the page a host would serve first. */
+const isBuilt = (item: string) =>
+  existsSync(item) && statSync(item).isDirectory() && existsSync(join(item, 'index.html'))
+
 export function classify(typed: string[]): Target {
+  // A built folder, then the pages of it to check, each a path that starts with "/": dist/ /settings /billing
+  const [first, ...rest] = typed
+  if (first && isBuilt(first)) {
+    const stray = rest.find((item) => !item.startsWith('/'))
+    if (stray)
+      throw new Error(
+        `After a built folder, name its pages as paths that start with "/" (for example /settings). "${stray}" is not one.`,
+      )
+    return {
+      typed,
+      type: 'folder',
+      code: true,
+      built: { folder: first, routes: rest.length ? rest : ['/'] },
+    }
+  }
   const live = typed.filter(isUrl)
   if (live.length && live.length < typed.length)
     throw new Error('Give it files or URLs in one run, not both.')

@@ -91,6 +91,11 @@ The one-line human rendering of a finding:
 
 Findings are always listed **worst-first**.
 
+`flowie-check` treats a finding its code checks made at severity `low` as a
+warning: it is reported and tracked like any other, but it does not fail a
+build unless the run asks for that (`--strict`). Every other code finding
+fails the build. A model's findings never do, whatever their severity.
+
 ---
 
 ## 4. The deterministic vs. judgment axis (required)

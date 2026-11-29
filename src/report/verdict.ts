@@ -8,6 +8,12 @@ export function nothingChecked(report: Report): boolean {
   return ran.length > 0 && ran.every((result) => result.status === 'nothing-to-check')
 }
 
+/**
+ * A warning: a problem the code checks found that is reported, listed and tracked until fixed, but
+ * does not fail the build unless the run asks for that (--strict). It is a finding of severity low.
+ */
+export const isWarning = (finding: Finding) => finding.severity === 'low'
+
 /** A report with no engine named was written before the code checks existed, so it was a model run. */
 export const codeRan = (report: Report) => report.engine === 'code' || report.engine === 'both'
 export const modelRan = (report: Report) => report.engine !== 'code'

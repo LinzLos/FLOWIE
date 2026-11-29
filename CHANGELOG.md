@@ -37,6 +37,13 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
   only, nothing outside the folder (not through `../` and not through a
   link), no folder listings. The browser that reads the pages is kept off the
   internet, so a page can send nothing out and reads the same on every run.
+- Errors and warnings, as ESLint has them. A label that is close to its
+  heading but not the same ("Pricing" and "Simple pricing", "About" and
+  "About us") is now reported as a warning that names the extra words; a
+  label that is different ("Billing" and "Payments") is still an error.
+  Warnings are listed, tracked in "since last run" until fixed, and shown in
+  the verdict ("Passed with 1 warning"), but do not fail the build unless
+  `--strict` is given. Before, a close label was not reported at all.
 - The weekly sweep is removed (its two scripts, the launchd schedule and the
   example targets file). It ran a full AI review of every project on a timer;
   the code checks in a project's own build do that job at no cost and with

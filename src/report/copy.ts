@@ -33,6 +33,14 @@ export const SOURCES: Record<string, Source> = {
   prose: source('Description', 'description', 'descriptions', false),
 }
 
+/** "3 problems (2 errors, 1 warning)", as ESLint says it; just "2 problems" when none is a warning. */
+function codeFound(errors: number, warnings: number): string {
+  if (errors + warnings === 0) return 'No problems'
+  if (warnings === 0) return plural(errors, '1 problem', `${errors} problems`)
+  if (errors === 0) return plural(warnings, '1 warning', `${warnings} warnings`)
+  return `${errors + warnings} problems (${plural(errors, '1 error', `${errors} errors`)}, ${plural(warnings, '1 warning', `${warnings} warnings`)})`
+}
+
 export const COPY = {
   title: 'FLOWIE report',
   tagline:
@@ -44,6 +52,9 @@ export const COPY = {
 
   problems: (count: number) => plural(count, '1 problem', `${count} problems`),
   noProblems: 'No problems',
+  codeFound,
+  warnings: (count: number) => plural(count, '1 warning', `${count} warnings`),
+  tagWarning: 'Warning',
   nothingToCheck: 'Nothing to check',
   nothingOnSome: (unchecked: number, pages: number, source: Source) =>
     `Nothing to check on ${unchecked} of ${pages} ${source.many}`,
@@ -63,8 +74,8 @@ export const COPY = {
   aiProblems: (count: number) =>
     `AI review found ${plural(count, '1 problem', `${count} problems`)}`,
   aiNoProblems: 'AI review found no problems',
-  bothVerdict: (code: number, ai: number) =>
-    `Code checks: ${code === 0 ? 'no problems' : plural(code, '1 problem', `${code} problems`)} · AI review: ${ai === 0 ? 'no problems' : plural(ai, '1 problem', `${ai} problems`)}`,
+  bothVerdict: (errors: number, warnings: number, ai: number) =>
+    `Code checks: ${codeFound(errors, warnings).toLowerCase()} · AI review: ${ai === 0 ? 'no problems' : plural(ai, '1 problem', `${ai} problems`)}`,
 
   sectionCode: 'Code checks',
   sectionAi: 'AI review',
@@ -141,9 +152,15 @@ export const COPY = {
     `${plural(count, '1 opinion or candidate', `${count} opinions and candidates`)}, in the report`,
   aiBy: (ran?: { agent: string; seconds: number }) =>
     `${ran ? `By ${ran.agent} in ${ran.seconds}s` : 'From a pasted answer'} · answer checked by code`,
-  verdictFailed: (count: number) =>
-    `Failed: code found ${plural(count, '1 problem', `${count} problems`)}`,
+  verdictFailed: (errors: number, warnings: number) =>
+    `Failed: code found ${plural(errors, '1 error', `${errors} errors`)}${warnings ? ` and ${plural(warnings, '1 warning', `${warnings} warnings`)}` : ''}`,
   verdictPassed: 'Passed: code found no problems',
+  verdictPassedWarnings: (warnings: number) =>
+    `Passed with ${plural(warnings, '1 warning', `${warnings} warnings`)}`,
+  verdictStrict: (warnings: number) =>
+    `Failed: ${plural(warnings, '1 warning', `${warnings} warnings`)}, and --strict makes warnings fail`,
+  tallyWarnings: 'with warnings',
+  warningMark: '(warning)',
   verdictEmptyAllowed: 'Nothing to check, which --allow-empty accepts',
   verdictAiOnly: 'AI review only: it never decides pass or fail',
   reportAt: 'Report:',

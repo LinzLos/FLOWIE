@@ -81,6 +81,11 @@ export const WORDS = {
     consequence: (label: string, heading: string) =>
       `Users click "${label}" and land on "${heading}".`,
     fix: 'use one word for both.',
+    partial: (group: Group, label: string, heading: string, extra: string[]) =>
+      `${capital(ENTRY[group.kind])} "${label}" opens "${heading}", which ${label.length < heading.length ? 'adds' : 'drops'} ${extra.map((word) => `"${word}"`).join(' and ')}.`,
+    partialConsequence: (label: string, heading: string) =>
+      `Users click "${label}" and land on "${heading}": close, but not the same words.`,
+    partialFix: 'make the tab and the heading say the same thing.',
     noHeadings: 'No destination here has a heading to compare.',
     failed: (compared: number, wrong: number) =>
       `${count(compared, 'label')} compared with ${compared === 1 ? 'its heading' : 'their headings'}. ${wrong === 1 ? "1 doesn't match" : `${wrong} don't match`}.`,

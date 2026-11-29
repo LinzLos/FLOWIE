@@ -3,7 +3,7 @@ import { basename } from 'node:path'
 import { COPY } from './report/copy.js'
 import { RULES, titleFor } from './report/rules.js'
 import type { Finding, Report } from './report/types.js'
-import { codeRan, foundBy, modelRan, nothingChecked } from './report/verdict.js'
+import { codeRan, foundBy, isWarning, modelRan, nothingChecked } from './report/verdict.js'
 
 export interface Summary {
   /** Where the report page was saved, as the person would type it. */
@@ -17,6 +17,8 @@ export interface Summary {
   /** The agent that answered and how long it took. Absent when the answer was pasted back. */
   ran?: { agent: string; seconds: number }
   allowEmpty?: boolean
+  /** --strict: warnings fail the run too. */
+  strict?: boolean
 }
 
 /** Colour only on a terminal, never in a file or a build log. NO_COLOR turns it off; FORCE_COLOR turns it on. */
@@ -74,27 +76,47 @@ function placeOf(finding: Finding, report: Report): string {
 /** The problems under each rule, in the rules' own order: the rule on one line, then each problem with its place. */
 function listed(findings: Finding[], report: Report, byCode: boolean): string[] {
   const room = width() - 6
-  const rows = findings.map((finding) => ({
-    finding,
-    text: firstSentence(finding.defect),
-    place: placeOf(finding, report),
-  }))
+  // Only code findings are warnings. When a rule has both kinds, each warning says so.
+  const warning = (finding: Finding) => byCode && isWarning(finding)
+  const mixed = (rule: string) => {
+    const mine = findings.filter((finding) => finding.invariant === rule)
+    return mine.some(warning) && !mine.every(warning)
+  }
+  const rows = findings.map((finding) => {
+    const text = firstSentence(finding.defect)
+    const said = warning(finding) && mixed(finding.invariant)
+    return {
+      finding,
+      text,
+      shown: said ? `${text} ${yellow(COPY.warningMark)}` : text,
+      // How wide the row looks, without the colour codes.
+      length: text.length + (said ? COPY.warningMark.length + 1 : 0),
+      place: placeOf(finding, report),
+    }
+  })
   // The places line up in one column when every problem and its place fit on a line.
-  const column = Math.max(...rows.map((row) => row.text.length), 0)
+  const column = Math.max(...rows.map((row) => row.length), 0)
   const together = rows.every((row) => column + 2 + row.place.length <= room)
 
   const lines: string[] = []
   for (const rule of RULES) {
     const mine = rows.filter((row) => row.finding.invariant === rule.name)
     if (mine.length === 0) continue
-    lines.push(`  ${red('✗')} ${bold(titleFor(rule.name, byCode))}  ${faint(rule.name)}`)
+    // A rule whose problems are all warnings gets an amber "!"; any error makes it a red "✗".
+    const mark = mine.every((row) => warning(row.finding)) ? yellow('!') : red('✗')
+    lines.push(`  ${mark} ${bold(titleFor(rule.name, byCode))}  ${faint(rule.name)}`)
     for (const row of mine) {
-      if (together) lines.push(`      ${row.text.padEnd(column)}  ${row.place}`)
-      else
+      if (together) lines.push(`      ${row.shown}${' '.repeat(column - row.length)}  ${row.place}`)
+      else {
+        // Wrapped as plain words, so "(warning)" stays at the end of the problem's own line.
+        const said = row.shown !== row.text
+        const text = wrap(said ? `${row.text} ${COPY.warningMark}` : row.text, room)
+        if (said) text.push(text.pop()!.replace(COPY.warningMark, yellow(COPY.warningMark)))
         lines.push(
-          ...wrap(row.text, room).map((line) => `      ${line}`),
+          ...text.map((line) => `      ${line}`),
           ...wrap(row.place, room).map((line) => `      ${line}`),
         )
+      }
     }
   }
   return lines
@@ -110,6 +132,7 @@ const TALLY = [
 function codeSection(report: Report, findings: Finding[], ai: boolean): string[] {
   const pages = report.pages ?? []
   const empty = nothingChecked(report)
+  const warnings = findings.filter(isWarning).length
   const found = findings.length
     ? pages.length > 1
       ? COPY.terminalProblemsOn(
@@ -117,7 +140,7 @@ function codeSection(report: Report, findings: Finding[], ai: boolean): string[]
           new Set(findings.map((finding) => finding.page)).size,
           pages.length,
         )
-      : COPY.problems(findings.length)
+      : COPY.codeFound(findings.length - warnings, warnings)
     : empty
       ? COPY.nothingToCheck
       : COPY.noProblems
@@ -125,12 +148,23 @@ function codeSection(report: Report, findings: Finding[], ai: boolean): string[]
   lines.push(...listed(findings, report, true))
 
   const checks = report.checks ?? []
+  // A rule whose code findings are all warnings is "failed" in the report's own terms; here it is said plainly.
+  const onlyWarnings = (rule: string) => {
+    const mine = findings.filter((finding) => finding.invariant === rule)
+    return mine.length > 0 && mine.every(isWarning)
+  }
+  const warned = checks.filter((result) => onlyWarnings(result.rule)).length
   const tally = TALLY.map(([status, words]) => {
-    const n = checks.filter((result) => result.status === status).length
+    const n = checks.filter(
+      (result) => result.status === status && !(status === 'failed' && onlyWarnings(result.rule)),
+    ).length
     // In a run with both, the rules code did not run were the agent's to check.
     const said = status === 'not-checked' && ai ? COPY.tallyLeftToAi : words
     return n ? `${n} ${said}` : ''
   }).filter(Boolean)
+  // Warnings sit right after failures, before what passed.
+  const failedFirst = tally[0]?.endsWith(' failed') ? 1 : 0
+  if (warned) tally.splice(failedFirst, 0, `${warned} ${COPY.tallyWarnings}`)
   lines.push(`    ${faint(`${COPY.tallyRules} ${tally.join(' · ')}`)}`)
   // An empty read says what it read, so the reason is on screen and not only in the report.
   if (empty && report.coverage)
@@ -163,10 +197,15 @@ function aiSection(report: Report, summary: Summary): string[] {
   return lines
 }
 
-/** The last line: did the run pass? Only what code found decides it. */
-function verdict(report: Report, codeFound: number, allowEmpty: boolean): string {
+/** The last line: did the run pass? Only what code found decides it, and a warning only with --strict. */
+function verdict(report: Report, found: Finding[], summary: Summary): string {
   if (!codeRan(report)) return `${faint('◦')} ${COPY.verdictAiOnly}`
-  if (codeFound) return `${red('✗')} ${bold(COPY.verdictFailed(codeFound))}`
+  const warnings = found.filter(isWarning).length
+  const errors = found.length - warnings
+  if (errors) return `${red('✗')} ${bold(COPY.verdictFailed(errors, warnings))}`
+  if (warnings && summary.strict) return `${red('✗')} ${bold(COPY.verdictStrict(warnings))}`
+  if (warnings) return `${yellow('!')} ${bold(COPY.verdictPassedWarnings(warnings))}`
+  const allowEmpty = Boolean(summary.allowEmpty)
   if (nothingChecked(report))
     return allowEmpty
       ? `${green('✓')} ${COPY.verdictEmptyAllowed}`
@@ -200,7 +239,7 @@ export function terminalSummary(report: Report, summary: Summary): string {
     lines.push(`  ${COPY.terminalWaiting(waiting)}`, `    ${COPY.reviewCommand(summary.typed)}`, '')
 
   lines.push(
-    `  ${verdict(report, codeFindings.length, Boolean(summary.allowEmpty))}`,
+    `  ${verdict(report, codeFindings, summary)}`,
     `  ${faint(`${COPY.reportAt}`)} ${opener()} ${summary.reportPath}`,
     '',
   )

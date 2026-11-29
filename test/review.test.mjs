@@ -42,7 +42,7 @@ test('a review joins the code checks in one report, and the report follows the c
   assert.match(text, /AI review · 1 problem · never decides pass or fail/)
   assert.match(text, /◦ 2 opinions and candidates, in the report/)
   assert.match(text, /By node test\/agents\/stand-in\.mjs good in \d+s · answer checked by code/)
-  assert.match(text, /✗ Failed: code found 2 problems\n  Report: (open|start|xdg-open) /)
+  assert.match(text, /✗ Failed: code found 2 errors\n  Report: (open|start|xdg-open) /)
   assert.match(readFileSync(join(out, 'report.html'), 'utf8'), /Answer checked by code/)
   assert.ok(existsSync(join(out, 'review-prompt.md')) && existsSync(join(out, 'review-answer.md')))
 
@@ -239,7 +239,7 @@ test('each problem is one short line with its place, and the verdict is last', (
   assert.match(text, /Tab "Billing" opens "Payments" {2,}"Billing" tab · line 13\n/)
   assert.match(text, /Rules: 1 failed · 3 passed · 2 nothing to check · 3 not checked/)
   const lines = text.trim().split('\n')
-  assert.match(lines.at(-2), /✗ Failed: code found 2 problems/)
+  assert.match(lines.at(-2), /✗ Failed: code found 2 errors/)
 })
 
 test('a stray brace or an odd quote before the report does not hide it', () => {

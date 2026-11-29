@@ -17,6 +17,7 @@ const PAGES = {
   'empty-links': 'examples/pages/empty-links.html',
   'rendered-as-file': 'examples/pages/rendered.html',
   clean: 'test/pages/clean.html',
+  'close-label': 'test/pages/close-label.html',
   'plain-list': 'test/pages/plain-list.html',
   'edge-cases': 'test/pages/edge-cases.html',
 }
@@ -166,4 +167,48 @@ test('one file typed two ways is one page with one history', () => {
     typed('./test/pages/../pages/plain-list.html').stdout,
     /Since last run: 0 fixed · 0 new/,
   )
+})
+
+test('a label that is close to its heading is a warning that names the extra words; a different one is an error', () => {
+  const html = `<!doctype html><html><body>
+<nav class="tabs" aria-label="Settings"><a href="#a">Billing</a> <a href="#b">About</a> <a href="#c">Simple pricing</a> <a href="#d">Team</a></nav>
+<section id="a"><h2>Payments</h2></section><section id="b"><h2>About us</h2></section>
+<section id="c"><h2>Pricing</h2></section><section id="d"><h2>team</h2></section></body></html>`
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-test-'))
+  const page = join(folder, 'labels.html')
+  writeFileSync(page, html)
+  const { findings } = checkFile(page, page, WHEN)
+  assert.deepEqual(
+    findings.map((finding) => `${finding.severity} ${finding.defect}`),
+    [
+      'medium Tab "Billing" opens "Payments".',
+      'low Tab "About" opens "About us", which adds "us".',
+      'low Tab "Simple pricing" opens "Pricing", which drops "Simple".',
+    ],
+  )
+
+  const run = (...flags) =>
+    spawnSync('node', ['dist/cli.js', page, ...flags, '--out', folder], { encoding: 'utf8' })
+  assert.match(
+    run().stdout,
+    /3 problems \(1 error, 2 warnings\)[\s\S]*Failed: code found 1 error and 2 warnings/,
+  )
+})
+
+test('warnings alone pass, are said in the verdict, and fail only with --strict', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-test-'))
+  const run = (...flags) =>
+    spawnSync('node', ['dist/cli.js', PAGES['close-label'], ...flags, '--out', folder], {
+      encoding: 'utf8',
+    })
+  const plain = run()
+  assert.equal(plain.status, 0)
+  assert.match(plain.stdout, /! Passed with 1 warning/)
+  assert.match(plain.stdout, /Rules: 1 with warnings · 3 passed/)
+  const strict = run('--strict')
+  assert.equal(strict.status, 1)
+  assert.match(strict.stdout, /Failed: 1 warning, and --strict makes warnings fail/)
+  const html = readFileSync(join(folder, 'report.html'), 'utf8')
+  assert.match(html, /banner-warn[\s\S]*1 warning/)
+  assert.match(html, /tag tag-warn">Warning</)
 })

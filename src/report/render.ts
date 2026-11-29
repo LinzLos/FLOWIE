@@ -4,7 +4,7 @@ import { conform } from './conform.js'
 import { COPY, SOURCES, type Source } from './copy.js'
 import { RULES, holdsFor, titleFor } from './rules.js'
 import type { Finding, Report, RuleResult, Severity } from './types.js'
-import { codeRan, foundBy, modelRan, nothingChecked } from './verdict.js'
+import { codeRan, foundBy, isWarning, modelRan, nothingChecked } from './verdict.js'
 
 /** Lists longer than this show the first few and a "Show all" button. */
 const LIST_LIMIT = 10
@@ -57,7 +57,7 @@ const CHEVRON =
 
 const badge = (count: number) => `<span class="badge">${count}</span>`
 
-type Dot = 'red' | 'green' | 'muted'
+type Dot = 'red' | 'warn' | 'green' | 'muted'
 
 /** One group that opens and closes. `title` is plain text; `body` is already HTML. */
 function group(
@@ -107,7 +107,13 @@ function numbered(items: string[]): string {
           </div>`
 }
 
-function findingRow(finding: Finding, withConsequence: boolean, label = ''): string {
+/** One finding. `warning` marks a code finding that is reported but does not fail the build; an AI finding is never one. */
+function findingRow(
+  finding: Finding,
+  withConsequence: boolean,
+  label = '',
+  warning = false,
+): string {
   const consequence =
     withConsequence && finding.consequence
       ? `\n            <span>${escapeHtml(finding.consequence)}</span>`
@@ -115,8 +121,9 @@ function findingRow(finding: Finding, withConsequence: boolean, label = ''): str
   const fix = finding.fix ? `\n            <span>${COPY.fix} ${escapeHtml(finding.fix)}</span>` : ''
   const unverified =
     finding.verified === false ? ` <span class="tag tag-warn">${COPY.unverified}</span>` : ''
+  const warningTag = warning ? `<span class="tag tag-warn">${COPY.tagWarning}</span> ` : ''
   return `<div class="report-line">
-            <strong>${label}${escapeHtml(finding.defect)}</strong>${consequence}${fix}
+            <strong>${warningTag}${label}${escapeHtml(finding.defect)}</strong>${consequence}${fix}
             <span class="report-where">${escapeHtml(finding.location)}${unverified}</span>
           </div>`
 }
@@ -138,14 +145,21 @@ function byRule(findings: Finding[]): [string, Finding[]][] {
   return [...groups.entries()].sort(([, a], [, b]) => worst(b) - worst(a) || b.length - a.length)
 }
 
+/** A rule's dot for code findings: red when any of them fails the build, amber when all are warnings. */
+const dotFor = (list: Finding[]): Dot => (list.every(isWarning) ? 'warn' : 'red')
+
 function problemItems(facts: Finding[], byCode: boolean, added = new Set<string>()): string[] {
   return byRule(facts).map(([rule, list]) =>
     group(
       true,
       titleFor(rule, byCode),
       list.length,
-      capped(list.map((finding) => findingRow(finding, !byCode, newTag(finding, added)))),
-      'red',
+      capped(
+        list.map((finding) =>
+          findingRow(finding, !byCode, newTag(finding, added), byCode && isWarning(finding)),
+        ),
+      ),
+      byCode ? dotFor(list) : 'red',
     ),
   )
 }
@@ -169,10 +183,10 @@ function pageItems(
       .map(
         ([rule, list]) =>
           `<div class="report-sub">${escapeHtml(titleFor(rule, true))} ${badge(list.length)}</div>
-          ${capped(list.map((finding) => findingRow(finding, false, newTag(finding, added))))}`,
+          ${capped(list.map((finding) => findingRow(finding, false, newTag(finding, added), isWarning(finding))))}`,
       )
       .join('\n          ')
-    return group(index === 0, page, onPage(page).length, body, 'red')
+    return group(index === 0, page, onPage(page).length, body, dotFor(onPage(page)))
   })
   if (clean.length > 0)
     items.push(group(false, COPY.groupCleanPages(source), clean.length, numbered(clean), 'green'))
@@ -415,7 +429,9 @@ export function renderReport(report: Report): string {
   const manyPages = pages.length > 1
   const source = sourceOf(report)
 
-  const failed = facts.length > 0
+  const warnings = facts.filter(isWarning).length
+  const errors = facts.length - warnings
+  const failed = errors > 0
   let verdict: string
   let tone: 'danger' | 'success' | 'warn' | 'info'
   if (!codeRan(report)) {
@@ -423,10 +439,10 @@ export function renderReport(report: Report): string {
     tone = 'warn'
   } else if (modelRan(report)) {
     // Both ran. Code decides pass or fail; an AI problem on its own is a warning, never a fail.
-    verdict = COPY.bothVerdict(facts.length, aiFacts.length)
-    tone = failed ? 'danger' : aiFacts.length ? 'warn' : 'success'
-  } else if (failed) {
-    tone = 'danger'
+    verdict = COPY.bothVerdict(errors, warnings, aiFacts.length)
+    tone = failed ? 'danger' : warnings || aiFacts.length ? 'warn' : 'success'
+  } else if (facts.length) {
+    tone = failed ? 'danger' : 'warn'
     verdict = manyPages
       ? COPY.problemsOnPages(
           facts.length,
@@ -434,7 +450,7 @@ export function renderReport(report: Report): string {
           pages.length,
           source,
         )
-      : COPY.problems(facts.length)
+      : COPY.codeFound(errors, warnings)
   } else if (nothingChecked(report)) {
     // Nothing looked at is not the same as nothing wrong.
     const unchecked = report.unchecked?.length ?? 0

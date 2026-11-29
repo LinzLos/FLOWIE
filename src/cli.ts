@@ -9,7 +9,7 @@ import { conform } from './report/conform.js'
 import { allReports, readReport } from './report/read.js'
 import { renderReport } from './report/render.js'
 import type { Finding, Report } from './report/types.js'
-import { foundBy, nothingChecked } from './report/verdict.js'
+import { foundBy, isWarning, nothingChecked } from './report/verdict.js'
 import { askAgent, lastLines } from './review/agent.js'
 import { takeReview } from './review/merge.js'
 import { MAP_HEADINGS, buildPrompt, type Ask, type Content, type Mode } from './review/prompt.js'
@@ -17,7 +17,7 @@ import { classify, tidy, type Target } from './target.js'
 import { terminalSummary } from './terminal.js'
 
 const USAGE = `Usage:
-  flowie-check <file.html or URL>... [--out <folder>] [--allow-empty]
+  flowie-check <file.html or URL>... [--out <folder>] [--allow-empty] [--strict]
   flowie-check <built-folder> [/page ...]
   flowie-check <target>... --review [--lens navigator|friction|a11y]
   flowie-check verify <target>...
@@ -57,8 +57,12 @@ report turns a saved FLOWIE report (JSON, or JSON inside a Markdown file)
 into a page you can open in a browser. validate checks saved reports against
 the report contract and exits 1 if any breaks it, 2 if a file holds no report.
 
+Problems are errors or warnings. An error fails the run. A warning (a label
+that is close to its heading but not the same, for example) is listed and
+tracked until fixed but does not fail the run; --strict makes warnings fail.
+
 Exit codes:
-  0  every check passed
+  0  every check passed (warnings are allowed unless --strict)
   1  a check failed
   2  nothing was checked: the page could not be read, had nothing the checks
      apply to (pass --allow-empty if that is expected), or the command was wrong`
@@ -68,7 +72,7 @@ const NOT_CHECKED = 2
 
 /** Flags that take a value, and flags that stand alone. Anything else is a mistake worth stopping for. */
 const WITH_VALUE = new Set(['--out', '--agent', '--answer', '--lens'])
-const ALONE = new Set(['--allow-empty', '--review'])
+const ALONE = new Set(['--allow-empty', '--review', '--strict'])
 const LENSES = ['all', 'navigator', 'friction', 'a11y']
 
 interface Args {
@@ -288,6 +292,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
   write(join(folder, 'report.html'), renderReport(report))
 
   const allowEmpty = args.flags.has('--allow-empty')
+  const strict = args.flags.has('--strict')
   console.log(
     terminalSummary(report, {
       reportPath: shown(join(folder, 'report.html')),
@@ -296,12 +301,14 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
       asked: Boolean(mode),
       ran,
       allowEmpty,
+      strict,
     }),
   )
 
   // Only what code found decides pass or fail. What an agent found never does.
   const whole = report
-  if (whole.findings.some((finding) => foundBy(whole, finding) === 'code')) return 1
+  const codeFound = whole.findings.filter((finding) => foundBy(whole, finding) === 'code')
+  if (codeFound.some((finding) => strict || !isWarning(finding))) return 1
   if (nothingChecked(report) && !allowEmpty) return NOT_CHECKED
   return 0
 }

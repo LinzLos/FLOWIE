@@ -1,12 +1,35 @@
-// label-parity as code: the words on a tab or menu link must be the words of the heading of the section it opens. Different words fail; the same words plus more are a warning.
+// label-parity as code: the words on a tab or menu link must be the words of the section it opens: its heading, or the short label shown above the heading. Different words fail; the same words plus more are a warning.
 import { headingOf, type Group } from './groups.js'
+import { descendants, type El } from '../page/read.js'
 import type { Check } from './run.js'
 import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 import type { Checked } from '../report/types.js'
 
-/** The words of a label or heading as written, with punctuation and spacing dropped. */
-const words = (text: string) => text.match(/[\p{L}\p{N}]+/gu) ?? []
+/** The words of a label or heading as written, with punctuation and spacing dropped. "Don't" stays one word. */
+const words = (text: string) => text.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) ?? []
+
+const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
+/** A label sitting above a heading is a few words long. */
+const LABEL_WORDS = 6
+
+/**
+ * The short labels a section shows above its heading, as a reader sees them on arriving: "the spark"
+ * above "The mod never happened." A page that names its sections this way and puts the same words in
+ * its menu is consistent, so a menu entry matching such a label matches its section. Only text before
+ * the section's first heading counts, and only short pieces that hold no other element with text.
+ */
+function labelsAbove(target: El): string[] {
+  if (HEADINGS.has(target.tag)) return []
+  const inside = descendants(target)
+  const heading = inside.findIndex((el) => HEADINGS.has(el.tag) || el.attrs.role === 'heading')
+  if (heading <= 0) return []
+  return inside
+    .slice(0, heading)
+    .filter((el) => el.text && el.tag !== 'a' && !el.children.some((child) => child.text))
+    .map((el) => el.text)
+    .filter((text) => words(text).length <= LABEL_WORDS)
+}
 
 /** Where `inner`'s words appear in `outer`, together and in order, ignoring case; -1 when they do not. */
 function placeIn(outer: string[], inner: string[]): number {
@@ -46,6 +69,8 @@ export const labelParity: Check = (page, groups) => {
     if (pairs.length === 0) continue
     compared += pairs.length
     const wrong = pairs.flatMap(({ entry, heading }) => {
+      const above = entry.target ? labelsAbove(entry.target) : []
+      if (above.some((label) => compareLabel(entry.label, label).kind === 'same')) return []
       const match = compareLabel(entry.label, heading)
       return match.kind === 'same' ? [] : [{ entry, heading, match }]
     })

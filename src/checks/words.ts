@@ -133,7 +133,8 @@ export const WORDS = {
   links: {
     name: (label: string) => (label ? `"${label}" link` : 'Link'),
     noAddress: (label: string) => `${WORDS.links.name(label)} has no address.`,
-    noAddressConsequence: 'Clicking it does nothing.',
+    noAddressConsequence:
+      'It has nowhere to go. If a script handles the click, it is a button dressed as a link.',
     noAddressFix: 'give it an address, or make it a button.',
     noPlace: (label: string, href: string) =>
       `${WORDS.links.name(label)} points to "${href}", which is not on this page.`,

@@ -1,0 +1,95 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "test/pages/section-labels.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "tool_version": "",
+  "invariant_failures": 1,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 1,
+    "low": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "label-parity",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"THE OUTCOME\" link · line 12 of section-labels.html",
+      "defect": "Link \"THE OUTCOME\" opens \"What shipped.\".",
+      "consequence": "Users click \"THE OUTCOME\" and land on \"What shipped.\".",
+      "source": "flowie",
+      "verified": true,
+      "fix": "use one word for both.",
+      "key": "THE OUTCOME → #wrong"
+    }
+  ],
+  "coverage": "Read 1 file: section-labels.html. Found 1 menu or tab strip, 3 links and 3 headings.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "failed",
+      "summary": "3 labels compared with their headings. 1 doesn't match."
+    },
+    {
+      "rule": "count-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Sections\" menu: 3 links, 3 sections. Every link has one.",
+          "detail": "THE SPARK · SCAN · THE OUTCOME",
+          "where": "\"Sections\" menu · line 9 of section-labels.html"
+        }
+      ]
+    },
+    {
+      "rule": "indexed-order",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Sections\" menu: 3 links, 3 sections. Same order.",
+          "detail": "THE SPARK → SCAN → THE OUTCOME",
+          "where": "\"Sections\" menu · line 9 of section-labels.html"
+        }
+      ]
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "3 links. Each has an address.",
+          "where": "Whole page · section-labels.html"
+        }
+      ]
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "nothing-to-check",
+      "summary": "No heading here names two or more things that appear below it."
+    },
+    {
+      "rule": "operand-order",
+      "status": "nothing-to-check",
+      "summary": "No formula is printed here beside its inputs."
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

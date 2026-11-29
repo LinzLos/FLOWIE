@@ -18,6 +18,7 @@ const PAGES = {
   'rendered-as-file': 'examples/pages/rendered.html',
   clean: 'test/pages/clean.html',
   'close-label': 'test/pages/close-label.html',
+  'section-labels': 'test/pages/section-labels.html',
   'plain-list': 'test/pages/plain-list.html',
   'edge-cases': 'test/pages/edge-cases.html',
 }
@@ -211,4 +212,22 @@ test('warnings alone pass, are said in the verdict, and fail only with --strict'
   const html = readFileSync(join(folder, 'report.html'), 'utf8')
   assert.match(html, /banner-warn[\s\S]*1 warning/)
   assert.match(html, /tag tag-warn">Warning</)
+})
+
+test("a menu entry matches the short label shown above its section's heading", () => {
+  const page = PAGES['section-labels']
+  const { findings } = checkFile(page, page, WHEN)
+  assert.deepEqual(
+    findings.map((finding) => finding.defect),
+    ['Link "THE OUTCOME" opens "What shipped.".'],
+  )
+})
+
+test('a word with an apostrophe is one word: "Don\'t" is not "Don" and "t"', async () => {
+  const { compareLabel } = await import('../dist/checks/label-parity.js')
+  assert.deepEqual(compareLabel("Don't panic", "Don't panic now"), {
+    kind: 'partial',
+    extra: ['now'],
+  })
+  assert.deepEqual(compareLabel('Don’t panic', 'don’t PANIC'), { kind: 'same' })
 })

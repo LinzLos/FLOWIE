@@ -44,6 +44,13 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
   Warnings are listed, tracked in "since last run" until fixed, and shown in
   the verdict ("Passed with 1 warning"), but do not fail the build unless
   `--strict` is given. Before, a close label was not reported at all.
+- A menu entry now also matches the short label a section shows above its
+  heading ("the spark" above "The idea never happened."), as a reader sees
+  it on arriving. Found by running the code checks on real case-study pages,
+  where it was the cause of every false alarm. A word with an apostrophe
+  ("don't") is one word. A link with no real address no longer claims that
+  clicking it does nothing, which is untrue when a script handles the click;
+  it says the link has nowhere to go and is a button dressed as a link.
 - The weekly sweep is removed (its two scripts, the launchd schedule and the
   example targets file). It ran a full AI review of every project on a timer;
   the code checks in a project's own build do that job at no cost and with

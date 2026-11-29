@@ -29,7 +29,12 @@ function objectTexts(text: string): string[] {
         }
       }
     }
-    if (end === -1) break
+    // A brace that never closes (a stray one in a sentence, or an odd quote after it) is skipped,
+    // not treated as the end of the text: the report may still follow it.
+    if (end === -1) {
+      index = start + 1
+      continue
+    }
     found.push(text.slice(start, end + 1))
     index = end + 1
   }

@@ -112,9 +112,6 @@ export function checkFile(path: string, target: string, date: string): Report {
   return checkLoaded({ ...loadFiles([path]), target }, date)
 }
 
-export const checkUrls = async (typed: string[], date: string): Promise<Report> =>
-  checkLoaded(await loadUrls(typed), date)
-
 const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
 
 /** A file with no content of its own and a script: the one thing code can prove about an empty read. */

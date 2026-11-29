@@ -19,6 +19,10 @@ export function lastLines(log: string): string[] {
     .slice(-LAST_LINES)
 }
 
+/** A path as one word for the shell, whatever is in it: a space, a `$`, a quote. */
+const quoted = (path: string) =>
+  process.platform === 'win32' ? `"${path}"` : `'${path.replaceAll("'", "'\\''")}'`
+
 /**
  * Runs the command with the prompt on its standard input and reads the answer from its standard
  * output. A command that takes a file instead can say where with {prompt}, which becomes the path
@@ -28,7 +32,7 @@ export function lastLines(log: string): string[] {
  */
 export function askAgent(command: string, prompt: string, promptPath: string): Answer {
   const takesFile = command.includes('{prompt}')
-  const line = takesFile ? command.replaceAll('{prompt}', JSON.stringify(promptPath)) : command
+  const line = takesFile ? command.replaceAll('{prompt}', quoted(promptPath)) : command
   const started = Date.now()
   const run = spawnSync(line, {
     shell: true,
@@ -49,6 +53,12 @@ export function askAgent(command: string, prompt: string, promptPath: string): A
         : `Your agent command could not be started: ${run.error.message}`,
     }
   }
+  if (run.status === null)
+    return {
+      ok: false,
+      log,
+      why: `Your agent command was stopped (${run.signal ?? 'no reason given'}).`,
+    }
   if (run.status !== 0)
     return { ok: false, log, why: `Your agent command stopped with an error (exit ${run.status}).` }
   if (!run.stdout.trim()) return { ok: false, log, why: 'Your agent command printed nothing.' }

@@ -1,6 +1,4 @@
-// Turns HTML into a small tree the checks can walk: tags, attributes, text and the line each element starts on. Reads it from a file here; browser.ts reads it from a live URL.
-import { readFileSync } from 'node:fs'
-import { basename } from 'node:path'
+// Turns HTML into a small tree the checks can walk: tags, attributes, text and the line each element starts on. run.ts reads it from files; browser.ts reads it from a live URL.
 import { parse, type DefaultTreeAdapterTypes } from 'parse5'
 
 export interface El {
@@ -76,10 +74,6 @@ export function parsePage(html: string, name: string, kind: Page['kind'] = 'file
   }
   walk(parse(html, { sourceCodeLocationInfo: true }))
   return { kind, name, all, byId, html }
-}
-
-export function readPage(path: string): Page {
-  return parsePage(readFileSync(path, 'utf8'), basename(path))
 }
 
 /** Every element under `el`, in file order. */

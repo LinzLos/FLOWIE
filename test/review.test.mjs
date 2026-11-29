@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { conform } from '../dist/report/conform.js'
+import { findReport } from '../dist/report/read.js'
 import { buildPrompt } from '../dist/review/prompt.js'
 
 const FAILING = 'cases/004-label-parity/input.html'
@@ -81,6 +82,14 @@ test('what an agent finds never changes pass or fail', () => {
 for (const [kind, says] of [
   ['made-up-rule', /did not pass the contract check \(1 problem\)[\s\S]*looks-odd/],
   ['no-report', /did not pass the contract check[\s\S]*no FLOWIE report in the answer/],
+  [
+    'sentences',
+    /did not pass the contract check[\s\S]*2 of 2 findings are not in the finding shape/,
+  ],
+  [
+    'killed',
+    /The AI review did not run\. Your agent command (was stopped \(SIGKILL\)|stopped with an error \(exit 137\))\./,
+  ],
   ['silent', /The AI review did not run\. Your agent command printed nothing\./],
   ['fails', /The AI review did not run\. Your agent command stopped with an error \(exit 3\)\./],
 ]) {
@@ -232,4 +241,19 @@ test('each problem is one short line with its place, and the verdict is last', (
   assert.match(text, /Rules: 1 failed · 3 passed · 2 nothing to check · 3 not checked/)
   const lines = text.trim().split('\n')
   assert.match(lines.at(-2), /✗ Failed: code found 2 problems/)
+})
+
+test('a stray brace or an odd quote before the report does not hide it', () => {
+  const report = JSON.stringify({ tool: 'FLOWIE', findings: [] })
+  assert.ok(findReport(report, true))
+  assert.ok(findReport(`if (x) { never closed\n${report}`, true))
+  assert.ok(findReport(`{ a = '"' }\n${report}`, true))
+  assert.equal(findReport('{ never closed, and no report', true), undefined)
+})
+
+test('a prompt file in a folder with a space, a dollar sign and a quote still reaches the agent', () => {
+  const out = join(folder(), "odd $HOME it's here")
+  const { report } = run(out, FAILING, '--review', '--agent', `${agent('good')} < {prompt}`)
+  assert.equal(report.engine, 'both')
+  assert.match(report.coverage, /Script: true/)
 })

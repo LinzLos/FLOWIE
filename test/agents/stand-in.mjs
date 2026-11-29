@@ -1,5 +1,5 @@
 // A stand-in for an AI agent, for the tests: it reads the prompt as any agent would and prints a fixed answer, so the review path is tested with no model and no cost.
-// Usage: node test/agents/stand-in.mjs <good|echo|made-up-rule|no-report|silent|fails|verify|map|half-map>
+// Usage: node test/agents/stand-in.mjs <good|echo|made-up-rule|sentences|no-report|silent|fails|killed|verify|map|half-map>
 import { readFileSync } from 'node:fs'
 
 const prompt = readFileSync(0, 'utf8')
@@ -51,12 +51,18 @@ const answers = {
     report.findings[1].invariant = 'looks-odd'
     return JSON.stringify(report)
   },
+  // Findings written as sentences, not in the finding shape.
+  sentences: () => {
+    report.findings = ['The Invite panel has no Close.', 'Two buttons look the same.']
+    return JSON.stringify(report)
+  },
   'no-report': () => 'I looked at the page and it seems fine to me.',
   silent: () => '',
   fails: () => {
     process.stderr.write('Error: not signed in\n')
     process.exit(3)
   },
+  killed: () => process.kill(process.pid, 'SIGKILL'),
   // Only R1 is still there; the other earlier finding is fixed.
   verify: () => {
     report.findings = [

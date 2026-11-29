@@ -54,9 +54,10 @@ export function takeReview(
       problems: ['no FLOWIE report in the answer (one JSON object with "tool": "FLOWIE")'],
     }
 
-  let fromModel = worstFirst(
-    found.findings.filter((item) => typeof item === 'object' && item !== null),
-  )
+  const written = found.findings.filter((item) => typeof item === 'object' && item !== null)
+  // A finding written as a sentence is not a finding. Dropping it quietly would read as "nothing found".
+  const notFindings = found.findings.length - written.length
+  let fromModel = worstFirst(written)
   const head = {
     tool: 'FLOWIE',
     script_version: manifest().current_version,
@@ -79,6 +80,10 @@ export function takeReview(
     ...sections,
   }
   const problems = conform(asAnswered).problems
+  if (notFindings)
+    problems.push(
+      `${notFindings} of ${found.findings.length} findings ${notFindings === 1 ? 'is' : 'are'} not in the finding shape (each must be an object with the nine required fields)`,
+    )
 
   if (earlier) {
     // A verify answers only about the findings it was asked about, and each keeps its name.

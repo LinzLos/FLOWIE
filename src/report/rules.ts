@@ -55,7 +55,7 @@ export const RULES: Rule[] = [
   },
 ]
 
-export function ruleFor(name: string): Rule | undefined {
+function ruleFor(name: string): Rule | undefined {
   return RULES.find((rule) => rule.name === name)
 }
 

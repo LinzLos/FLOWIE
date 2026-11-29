@@ -30,6 +30,11 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
   that made it (`tool_version`), and a comparison across two versions says
   so. One file typed two ways (`x.html`, `./x.html`) is one page with one
   history. The contract's example report is now a 1.2 report.
+- The weekly sweep is removed (its two scripts, the launchd schedule and the
+  example targets file). It ran a full AI review of every project on a timer;
+  the code checks in a project's own build do that job at no cost and with
+  the same result every time. `operator/SECURITY.md` now covers the code
+  checks and the AI review.
 
 ## [2.10] — 2026-11
 

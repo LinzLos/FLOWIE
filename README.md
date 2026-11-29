@@ -28,23 +28,12 @@ FLOWIE is built to be operated, not just pasted — and the operator now exists
   source, optionally scoped by lens. In a session in this repo: *"run flowie
   on ~/Dev/active/some-prototype"*. It contains no critique logic; the script
   stays the single source of truth.
-- **Scheduled:** [`scripts/flowie-sweep.sh`](scripts/flowie-sweep.sh) runs the
-  subagent over every target listed in `operator/sweep-targets.txt`, writes a
-  dated report to `operator/reports/`, and exits nonzero when any invariant
-  fails. Copy
-  [`operator/sweep-targets.example.txt`](operator/sweep-targets.example.txt)
-  to `operator/sweep-targets.txt` and list your own targets. On macOS,
-  [`operator/net.zunigo.flowie-sweep.plist`](operator/net.zunigo.flowie-sweep.plist)
-  is a launchd agent that runs it every Sunday at 10:00 through
-  [`scripts/flowie-sweep-notify.sh`](scripts/flowie-sweep-notify.sh), which
-  posts a notification when a prototype breaks an invariant or the run
-  errors; the install and uninstall commands are in the plist's header.
 
-The operator is deliberately **read-only and injection-aware** — the critic's
-tool allowlist can't execute or write, the sweep's orchestrator is equally
-restricted, and instruction-like text found inside a target is reported as a
-finding, never followed. The full threat model and the rules for running it
-on client work are in [`operator/SECURITY.md`](operator/SECURITY.md).
+The operator is deliberately **read-only and injection-aware**: the critic's
+tool allowlist can't execute or write, and instruction-like text found inside
+a target is reported as a finding, never followed. The full threat model and
+the rules for running it on client work are in
+[`operator/SECURITY.md`](operator/SECURITY.md).
 
 Still ahead: richer notification routing.
 

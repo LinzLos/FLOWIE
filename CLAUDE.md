@@ -5,7 +5,7 @@ points at the current version and at the report contract.
 
 ## Reports MUST follow the contract
 
-Every FLOWIE report — from the `flowie` subagent, the sweep, or a manual run —
+Every FLOWIE report — from `flowie-check`, the `flowie` subagent, or a manual run —
 **must conform to [`REPORT-CONTRACT.md`](REPORT-CONTRACT.md)**. That file is the
 single source of truth for the output shape (envelope, finding fields, the
 required `deterministic` vs `judgment` mark, severity scale, and the three body
@@ -19,7 +19,8 @@ first and emit to it.
 - `REPORT-CONTRACT.md` — the required report shape (machine JSON + human render).
 - `cases/` — regression cases (named contradiction + input + expected + provenance); the scoreboard proves each version against the last.
 - `.claude/agents/flowie.md` — the read-only `flowie` operator subagent.
-- `operator/` — the sweep runner, sweep-targets, `SECURITY.md` (read-only + injection posture), and saved reports.
+- `operator/` — `SECURITY.md` (the read-only and injection posture for the code checks and the AI review) and saved reports.
+- `src/`, `test/` — `flowie-check`, the command-line tool: code checks by default, the AI review as a switch. `npm run check` must pass.
 
 ## Conventions
 

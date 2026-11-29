@@ -116,3 +116,15 @@ test('a comparison across two versions of the tool says so', () => {
   assert.deepEqual(since.checker, { from: '0.0.9', to: second.tool_version })
   assert.match(renderReport({ ...second, since }), /FLOWIE itself changed since then \(0\.0\.9 to /)
 })
+
+test('a run saved before findings had identities is not compared', () => {
+  const { folder, second } = twoRuns()
+  const old = JSON.parse(
+    readFileSync(join(folder, 'runs', readdirSync(join(folder, 'runs'))[0]), 'utf8'),
+  )
+  delete old.tool_version
+  for (const finding of old.findings) delete finding.key
+  const onlyOld = mkdtempSync(join(tmpdir(), 'flowie-history-'))
+  saveRun(onlyOld, old)
+  assert.equal(previousRun(onlyOld, second), undefined)
+})

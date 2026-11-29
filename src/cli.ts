@@ -234,6 +234,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
   let report: Report | undefined = code
   const notes: string[] = []
   let ran: { agent: string; seconds: number } | undefined
+  let nothingToVerify = false
   if (mode) {
     let earlier: Finding[] | undefined
     if (mode === 'verify') {
@@ -241,8 +242,10 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
       if (!last) throw new Error(COPY.noEarlierReview(name))
       earlier = last.findings.filter((finding) => foundBy(last, finding) === 'model')
     }
-    if (earlier?.length === 0) notes.push(COPY.nothingToVerify)
-    else {
+    if (earlier?.length === 0) {
+      nothingToVerify = true
+      notes.push(COPY.nothingToVerify)
+    } else {
       const envelope = { target: name, targetType: target.type, lens, date }
       const ask: Ask = { mode, typed, ...envelope, ...contentOf(target, loaded), code, earlier }
       const again =
@@ -274,7 +277,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
   // Only an agent can read this target, and no review came back: nothing was checked.
   if (!report) {
     console.log(`\n  ${notes.join('\n\n  ')}\n`)
-    return notes[0] === COPY.nothingToVerify ? 0 : NOT_CHECKED
+    return nothingToVerify ? 0 : NOT_CHECKED
   }
 
   // Compared with the last run of this target kept in the same folder, when there is one.

@@ -67,6 +67,15 @@ export function loadFiles(asTyped: string[]): Loaded {
 }
 
 /**
+ * An address as FLOWIE names it: "http://localhost:5173/settings/" and "…/settings#billing" are the
+ * same page as "…/settings", so they share one name and one history.
+ */
+function tidyUrl(url: URL): string {
+  const path = url.pathname.replace(/\/+$/, '') || '/'
+  return `${url.origin}${path === '/' ? '/' : path}${url.search}`
+}
+
+/**
  * Reads live pages in a real browser. Each address is asked for once first, so an error page
  * (404, 500) is reported as an error and never checked as if it were the page.
  */
@@ -84,7 +93,7 @@ export async function loadUrls(typed: string[]): Promise<Loaded> {
       throw new Error(`${url.href} answered with an error (${status}), so nothing was checked.`)
   }
   if (urls.length === 1)
-    return { pages: [await readUrl(urls[0]!.href)], target: urls[0]!.href, type: 'url' }
+    return { pages: [await readUrl(urls[0]!.href)], target: tidyUrl(urls[0]!), type: 'url' }
 
   // Pages of one site are named by their path, "/billing". Pages of different sites keep their host.
   const oneSite = urls.every((url) => url.origin === urls[0]!.origin)

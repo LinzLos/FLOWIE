@@ -9,11 +9,14 @@ const RUNS = 'runs'
 
 /**
  * A finding's identity between runs: its page, its rule and what it is about (the tab and the section
- * it opens, say). Not its line, which moves when unrelated code is edited, and not its sentence, which
- * a later version may reword. A report saved before findings carried a key falls back to the sentence.
+ * it opens, say). Not its line, which moves when unrelated code is edited, and never its sentence,
+ * which a later version may reword.
  */
 const keyOf = (finding: Finding) =>
-  `${finding.page ?? ''}\n${finding.invariant}\n${finding.key ?? finding.defect}`
+  `${finding.page ?? ''}\n${finding.invariant}\n${finding.key ?? ''}`
+
+/** A run saved before findings carried an identity (and the tool's version) cannot be compared by identity, so it is not compared. */
+const comparable = (run: Report) => Boolean(run.tool_version)
 
 /** The rules code ran in a report. Only these can be compared between two runs. */
 function rulesRun(report: Report): Set<string> {
@@ -73,7 +76,9 @@ const latest = (runs: Report[]) =>
 /** The most recent saved run of the same target that used the code checks, or none. Call it before saving the new run. */
 export function previousRun(folder: string, report: Report): Report | undefined {
   return latest(
-    savedRuns(folder, report.target).filter((run) => run.checks && timeOf(run) <= timeOf(report)),
+    savedRuns(folder, report.target).filter(
+      (run) => run.checks && comparable(run) && timeOf(run) <= timeOf(report),
+    ),
   )
 }
 

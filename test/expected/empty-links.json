@@ -36,10 +36,10 @@
       "severity": "medium",
       "location": "\"Careers\" link · line 21 of empty-links.html",
       "defect": "\"Careers\" link has no address.",
-      "consequence": "It has nowhere to go. If a script handles the click, it is a button dressed as a link.",
+      "consequence": "Even when a script handles the click, it has no address to open in a new tab, copy or share.",
       "source": "flowie",
       "verified": true,
-      "fix": "give it an address, or make it a button.",
+      "fix": "if it takes the reader somewhere, give it that address; if it does something on the page, make it a button (the anchor-is-valid lint rule).",
       "key": "Careers → #"
     },
     {
@@ -49,10 +49,10 @@
       "severity": "medium",
       "location": "\"Press\" link · line 22 of empty-links.html",
       "defect": "\"Press\" link has no address.",
-      "consequence": "It has nowhere to go. If a script handles the click, it is a button dressed as a link.",
+      "consequence": "Even when a script handles the click, it has no address to open in a new tab, copy or share.",
       "source": "flowie",
       "verified": true,
-      "fix": "give it an address, or make it a button.",
+      "fix": "if it takes the reader somewhere, give it that address; if it does something on the page, make it a button (the anchor-is-valid lint rule).",
       "key": "Press → "
     },
     {
@@ -62,10 +62,10 @@
       "severity": "medium",
       "location": "\"Status\" link · line 23 of empty-links.html",
       "defect": "\"Status\" link has no address.",
-      "consequence": "It has nowhere to go. If a script handles the click, it is a button dressed as a link.",
+      "consequence": "Even when a script handles the click, it has no address to open in a new tab, copy or share.",
       "source": "flowie",
       "verified": true,
-      "fix": "give it an address, or make it a button.",
+      "fix": "if it takes the reader somewhere, give it that address; if it does something on the page, make it a button (the anchor-is-valid lint rule).",
       "key": "Status → javascript:void(0)"
     }
   ],

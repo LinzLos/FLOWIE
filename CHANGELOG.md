@@ -50,7 +50,10 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
   where it was the cause of every false alarm. A word with an apostrophe
   ("don't") is one word. A link with no real address no longer claims that
   clicking it does nothing, which is untrue when a script handles the click;
-  it says the link has nowhere to go and is a button dressed as a link.
+  it says the link has no address to open in a new tab, copy or share. The
+  fix names both cases, as the `anchor-is-valid` lint rule does: a link that
+  takes the reader somewhere gets that address; one that does something on
+  the page becomes a button.
 - The weekly sweep is removed (its two scripts, the launchd schedule and the
   example targets file). It ran a full AI review of every project on a timer;
   the code checks in a project's own build do that job at no cost and with

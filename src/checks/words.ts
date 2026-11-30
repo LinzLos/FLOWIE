@@ -134,8 +134,9 @@ export const WORDS = {
     name: (label: string) => (label ? `"${label}" link` : 'Link'),
     noAddress: (label: string) => `${WORDS.links.name(label)} has no address.`,
     noAddressConsequence:
-      'It has nowhere to go. If a script handles the click, it is a button dressed as a link.',
-    noAddressFix: 'give it an address, or make it a button.',
+      'Even when a script handles the click, it has no address to open in a new tab, copy or share.',
+    noAddressFix:
+      'if it takes the reader somewhere, give it that address; if it does something on the page, make it a button (the anchor-is-valid lint rule).',
     noPlace: (label: string, href: string) =>
       `${WORDS.links.name(label)} points to "${href}", which is not on this page.`,
     noPlaceConsequence: 'Clicking it goes nowhere.',

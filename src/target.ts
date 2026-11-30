@@ -31,6 +31,12 @@ const HTML = /\.html?$/i
 const isBuilt = (item: string) =>
   existsSync(item) && statSync(item).isDirectory() && existsSync(join(item, 'index.html'))
 
+/** Where build tools put a built site, in the order FLOWIE looks: Vite, Create React App, Next.js export. */
+export const BUILT_FOLDERS = ['dist', 'build', 'out']
+
+/** The built site in the folder the command ran in, when nothing was named. */
+export const findBuilt = (): string | undefined => BUILT_FOLDERS.find(isBuilt)
+
 export function classify(typed: string[]): Target {
   // A built folder, then the pages of it to check, each a path that starts with "/": dist/ /settings /billing
   const [first, ...rest] = typed

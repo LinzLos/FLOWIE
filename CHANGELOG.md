@@ -5,6 +5,13 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- `npx flowie-check` with nothing named checks the home page of the built
+  site in `dist/`, `build/` or `out/`, whichever it finds first, and says
+  which folder it used. With no built site there, it says what to type and
+  exits 2. `--help` shows the usage, as before. The report's tagline now
+  reads "Checks your UX reliably with agent insight on app experience,
+  derived from human-factors research."
+
 - Licenses: the `flowie-check` program is now Apache 2.0, with a `NOTICE`
   file that credits the author and must travel with copies; the critique
   script stays CC BY 4.0, its license moved to `scripts/versions/LICENSE`.

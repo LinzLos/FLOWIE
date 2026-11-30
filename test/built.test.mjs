@@ -1,10 +1,10 @@
 // Tests checking a built site from its folder: the private server hands out only that folder's files to this machine, and a page built by a script is read offline and checked. The browser tests are skipped on a machine with no browser.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { loadBuilt } from '../dist/checks/run.js'
 import { findBrowser } from '../dist/page/browser.js'
@@ -102,4 +102,28 @@ test('after a built folder, anything that is not a page path is a mistake', () =
   const run = spawnSync('node', ['dist/cli.js', SITE, 'settings'], { encoding: 'utf8' })
   assert.equal(run.status, 2)
   assert.match(run.stderr, /name its pages as paths that start with "\/"/)
+})
+
+test('with nothing named, it checks the built site it finds, and says which folder', async (t) => {
+  if (!findBrowser()) return t.skip('no browser on this machine')
+  // A project with its site in build/, the second place it looks, and a dist/ that holds no site.
+  const project = mkdtempSync(join(tmpdir(), 'flowie-project-'))
+  cpSync(SITE, join(project, 'build'), { recursive: true })
+  mkdirSync(join(project, 'dist'))
+  const run = spawnSync('node', [resolve('dist/cli.js'), '--out', 'out'], {
+    cwd: project,
+    encoding: 'utf8',
+  })
+  assert.match(run.stdout, /Checking the built site in build\//)
+  assert.equal(run.status, 0, 'the home page has no problems')
+  const report = JSON.parse(readFileSync(join(project, 'out', 'report.json'), 'utf8'))
+  assert.equal(report.target, 'build')
+  assert.equal(report.target_type, 'folder')
+})
+
+test('with nothing named and no built site, it says what to type and checks nothing', () => {
+  const empty = mkdtempSync(join(tmpdir(), 'flowie-empty-'))
+  const run = spawnSync('node', [resolve('dist/cli.js')], { cwd: empty, encoding: 'utf8' })
+  assert.equal(run.status, 2)
+  assert.match(run.stdout, /No built site in dist\/, build\/, out\/\. Build your site first/)
 })

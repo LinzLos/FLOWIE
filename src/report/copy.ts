@@ -44,7 +44,7 @@ function codeFound(errors: number, warnings: number): string {
 export const COPY = {
   title: 'FLOWIE report',
   tagline:
-    'Checks your UX reliably, agent insight on app experience, derived from human-factors research.',
+    'Checks your UX reliably with agent insight on app experience, derived from human-factors research.',
   rulesVersion: (version: string) => `rules v${version}`,
   rulesLink: 'What each rule means',
   rulesUrl: 'https://github.com/LinzLos/FLOWIE/blob/main/RULES.md',
@@ -177,6 +177,9 @@ export const COPY = {
   mapSaved: (path: string) => `Map saved: ${path}`,
   mapRejected: (missing: string[]) =>
     `The agent's answer is missing ${plural(missing.length, 'a heading', 'headings')} a map must have: ${missing.join(', ')}.`,
+  builtFound: (folder: string) => `Checking the built site in ${folder}/`,
+  noBuilt: (folders: string[]) =>
+    `No built site in ${folders.map((folder) => `${folder}/`).join(', ')}. Build your site first, or name what to check: flowie-check page.html. All the ways: flowie-check --help`,
   needsReview: (target: string) =>
     `${target} is not an HTML file or a URL, so the code checks cannot read it. An AI agent can: add --review.`,
 

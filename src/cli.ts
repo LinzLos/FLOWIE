@@ -13,12 +13,12 @@ import { foundBy, isWarning, nothingChecked } from './report/verdict.js'
 import { askAgent, lastLines } from './review/agent.js'
 import { takeReview } from './review/merge.js'
 import { MAP_HEADINGS, buildPrompt, type Ask, type Content, type Mode } from './review/prompt.js'
-import { classify, tidy, type Target } from './target.js'
+import { BUILT_FOLDERS, classify, findBuilt, tidy, type Target } from './target.js'
 import { terminalSummary } from './terminal.js'
 
 const USAGE = `Usage:
   flowie-check <file.html or URL>... [--out <folder>] [--allow-empty] [--strict]
-  flowie-check <built-folder> [/page ...]
+  flowie-check [built-folder] [/page ...]
   flowie-check <target>... --review [--lens navigator|friction|a11y]
   flowie-check verify <target>...
   flowie-check map <target>...
@@ -30,7 +30,8 @@ or live URLs opened in a browser already on this machine (nothing is clicked).
 A built site's folder (dist/, build/) works too: FLOWIE serves it itself for
 the run, on this machine only and with the browser kept off the internet, so
 no server needs starting. Name the pages to check after it: dist/ /settings.
-Several pages give one report with a row for each. No model is used, and the
+With nothing named, it checks the home page of the built site in dist/,
+build/ or out/, whichever it finds first. Several pages give one report with a row for each. No model is used, and the
 same page gives the same findings every time. It writes report.json and
 report.html to .flowie/ (or the folder --out names), keeps every run under
 runs/ there, and says what changed since the last run of the same page.
@@ -353,13 +354,22 @@ async function map(typed: string[], args: Args): Promise<number> {
 }
 
 async function main(argv: string[]): Promise<number> {
-  if (argv.length === 0 || argv.includes('--help') || argv.includes('-h')) {
+  if (argv.includes('--help') || argv.includes('-h')) {
     console.log(USAGE)
     return 0
   }
   const args = parse(argv)
-  const [first, ...rest] = args.words
-  if (!first) throw new Error('Give it an HTML file or a URL. Run flowie-check --help.')
+  // Nothing named: check the built site in the folder the command ran in, and say which folder it used.
+  if (!args.words.length) {
+    const built = findBuilt()
+    if (!built) {
+      console.log(`\n  ${COPY.noBuilt(BUILT_FOLDERS)}\n`)
+      return NOT_CHECKED
+    }
+    console.log(`\n  ${COPY.builtFound(built)}`)
+    args.words.push(built)
+  }
+  const [first, ...rest] = args.words as [string, ...string[]]
   if (first === 'report') {
     if (!rest[0]) throw new Error('Give it the saved report to turn into a page.')
     return renderSaved(rest[0], args)

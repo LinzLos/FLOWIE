@@ -116,6 +116,8 @@ test('with nothing named, it checks the built site it finds, and says which fold
   })
   assert.match(run.stdout, /Checking the built site in build\//)
   assert.equal(run.status, 0, 'the home page has no problems')
+  // Its hints leave the folder out too, since the person named none.
+  assert.match(run.stdout, /npx flowie-check --review/)
   const report = JSON.parse(readFileSync(join(project, 'out', 'report.json'), 'utf8'))
   assert.equal(report.target, 'build')
   assert.equal(report.target_type, 'folder')

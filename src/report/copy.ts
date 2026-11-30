@@ -115,7 +115,8 @@ export const COPY = {
       'The AI review was not run, so these rules were not checked:',
     ),
   toRun: 'To run the AI review:',
-  reviewCommand: (target: string) => `npx flowie-check ${target} --review`,
+  reviewCommand: (target: string) =>
+    ['npx flowie-check', target, '--review'].filter(Boolean).join(' '),
   terminalWaiting: (count: number) =>
     `${plural(count, '1 rule needs', `${count} rules need`)} an AI agent. To include ${plural(count, 'it', 'them')}:`,
   tagConforms: 'Answer checked by code',

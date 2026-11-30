@@ -26,7 +26,7 @@
       "consequence": "Users click \"Pricing\" and land on \"Simple pricing\": close, but not the same words.",
       "source": "flowie",
       "verified": true,
-      "fix": "make the tab and the heading say the same thing.",
+      "fix": "make the link and the heading say the same thing.",
       "key": "Pricing → #pricing"
     }
   ],

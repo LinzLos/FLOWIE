@@ -90,7 +90,7 @@ export const labelParity: Check = (page, groups) => {
           : WORDS.label.consequence(entry.label, heading),
         source: 'flowie',
         verified: true,
-        fix: partial ? WORDS.label.partialFix : WORDS.label.fix,
+        fix: partial ? WORDS.label.partialFix(group) : WORDS.label.fix,
         key: keyFor(entry.label, `#${entry.targetId}`),
       })
     }

@@ -28,6 +28,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run build && npm test",
     "test": "node --test test/*.test.mjs",
     "rules-page": "npm run build && node scripts/write_rules_page.mjs",
+    "tiny-wire": "node scripts/update_tiny_wire.mjs",
     "prepublishOnly": "npm run check"
   },
   "homepage": "https://github.com/LinzLos/FLOWIE",

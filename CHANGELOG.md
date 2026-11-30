@@ -5,6 +5,11 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- The copied Tiny Wire files are proven unedited: `vendor/tiny-wire/SHA256SUMS`
+  holds the fingerprints of the release they came from, and `npm run check`
+  fails if a file no longer matches. `npm run tiny-wire -- <version>`
+  copies a new release from its tag and records its fingerprints in one
+  step, and says if its fonts changed.
 - `npx flowie-check` with nothing named checks the home page of the built
   site in `dist/`, `build/` or `out/`, whichever it finds first, and says
   which folder it used; `--review`, `verify` and `map` look there too. With

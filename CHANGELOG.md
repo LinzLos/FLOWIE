@@ -5,6 +5,13 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- A report carries its fonts (DM Sans, Host Grotesk, and the six letters of
+  the ZUNIGO mark in Monofett) inside the file, so it looks the same
+  offline and opening one never contacts Google. Tiny Wire's `fonts.css`,
+  which loads them from Google, is left out of the report, unedited. A
+  report is about 190 KB (was about 85 KB). A test fails if Tiny Wire names
+  a font the report does not carry, or if a report loads anything from the
+  internet. The fonts' license is `assets/fonts/OFL.txt`.
 - The copied Tiny Wire files are proven unedited: `vendor/tiny-wire/SHA256SUMS`
   holds the fingerprints of the release they came from, and `npm run check`
   fails if a file no longer matches. `npm run tiny-wire -- <version>`

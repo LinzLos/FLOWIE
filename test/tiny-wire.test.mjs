@@ -33,3 +33,23 @@ test('the copied Tiny Wire files match the fingerprints of their release', () =>
     )
   }
 })
+
+test('the report carries the fonts Tiny Wire names, and loads nothing from the internet', async () => {
+  const { FONTS, renderReport } = await import('../dist/report/render.js')
+  // The families Tiny Wire's fonts.css loads from Google are the ones the report must carry.
+  const fontsCss = readFileSync(`${FOLDER}/fonts.css`, 'utf8')
+  const named = [...fontsCss.matchAll(/family=([^:&"]+)/g)].map(([, name]) =>
+    name.replaceAll('+', ' '),
+  )
+  const carried = FONTS.map((font) => font.family)
+  for (const family of named)
+    assert.ok(
+      carried.includes(family),
+      `Tiny Wire's fonts changed: the report does not carry "${family}". Add it to assets/fonts/ and FONTS in src/report/render.ts.`,
+    )
+
+  const report = JSON.parse(readFileSync('examples/settings-report.json', 'utf8'))
+  const html = renderReport(report)
+  assert.doesNotMatch(html, /@import|<link[^>]+stylesheet|src=["']https?:|url\(["']?https?:/)
+  assert.equal(html.match(/@font-face/g)?.length, FONTS.length)
+})

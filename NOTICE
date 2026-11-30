@@ -11,3 +11,7 @@ The usability heuristics the script applies are credited to their authors:
 Shneiderman's Eight Golden Rules (Shneiderman and Plaisant, Designing the
 User Interface) and the 13 principles of display design (Wickens, Lee, Liu
 and Gordon-Becker, An Introduction to Human Factors Engineering).
+
+The report page is built with Tiny Wire (MIT; see vendor/tiny-wire/) and
+carries three fonts, DM Sans, Host Grotesk and Monofett, under the SIL Open
+Font License 1.1 (see assets/fonts/OFL.txt).

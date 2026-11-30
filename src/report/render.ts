@@ -15,6 +15,23 @@ function asset(path: string): string {
   return readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
 }
 
+/**
+ * The report's fonts, carried inside it so that opening a report never reaches the internet.
+ * Tiny Wire's own fonts.css loads them from Google, so the report leaves that file out.
+ */
+export const FONTS = [
+  { family: 'Host Grotesk', file: 'host-grotesk-latin.woff2', weight: '400 700' },
+  { family: 'DM Sans', file: 'dm-sans-latin.woff2', weight: '400 600' },
+  { family: 'Monofett', file: 'monofett-zunigo.woff2', weight: '400' },
+]
+
+function fontFaces(): string {
+  return FONTS.map(({ family, file, weight }) => {
+    const data = readFileSync(new URL(`../../assets/fonts/${file}`, import.meta.url))
+    return `@font-face { font-family: '${family}'; font-style: normal; font-weight: ${weight}; font-display: swap; src: url(data:font/woff2;base64,${data.toString('base64')}) format('woff2'); }`
+  }).join('\n')
+}
+
 /** Report text comes from the page under review, so it is never trusted as HTML. */
 export function escapeHtml(value: unknown): string {
   return String(value ?? '')
@@ -472,7 +489,6 @@ export function renderReport(report: Report): string {
     .join(' · ')
 
   const css = [
-    'vendor/tiny-wire/fonts.css',
     'vendor/tiny-wire/tokens.css',
     'vendor/tiny-wire/base.css',
     'vendor/tiny-wire/components.css',
@@ -480,6 +496,7 @@ export function renderReport(report: Report): string {
   ]
     .map(asset)
     .join('\n')
+  const fonts = fontFaces()
 
   return `<!DOCTYPE html>
 <html lang="en" data-theme="light">
@@ -487,8 +504,8 @@ export function renderReport(report: Report): string {
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${COPY.title} · ${escapeHtml(displayTarget(report.target))}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Monofett&amp;text=ZUNIGO&amp;display=swap" />
 <style>
+${fonts}
 ${css}
 </style>
 </head>

@@ -54,7 +54,8 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
   fix names both cases, as the `anchor-is-valid` lint rule does: a link that
   takes the reader somewhere gets that address; one that does something on
   the page becomes a button. The rule's heading is now "Link has no working
-  address" (was "Link goes nowhere", untrue when a script moves the reader).
+  address" (was "Link goes nowhere", untrue when a script moves the reader), and its pass line is "Every link
+  has a working address".
 - The weekly sweep is removed (its two scripts, the launchd schedule and the
   example targets file). It ran a full AI review of every project on a timer;
   the code checks in a project's own build do that job at no cost and with

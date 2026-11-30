@@ -119,6 +119,13 @@ test('with nothing named, it checks the built site it finds, and says which fold
   const report = JSON.parse(readFileSync(join(project, 'out', 'report.json'), 'utf8'))
   assert.equal(report.target, 'build')
   assert.equal(report.target_type, 'folder')
+
+  // verify, with nothing named, looks in the same place.
+  const verify = spawnSync('node', [resolve('dist/cli.js'), 'verify', '--out', 'out'], {
+    cwd: project,
+    encoding: 'utf8',
+  })
+  assert.match(verify.stdout, /Checking the built site in build\//)
 })
 
 test('with nothing named and no built site, it says what to type and checks nothing', () => {

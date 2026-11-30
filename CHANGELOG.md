@@ -7,8 +7,8 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 - `npx flowie-check` with nothing named checks the home page of the built
   site in `dist/`, `build/` or `out/`, whichever it finds first, and says
-  which folder it used. With no built site there, it says what to type and
-  exits 2. `--help` shows the usage, as before. The report's tagline now
+  which folder it used; `--review`, `verify` and `map` look there too. With
+  no built site there, it says what to type and exits 2. `--help` shows the usage, as before. The report's tagline now
   reads "Checks your UX reliably with agent insight on app experience,
   derived from human-factors research."
 

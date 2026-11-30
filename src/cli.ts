@@ -20,8 +20,8 @@ const USAGE = `Usage:
   flowie-check <file.html or URL>... [--out <folder>] [--allow-empty] [--strict]
   flowie-check [built-folder] [/page ...]
   flowie-check <target>... --review [--lens navigator|friction|a11y]
-  flowie-check verify <target>...
-  flowie-check map <target>...
+  flowie-check verify [target]...
+  flowie-check map [target]...
   flowie-check report <saved-report> [--out <file>]
   flowie-check validate <saved-report>...
 
@@ -31,8 +31,9 @@ A built site's folder (dist/, build/) works too: FLOWIE serves it itself for
 the run, on this machine only and with the browser kept off the internet, so
 no server needs starting. Name the pages to check after it: dist/ /settings.
 With nothing named, it checks the home page of the built site in dist/,
-build/ or out/, whichever it finds first. Several pages give one report with a row for each. No model is used, and the
-same page gives the same findings every time. It writes report.json and
+build/ or out/, whichever it finds first, and so do --review, verify and
+map. Several pages give one report with a row for each. No model is used, and
+the same page gives the same findings every time. It writes report.json and
 report.html to .flowie/ (or the folder --out names), keeps every run under
 runs/ there, and says what changed since the last run of the same page.
 
@@ -359,17 +360,19 @@ async function main(argv: string[]): Promise<number> {
     return 0
   }
   const args = parse(argv)
-  // Nothing named: check the built site in the folder the command ran in, and say which folder it used.
-  if (!args.words.length) {
+  const [first, ...rest] = args.words
+  // Nothing named to check: use the built site in the folder the command ran in, and say which folder it used.
+  const asksAgent = first === 'verify' || first === 'map'
+  const named = asksAgent ? rest : args.words
+  if (!named.length) {
     const built = findBuilt()
     if (!built) {
       console.log(`\n  ${COPY.noBuilt(BUILT_FOLDERS)}\n`)
       return NOT_CHECKED
     }
     console.log(`\n  ${COPY.builtFound(built)}`)
-    args.words.push(built)
+    named.push(built)
   }
-  const [first, ...rest] = args.words as [string, ...string[]]
   if (first === 'report') {
     if (!rest[0]) throw new Error('Give it the saved report to turn into a page.')
     return renderSaved(rest[0], args)
@@ -378,10 +381,7 @@ async function main(argv: string[]): Promise<number> {
     if (!rest.length) throw new Error('Give validate one or more saved reports.')
     return validate(rest)
   }
-  if (first === 'verify' || first === 'map') {
-    if (!rest.length) throw new Error(`Give ${first} a file, a folder or a URL.`)
-    return first === 'map' ? map(rest, args) : check(rest, args, 'verify')
-  }
+  if (asksAgent) return first === 'map' ? map(rest, args) : check(rest, args, 'verify')
   const review = args.flags.has('--review')
   for (const flag of ['--agent', '--answer', '--lens'])
     if (args.values.has(flag) && !review)

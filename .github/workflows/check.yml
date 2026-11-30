@@ -1,0 +1,66 @@
+# Runs FLOWIE's own checks on every push, and runs the README's build snippet on a built site to prove it works as written.
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: npm run check (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # The oldest Node package.json allows, and the current long-term one.
+        node: [20, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      # Typecheck, lint, format, build and every test. The browser tests use the Chrome the runner has.
+      - run: npm run check
+
+  readme-snippet:
+    name: The README's build snippet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      # Pack flowie-check as npm would publish it, and install that into a made-up project.
+      - run: |
+          npm ci
+          npm pack --pack-destination "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          npm init -y > /dev/null
+          npm install --no-save "$RUNNER_TEMP"/flowie-check-*.tgz
+      # Its "build": a site with no problems, and the demo page with four.
+      - run: |
+          cp -R test/built "$RUNNER_TEMP/site/dist"
+          mkdir -p "$RUNNER_TEMP/demo/dist"
+          cp docs/demo/index.html "$RUNNER_TEMP/demo/dist/"
+      # From here on, the same steps as the README.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/site/.flowie
+          key: flowie-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: flowie-${{ github.ref_name }}-
+      - name: npx flowie-check passes on a site with no problems
+        working-directory: ${{ runner.temp }}/site
+        run: npx flowie-check
+      - name: npx flowie-check fails the build on the demo page
+        working-directory: ${{ runner.temp }}/demo
+        run: |
+          set +e
+          "$RUNNER_TEMP/site/node_modules/.bin/flowie-check"
+          code=$?
+          if [ "$code" -ne 1 ]; then echo "Expected exit 1 (a check failed), got $code"; exit 1; fi

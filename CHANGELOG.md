@@ -15,7 +15,8 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
   After a run with nothing named, the hint to add the AI review is just
   `npx flowie-check --review`. A label close to its heading now says "make
   the link (or tab) and the heading say the same thing" (it always said
-  "tab", even for a link).
+  "tab", even for a link). The report labels each fix "Suggested fix:"
+  (was "Fix:").
 - Licenses: the `flowie-check` program is now Apache 2.0, with a `NOTICE`
   file that credits the author and must travel with copies; the critique
   script stays CC BY 4.0, its license moved to `scripts/versions/LICENSE`.

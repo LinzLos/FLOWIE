@@ -100,7 +100,7 @@ export const COPY = {
   groupKeep: 'Rules this flow must keep',
   groupRead: 'What was read',
 
-  fix: 'Fix:',
+  fix: 'Suggested fix:',
   unverified: 'Not verified',
   candidate: 'Candidate',
   opinion: 'Opinion',

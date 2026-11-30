@@ -30,7 +30,7 @@ export const RULES: Rule[] = [
     title: 'Control does nothing',
     holds: 'Every control does something',
     // Code can prove a link has nowhere to go. Whether a button or filter does anything takes a click.
-    code: { title: 'Link goes nowhere', holds: 'Every link goes somewhere' },
+    code: { title: 'Link has no working address', holds: 'Every link goes somewhere' },
   },
   {
     name: 'enumeration-order',

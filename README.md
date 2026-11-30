@@ -62,6 +62,6 @@ The script lives in [`scripts/versions/`](scripts/versions/); `manifest.json` al
 
 ---
 
-Created with ❤️ by Lindsay Zuñiga. Licensed [CC BY 4.0](LICENSE) — use, adapt, remix, and share freely; just credit the author. Feedback welcome.
+Created with ❤️ by Lindsay Zuñiga. The `flowie-check` program is licensed [Apache 2.0](LICENSE); the critique script in [`scripts/versions/`](scripts/versions/) is licensed [CC BY 4.0](scripts/versions/LICENSE). Both ask that you credit the author: see [`NOTICE`](NOTICE). Feedback welcome.
 
 [^sources]: Heuristic sources — **8 Golden Rules:** Shneiderman & Plaisant, *Designing the User Interface*. **13 Principles of Display Design:** Wickens, Lee, Liu & Gordon-Becker, *An Introduction to Human Factors Engineering* (2nd ed.). FLOWIE's framework, passes, and invariant logic are original; these established heuristic sets are credited to their authors.

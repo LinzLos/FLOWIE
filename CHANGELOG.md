@@ -5,6 +5,11 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- Licenses: the `flowie-check` program is now Apache 2.0, with a `NOTICE`
+  file that credits the author and must travel with copies; the critique
+  script stays CC BY 4.0, its license moved to `scripts/versions/LICENSE`.
+  `package.json` says `Apache-2.0 AND CC-BY-4.0`. The report's portfolio
+  label spells the author's name as everywhere else: Zuñiga.
 - `count-parity` now also catches a section the menu leaves out: one that sits
   between sections the menu lists, is the same kind of element under the same
   parent, has a heading, is shown, and has no link to it anywhere on the page.

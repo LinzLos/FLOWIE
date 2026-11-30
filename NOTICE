@@ -1,0 +1,13 @@
+FLOWIE
+Copyright 2025-2026 Lindsay Zuñiga
+https://github.com/LinzLos/FLOWIE
+
+FLOWIE, created by Lindsay Zuñiga. The flowie-check program is licensed
+under the Apache License, Version 2.0 (see LICENSE). The FLOWIE critique
+script in scripts/versions/ is licensed under Creative Commons Attribution
+4.0 International (CC BY 4.0; see scripts/versions/LICENSE).
+
+The usability heuristics the script applies are credited to their authors:
+Shneiderman's Eight Golden Rules (Shneiderman and Plaisant, Designing the
+User Interface) and the 13 principles of display design (Wickens, Lee, Liu
+and Gordon-Becker, An Introduction to Human Factors Engineering).

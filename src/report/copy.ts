@@ -191,7 +191,7 @@ export const COPY = {
 
   brandMark: 'ZUNIGO',
   brandUrl: 'https://zunigo.net',
-  brandLabel: "Zunigo, Lindsay Zúñiga's portfolio",
+  brandLabel: "Zunigo, Lindsay Zuñiga's portfolio",
   brandSign: 'Ship fast, laugh last.',
   brandHeartLabel: 'made with love',
 }

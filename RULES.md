@@ -11,7 +11,7 @@ FLOWIE checks that the parts of a page agree with each other. It has 9 rules. Co
 | Rule | What it checks | Checked by |
 | --- | --- | --- |
 | [`label-parity`](#label-parity) | Labels match their destinations | Code |
-| [`count-parity`](#count-parity) | Every menu entry has a destination | Code |
+| [`count-parity`](#count-parity) | Menu entries and sections match up | Code |
 | [`indexed-order`](#indexed-order) | Menu order matches page order | Code |
 | [`control-has-effect`](#control-has-effect) | Every control does something | Code, in part; the AI review, all of it |
 | [`enumeration-order`](#enumeration-order) | Items follow the order the text names | Code |
@@ -34,19 +34,20 @@ A label whose words all appear in its destination, with words added or dropped, 
 
 ## `count-parity`
 
-**Every menu entry has a destination.**
+**Menu entries and sections match up.**
 
 Applies to: nav ↔ content, filter chips ↔ result groups.
 
-A problem it catches: A menu has 8 entries and the page has 7 sections.
+A problem it catches: A menu has 8 entries and the page has 7 sections, or a "Security" section sits between listed sections with no entry of its own.
 
 Checked by: code.
 
-Every problem code finds is an error.
+A section that sits among the sections a menu lists, with no entry of its own, is a warning, since leaving one out is sometimes meant. An entry with no section is an error.
 
 Limits:
 
-- A menu entry with no section is caught; a section with no menu entry is not.
+- A section before the menu's first or after its last is not checked, so a hero or a closing section is never flagged.
+- A page that no other page links to is not caught yet.
 
 ## `indexed-order`
 

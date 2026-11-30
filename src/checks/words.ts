@@ -152,8 +152,24 @@ export const WORDS = {
     defect: (group: Group, entry: Entry) => `${WORDS.entryName(group, entry)} has no section.`,
     consequence: (group: Group) => `The ${ENTRY[group.kind]} goes nowhere.`,
     fix: (group: Group) => `add the section or remove the ${ENTRY[group.kind]}.`,
-    failed: (entries: number, sections: number, missing: number) =>
-      `${count(entries, 'entry', 'entries')}, ${count(sections, 'section')}. ${missing === 1 ? '1 entry has' : `${missing} entries have`} no section.`,
+    failed: (entries: number, sections: number, missing: number, unlisted: number) =>
+      [
+        `${count(entries, 'entry', 'entries')}, ${count(sections, 'section')}.`,
+        missing ? `${missing === 1 ? '1 entry has' : `${missing} entries have`} no section.` : '',
+        unlisted
+          ? `${unlisted === 1 ? '1 section has' : `${unlisted} sections have`} no entry.`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    /** A section that sits among the ones a menu lists, with no entry of its own. */
+    unlisted: (group: Group, heading: string, listed: number) =>
+      `Section "${heading}" has no ${ENTRY[group.kind]} in ${group.name ? `the "${group.name}" ${GROUP[group.kind]}` : `the ${GROUP[group.kind]}`}, though the ${count(listed, 'section')} around it do.`,
+    unlistedConsequence: (group: Group) =>
+      `Someone finding their way by the ${GROUP[group.kind]} never learns it is there.`,
+    unlistedFix: (group: Group) =>
+      `add a ${ENTRY[group.kind]} for it, or move it out from among the sections the ${GROUP[group.kind]} lists.`,
+    sectionName: (heading: string) => `"${heading}" section`,
     passed: (group: Group, sections: number) =>
       `${WORDS.groupName(group)}: ${WORDS.entries(group, group.entries.length)}, ${count(sections, 'section')}. Every ${ENTRY[group.kind]} has one.`,
   },

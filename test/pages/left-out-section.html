@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- A made-up page whose only problem is one section the menu leaves out ("Security", between listed ones): a warning. Every other unlisted section here is one the check must leave alone. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Docs</title>
+  </head>
+  <body>
+    <nav aria-label="Contents">
+      <a href="#start">Getting started</a>
+      <a href="#auth">Authentication</a>
+      <a href="#limits">Rate limits</a>
+      <a href="#hooks">Webhooks</a>
+    </nav>
+    <main>
+      <!-- Before the menu's first section: a hero, never counted. -->
+      <section id="hero"><h2>Build faster</h2></section>
+      <section id="start"><h2>Getting started</h2></section>
+      <section id="auth"><h2>Authentication</h2></section>
+      <!-- Left out: the one problem. -->
+      <section id="security"><h2>Security</h2></section>
+      <!-- Left out of the menu, but a link below opens it, so it has a way in. -->
+      <section id="errors"><h2>Errors</h2></section>
+      <!-- Hidden: not shown, so not counted. -->
+      <section id="beta" hidden><h2>Beta</h2></section>
+      <!-- No heading: nothing to name, so not counted. -->
+      <section><p>A note between sections.</p></section>
+      <section id="limits"><h2>Rate limits</h2></section>
+      <section id="hooks"><h2>Webhooks</h2></section>
+      <!-- After the menu's last section: a closing section, never counted. -->
+      <section id="contact"><h2>Contact us</h2></section>
+      <p>See <a href="#errors">the error codes</a>.</p>
+    </main>
+  </body>
+</html>

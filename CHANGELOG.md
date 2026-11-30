@@ -5,6 +5,13 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- `count-parity` now also catches a section the menu leaves out: one that sits
+  between sections the menu lists, is the same kind of element under the same
+  parent, has a heading, is shown, and has no link to it anywhere on the page.
+  It is a warning, since leaving a section out is sometimes meant. A hero
+  before the first listed section or a closing section after the last is never
+  flagged. Run on eight real projects: six menus examined, no false alarms.
+  The rule's heading is now "Menu and sections don't match up".
 - `RULES.md`, the rules page: what each of the nine rules checks, what it
   applies to, one problem it catches, whether code or the AI review checks
   it, what makes a problem an error or a warning, and its limits. It is made

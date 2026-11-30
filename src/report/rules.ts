@@ -26,10 +26,16 @@ export const RULES: Rule[] = [
   },
   {
     name: 'count-parity',
-    title: 'Menu entry has no destination',
-    holds: 'Every menu entry has a destination',
-    example: 'A menu has 8 entries and the page has 7 sections.',
-    limits: ['A menu entry with no section is caught; a section with no menu entry is not.'],
+    title: "Menu and sections don't match up",
+    holds: 'Menu entries and sections match up',
+    example:
+      'A menu has 8 entries and the page has 7 sections, or a "Security" section sits between listed sections with no entry of its own.',
+    warning:
+      'A section that sits among the sections a menu lists, with no entry of its own, is a warning, since leaving one out is sometimes meant. An entry with no section is an error.',
+    limits: [
+      "A section before the menu's first or after its last is not checked, so a hero or a closing section is never flagged.",
+      'A page that no other page links to is not caught yet.',
+    ],
   },
   {
     name: 'indexed-order',

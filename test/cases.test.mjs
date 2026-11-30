@@ -18,6 +18,7 @@ const PAGES = {
   'rendered-as-file': 'examples/pages/rendered.html',
   clean: 'test/pages/clean.html',
   'close-label': 'test/pages/close-label.html',
+  'left-out-section': 'test/pages/left-out-section.html',
   'section-labels': 'test/pages/section-labels.html',
   'plain-list': 'test/pages/plain-list.html',
   'edge-cases': 'test/pages/edge-cases.html',

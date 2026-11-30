@@ -33,6 +33,9 @@ const CHECKS: Record<string, Check> = {
   'operand-order': operandOrder,
 }
 
+/** The rules code checks, for the rules page. */
+export const codeChecks = (name: string) => name in CHECKS
+
 const RANK: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1 }
 
 /** The folder every path shares, so a run of several files has one short name: "examples/pages". */

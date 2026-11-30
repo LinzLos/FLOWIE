@@ -47,7 +47,7 @@ export const COPY = {
     'Checks your UX reliably, agent insight on app experience, derived from human-factors research.',
   rulesVersion: (version: string) => `rules v${version}`,
   rulesLink: 'What each rule means',
-  rulesUrl: 'https://github.com/LinzLos/FLOWIE#readme',
+  rulesUrl: 'https://github.com/LinzLos/FLOWIE/blob/main/RULES.md',
   count: (count: number, source: Source) => `${count} ${source.many}`,
 
   problems: (count: number) => plural(count, '1 problem', `${count} problems`),

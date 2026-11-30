@@ -5,6 +5,12 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- `RULES.md`, the rules page: what each of the nine rules checks, what it
+  applies to, one problem it catches, whether code or the AI review checks
+  it, what makes a problem an error or a warning, and its limits. It is made
+  by `npm run rules-page` from the rule list, the code checks and the
+  critique script, and a test fails if it is out of date. The report's
+  "What each rule means" link now opens it.
 - Report contract 1.2: a report says what ran (`engine`: code, model or both)
   and a run that used the code checks lists what each rule checked (`checks`).
   A code-only report has no Contract or Verified clean section. Model-run

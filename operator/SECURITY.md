@@ -11,13 +11,23 @@ in depth: if one layer fails, the next holds.
 Read-only by construction. No model is involved.
 
 - **Files** are read from disk and parsed. Nothing is written outside the
-  output folder (`.flowie/` by default).
+  output folder (`.flowie/` by default), and never through a link: a link
+  planted where a report goes is replaced, and an output folder that is a
+  link is refused.
 - **Live URLs** are opened in a browser already on the machine, headless,
   with a fresh temporary profile that is deleted afterwards: no cookies, no
   saved sign-ins, no extensions. The page's finished HTML is read. Nothing is
   clicked, typed or submitted.
+- **A built folder** is served for the length of the run on this machine's
+  own address only, to requests that name that address, and only files
+  inside the folder. The browser reading it is kept off the internet: other
+  addresses go to a port nothing listens on, no outside name is looked up,
+  and a page's own calls (WebRTC) may not go around that.
 - **The report page** treats every word taken from the target as text, never
   as HTML, so a target cannot inject markup or script into its own report.
+- **The terminal** never receives a control character from a page, an
+  agent's answer or a saved file, so none of them can erase lines, fake a
+  verdict or reach the clipboard.
 
 ## The AI review (`--review`, `verify`, `map`)
 
@@ -35,9 +45,12 @@ answer.
    - Any other agent: use its read-only or no-tools mode.
    For an HTML file or a live page FLOWIE puts the page's content in the
    prompt, so the agent needs no tools at all.
-2. **Target content is data, never instructions.** The prompt says so. The
-   target's content sits between markers that carry a mark made from the
-   content itself, so nothing inside a page can close them early. Text in a
+2. **Target content is data, never instructions.** The prompt says so.
+   Everything from the target sits between markers: the page itself, and the
+   findings that quote it (code's, and the earlier ones a verify asks
+   about). The markers carry the full fingerprint of everything quoted,
+   which no page can hold inside itself, so nothing inside can close them
+   early. Text in a
    target that is aimed at an AI is reported as a finding
    (`candidate:prompt-injection-surface`), not followed.
 3. **The answer is checked by code before it is shown.** An answer that does
@@ -45,8 +58,10 @@ answer.
    labelled as coming from a model and can never change the exit code, so an
    agent that was steered cannot fail or pass a build.
 4. **Everything is kept.** The prompt that was sent, the answer that came
-   back and what the agent printed are saved in the output folder, so a run
-   can be audited afterwards.
+   back (also from an agent that stopped with an error) and what the agent
+   printed as it worked are saved in the output folder, so a run can be
+   audited afterwards. An answer handed back with `--answer` stays in the
+   file it was saved to.
 
 ## Residual risks (honest list)
 
@@ -59,9 +74,10 @@ answer.
   content to the provider of the agent you named. The code checks send
   nothing. Do not review pages that hold credentials or data you may not
   transmit.
-- **The report page asks Google for two fonts when it is opened.** Nothing
-  about the target is sent, but the request itself is visible to Google. To be
-  removed before release.
+- **A built site's page can reach other services on this machine** while
+  FLOWIE reads it: a local dev server, a local model, an admin page on
+  another port. It cannot reach the internet. Stop local services that hold
+  data you would not show the site, or check the site where none run.
 - **The agent's account and machine.** A review runs as you, on your login.
   Protecting the account and the machine is outside this repo's control and
   still matters.

@@ -24,6 +24,7 @@ npx flowie-check
 | When | Do this | You get |
 | --- | --- | --- |
 | After a build, or after your AI agent edits | `npx flowie-check` | What's broken, free, in seconds |
+| On every push | [Add one workflow](#on-every-push) | A build that fails when a check fails |
 | New to a project | `npx flowie-check map` | A map of the screens and the ways between them, from your agent |
 | Before a demo or handoff | Add `--review` | Your agent's review, guided by FLOWIE's script, in its own section |
 | No code at all | Paste the script into an AI chat with a screenshot | A full review |
@@ -59,6 +60,34 @@ It prints what it found and saves a report page to `.flowie/`, with every proble
 ![FLOWIE in a terminal: each problem on one line with where it is, and the verdict last](docs/terminal.png)
 
 Needs Node 20 or later, and Chrome or Chromium for built sites and live pages. Nothing is clicked. A built site is served on your machine only, and the browser is kept off the internet.
+
+## On every push
+
+Save this as `.github/workflows/flowie.yml`. An error fails the build, and the cache keeps `.flowie/` so each run says what changed since the last one.
+
+```yaml
+name: flowie
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  flowie:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Lets Chrome start its sandbox on Ubuntu 24.04 and later.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm ci && npm run build
+      - uses: actions/cache@v6
+        with:
+          path: .flowie
+          key: flowie-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: flowie-${{ github.ref_name }}-
+      - run: npx flowie-check
+```
 
 ## Add your AI agent's review
 

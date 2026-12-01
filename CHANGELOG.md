@@ -1,9 +1,20 @@
 # Changelog
 
-All notable changes to FLOWIE are documented here. Versions track the script
-in `scripts/versions/`; `manifest.json` always points at the current release.
+All notable changes to FLOWIE are documented here. Plain version numbers
+track the script in `scripts/versions/`; `manifest.json` always points at the
+current release. The `flowie-check` command-line tool has its own numbers,
+tagged `flowie-check-v…`.
 
 ## Unreleased
+
+- The README shows how to run FLOWIE on every push: one GitHub workflow that
+  builds the site, keeps `.flowie/` between runs and fails the build on an
+  error.
+
+## flowie-check [0.1.0] — 2026-12-01
+
+- First release of `flowie-check`: FLOWIE's code checks as a command-line
+  tool, with your own AI agent's review as a switch.
 
 - `verify` can no longer hide a code failure. When an earlier finding no
   longer followed the contract (its rule renamed, say), the joined report

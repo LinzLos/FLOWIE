@@ -188,6 +188,8 @@ export const COPY = {
   builtFound: (folder: string) => `Checking the built site in ${folder}/`,
   noBuilt: (folders: string[]) =>
     `No built site in ${folders.map((folder) => `${folder}/`).join(', ')}. Build your site first, or name what to check: flowie-check page.html. All the ways: flowie-check --help`,
+  linkedFolder: (folder: string) =>
+    `${folder} is a link to another place, so FLOWIE will not write into it. Remove the link, or name another folder with --out.`,
   needsReview: (target: string) =>
     `${target} is not an HTML file or a URL, so the code checks cannot read it. An AI agent can: add --review.`,
 

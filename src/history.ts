@@ -1,7 +1,8 @@
 // Keeps every run of the code checks in the output folder and compares a run with the one before it on the same target: what was fixed, what is new, what is still open.
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { realFolder, writeSafely } from './files.js'
 import type { Finding, Report, Since } from './report/types.js'
 import { foundBy, isWarning } from './report/verdict.js'
 
@@ -43,13 +44,14 @@ const timeOf = (report: Report) => Date.parse(report.timestamp) || 0
  * second, of the same target or different ones, each get their own file.
  */
 export function saveRun(folder: string, report: Report): void {
-  mkdirSync(join(folder, RUNS), { recursive: true })
+  realFolder(folder)
+  realFolder(join(folder, RUNS))
   const stamp = report.timestamp.replace(/[^0-9A-Za-z]+/g, '-')
   const mark = createHash('sha256').update(report.target).digest('hex').slice(0, 8)
   let name = `${stamp}-${mark}.json`
   for (let again = 2; existsSync(join(folder, RUNS, name)); again++)
     name = `${stamp}-${mark}-${again}.json`
-  writeFileSync(join(folder, RUNS, name), `${JSON.stringify(report, null, 2)}\n`, 'utf8')
+  writeSafely(join(folder, RUNS, name), `${JSON.stringify(report, null, 2)}\n`)
 }
 
 /** Every saved run of a target, oldest first. A file that cannot be read is skipped, never treated as a run. */

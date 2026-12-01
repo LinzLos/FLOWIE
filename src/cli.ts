@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // The flowie-check command: run the code checks on an HTML file or a live URL, or turn a saved FLOWIE report into the report page.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import { checkLoaded, loadBuilt, loadFiles, loadUrls, type Loaded } from './checks/run.js'
+import { writeSafely } from './files.js'
 import { compare, previousReview, previousRun, saveRun } from './history.js'
 import { COPY } from './report/copy.js'
 import { conform } from './report/conform.js'
@@ -114,15 +115,10 @@ function now(): string {
   return `${day}T${two(at.getHours())}:${two(at.getMinutes())}:${two(at.getSeconds())}${zone}`
 }
 
-function write(path: string, text: string): void {
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, text, 'utf8')
-}
-
 function renderSaved(file: string, args: Args): number {
   const out = resolve(args.values.get('--out') ?? '.flowie/report.html')
   const report = readReport(file)
-  write(out, renderReport(report))
+  writeSafely(out, renderReport(report))
   const facts = report.findings.filter((finding) => finding.kind === 'deterministic').length
   console.log(`FLOWIE report · ${report.target}`)
   console.log(
@@ -205,7 +201,7 @@ function answerTo(
   const prompt = buildPrompt(ask)
   const promptPath = join(folder, `${mode}-prompt.md`)
   const answerPath = join(folder, `${mode}-answer.md`)
-  write(promptPath, prompt.text)
+  writeSafely(promptPath, prompt.text)
 
   const saved = args.values.get('--answer')
   if (saved) return { text: readFileSync(saved, 'utf8'), answerPath: resolve(saved), notes: [] }
@@ -218,7 +214,7 @@ function answerTo(
   process.stdout.write(`  ${COPY.waiting}`)
   const answer = askAgent(agent, prompt.text, promptPath)
   const logPath = join(folder, `${mode}-agent-log.txt`)
-  write(logPath, answer.log)
+  writeSafely(logPath, answer.log)
   if (!answer.ok) {
     console.log(` ${COPY.agentStopped}\n`)
     const last = lastLines(answer.log)
@@ -227,7 +223,7 @@ function answerTo(
     return { answerPath, notes: [failed.join('\n  ')] }
   }
   console.log(` ${COPY.doneIn(answer.seconds)}`)
-  write(answerPath, answer.text)
+  writeSafely(answerPath, answer.text)
   return { text: answer.text, answerPath, notes: [], ran: { agent, seconds: answer.seconds } }
 }
 
@@ -294,8 +290,8 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
   const previous = previousRun(folder, report)
   if (previous) report.since = compare(previous, report)
   saveRun(folder, report)
-  write(join(folder, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
-  write(join(folder, 'report.html'), renderReport(report))
+  writeSafely(join(folder, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
+  writeSafely(join(folder, 'report.html'), renderReport(report))
 
   const allowEmpty = args.flags.has('--allow-empty')
   const strict = args.flags.has('--strict')
@@ -356,7 +352,7 @@ async function map(typed: string[], args: Args): Promise<number> {
     return NOT_CHECKED
   }
   const out = join(folder, 'map.md')
-  write(
+  writeSafely(
     out,
     `# FLOWIE map · ${name}\n\n${date} · written by an AI agent\n\n${answer.text.trim()}\n`,
   )

@@ -5,6 +5,12 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- FLOWIE never writes through a link. A repo could plant `.flowie/report.json`
+  as a link to one of your files, and the next run overwrote that file.
+  Every output file is now written beside its old one and renamed into
+  place, which replaces a link instead of following it, and an output or
+  `runs/` folder that is itself a link is refused. Found by the security
+  review.
 - A menu order problem keeps its identity when the entry blamed for it
   changes. Which entry code blames can change when an unrelated entry is
   added, which read as one fixed and one new though the order problem was

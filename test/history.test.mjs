@@ -63,10 +63,21 @@ test('the report page shows the comparison', () => {
   const html = renderReport(second)
   assert.match(
     html,
-    /Since the last run \(1 Jan 2026, 9:00:00 AM\): 1 fixed · 1 new · 1 still open\./,
+    /Since the last run \(1 Jan 2026, 9:00:00 AM UTC\): 1 fixed · 1 new · 1 still open\./,
   )
   assert.match(html, /Fixed since the last run/)
   assert.match(html, /tag-info">New<\/span> &quot;Careers&quot; link has no address\./)
+})
+
+test('the report page names the time zone the run was in', () => {
+  const page = 'test/pages/clean.html'
+  const shown = (when) =>
+    /<time [^>]*>([^<]*)<\/time>/.exec(renderReport(checkFile(page, 'clean.html', when)))[1]
+  assert.equal(shown('2026-12-01T13:36:52-08:00'), '1 Dec 2026, 1:36:52 PM UTC-8')
+  assert.equal(shown('2026-12-01T21:36:52+00:00'), '1 Dec 2026, 9:36:52 PM UTC')
+  assert.equal(shown('2026-12-01T21:36:52Z'), '1 Dec 2026, 9:36:52 PM UTC')
+  assert.equal(shown('2026-12-02T03:06:52+05:30'), '2 Dec 2026, 3:06:52 AM UTC+5:30')
+  assert.equal(shown('2026-12-01'), '1 Dec 2026')
 })
 
 test('two runs in the same second never overwrite each other, whatever their targets', () => {

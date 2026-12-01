@@ -45,8 +45,9 @@ export function escapeHtml(value: unknown): string {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /**
- * The time of the run as people read it: "27 Nov 2026, 9:14:05 PM". The clock time is shown as the
- * report recorded it, never moved to the reader's time zone, so a report reads the same anywhere.
+ * The time of the run as people read it: "27 Nov 2026, 9:14:05 PM UTC-8". The clock time is shown as
+ * the report recorded it, never moved to the reader's time zone, so a report reads the same anywhere;
+ * the zone it was recorded in is named, so a reader elsewhere is not misled.
  * A report that recorded only a date shows only the date.
  */
 function formatDate(timestamp: string): string {
@@ -56,8 +57,17 @@ function formatDate(timestamp: string): string {
   const day = `${Number(match[3])} ${month} ${match[1]}`
   if (match[4] === undefined) return day
   const hour = Number(match[4])
-  const utc = /Z$/i.test(timestamp) ? ' UTC' : ''
-  return `${day}, ${hour % 12 || 12}:${match[5]}:${match[6] ?? '00'} ${hour < 12 ? 'AM' : 'PM'}${utc}`
+  return `${day}, ${hour % 12 || 12}:${match[5]}:${match[6] ?? '00'} ${hour < 12 ? 'AM' : 'PM'}${zoneOf(timestamp)}`
+}
+
+/** The zone a time was recorded in, from its offset: " UTC", " UTC-8", " UTC+5:30"; nothing if it has none. */
+function zoneOf(timestamp: string): string {
+  if (/Z$/i.test(timestamp)) return ' UTC'
+  const offset = /T[\d:.]+([+-])(\d{2}):?(\d{2})$/.exec(timestamp)
+  if (!offset) return ''
+  const [, sign, hours, minutes] = offset
+  if (Number(hours) === 0 && Number(minutes) === 0) return ' UTC'
+  return ` UTC${sign}${Number(hours)}${minutes === '00' ? '' : `:${minutes}`}`
 }
 
 function yearOf(timestamp: string): string {

@@ -89,7 +89,8 @@ for (const [kind, says] of [
   ],
   [
     'killed',
-    /The AI review did not run\. Your agent command (was stopped \(SIGKILL\)|stopped with an error \(exit 137\))\./,
+    // Killed by a signal on Mac and Linux. Windows has no signals: a killed process ends with exit 1.
+    /The AI review did not run\. Your agent command (was stopped \(SIGKILL\)|stopped with an error \(exit (137|1)\))\./,
   ],
   ['silent', /The AI review did not run\. Your agent command printed nothing\./],
   ['fails', /The AI review did not run\. Your agent command stopped with an error \(exit 3\)\./],

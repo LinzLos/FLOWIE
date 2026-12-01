@@ -29,6 +29,7 @@
     "test": "node --test test/*.test.mjs",
     "rules-page": "npm run build && node scripts/write_rules_page.mjs",
     "tiny-wire": "node scripts/update_tiny_wire.mjs",
+    "prepack": "npm run build",
     "prepublishOnly": "npm run check"
   },
   "homepage": "https://github.com/LinzLos/FLOWIE",

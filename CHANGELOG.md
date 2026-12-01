@@ -5,6 +5,14 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- A built site's page can no longer stop a run with the wrong answer. A
+  request the local server could not read, or a file it was not allowed to
+  read (common after a Docker build), crashed the run with exit 1, "a check
+  failed"; it is now answered and the run goes on. A page nested more than
+  1,000 elements deep is refused with a reason instead of crashing. The
+  offline browser no longer lets a page's own calls (WebRTC) go around the
+  proxy, and Ctrl-C no longer leaves the empty browser profile behind.
+  Found by the security review.
 - Text from outside FLOWIE is handled as data everywhere. Control
   characters in a page, an agent's answer or a saved file are dropped, so a
   label can no longer erase lines or print a fake verdict in the terminal.

@@ -1,7 +1,10 @@
 // Tests that what FLOWIE reads (a page, a saved run, an agent's answer) can never make it write elsewhere, act on the terminal, or speak to the agent as instructions.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { request } from 'node:http'
 import {
+  chmodSync,
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -14,6 +17,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { checkFile } from '../dist/checks/run.js'
+import { OFFLINE } from '../dist/page/browser.js'
+import { serveFolder } from '../dist/page/serve.js'
 import { previousRun, saveRun } from '../dist/history.js'
 import { findReport } from '../dist/report/read.js'
 import { takeReview } from '../dist/review/merge.js'
@@ -182,4 +187,61 @@ test('a huge answer is turned away unread, and a text full of stray braces is se
   const started = Date.now()
   assert.equal(findReport('{'.repeat(3 * 1024 * 1024)), undefined)
   assert.ok(Date.now() - started < 5000, 'stray braces cannot keep the search busy')
+})
+
+/** One raw request; resolves with the status, or with "dropped" when the server ends the answer. */
+function ask(origin, path) {
+  const { hostname, port } = new URL(origin)
+  return new Promise((resolve) => {
+    const sent = request({ hostname, port, path, method: 'GET' }, (response) => {
+      response.resume()
+      response.on('end', () => resolve(response.statusCode))
+      response.on('error', () => resolve('dropped'))
+    })
+    sent.on('error', () => resolve('dropped'))
+    sent.end()
+  })
+}
+
+test('a request the server cannot make sense of is answered, and the server keeps serving', async () => {
+  const served = await serveFolder('test/built')
+  try {
+    assert.equal(await ask(served.origin, 'http://['), 400)
+    assert.equal(await ask(served.origin, '/'), 200)
+  } finally {
+    await served.close()
+  }
+})
+
+const root = process.getuid?.() === 0
+test(
+  'a file the server cannot read ends that answer only, never the run',
+  { skip: process.platform === 'win32' || root ? 'file rights work differently here' : false },
+  async () => {
+    const site = mkdtempSync(join(tmpdir(), 'flowie-site-'))
+    cpSync('test/built', site, { recursive: true })
+    writeFileSync(join(site, 'locked.txt'), 'locked')
+    chmodSync(join(site, 'locked.txt'), 0o000)
+    const served = await serveFolder(site)
+    try {
+      assert.equal(await ask(served.origin, '/locked.txt'), 'dropped')
+      assert.equal(await ask(served.origin, '/'), 200)
+    } finally {
+      await served.close()
+      chmodSync(join(site, 'locked.txt'), 0o600)
+    }
+  },
+)
+
+test('a page nested far deeper than a browser allows is refused with a reason, not a crash', () => {
+  const place = mkdtempSync(join(tmpdir(), 'flowie-deep-'))
+  const page = join(place, 'deep.html')
+  writeFileSync(page, `${'<div>'.repeat(20_000)}x${'</div>'.repeat(20_000)}`)
+  const result = run(page, '--out', join(place, 'out'))
+  assert.equal(result.status, 2)
+  assert.match(result.stderr, /nests elements more than 1000 deep/)
+})
+
+test('an offline page may not send its own calls around the proxy', () => {
+  assert.ok(OFFLINE.includes('--force-webrtc-ip-handling-policy=disable_non_proxied_udp'))
 })

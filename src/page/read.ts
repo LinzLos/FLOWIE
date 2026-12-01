@@ -51,7 +51,26 @@ function rawText(node: Node): string {
   return STYLING.has(node.nodeName) ? inner : ` ${inner} `
 }
 
+/** Browsers stop nesting at a few hundred levels. A page deeper than this is refused, so it cannot crash the run. */
+const DEPTH_LIMIT = 1000
+
+/** How deep the elements of a parsed page go, counted without recursion so the count itself cannot overflow. */
+function tooDeep(top: Parent): boolean {
+  const stack: [Parent, number][] = [[top, 0]]
+  while (stack.length) {
+    const [node, depth] = stack.pop()!
+    if (depth > DEPTH_LIMIT) return true
+    for (const child of node.childNodes) if ('childNodes' in child) stack.push([child, depth + 1])
+  }
+  return false
+}
+
 export function parsePage(html: string, name: string, kind: Page['kind'] = 'file'): Page {
+  const tree = parse(html, { sourceCodeLocationInfo: true })
+  if (tooDeep(tree))
+    throw new Error(
+      `${name} nests elements more than ${DEPTH_LIMIT} deep, so FLOWIE cannot read it.`,
+    )
   const all: El[] = []
   const byId = new Map<string, El>()
 
@@ -76,7 +95,7 @@ export function parsePage(html: string, name: string, kind: Page['kind'] = 'file
       walk(child, el)
     }
   }
-  walk(parse(html, { sourceCodeLocationInfo: true }))
+  walk(tree)
   return { kind, name, all, byId, html }
 }
 

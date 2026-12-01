@@ -55,9 +55,13 @@ export interface Reading {
   offline?: boolean
 }
 
-/** Every request that is not to this machine is sent to a port nothing listens on, and no outside name is looked up. */
-const OFFLINE = [
+/**
+ * Every request that is not to this machine is sent to a port nothing listens on, no outside name is
+ * looked up, and a page's own calls (WebRTC) may not go around the proxy.
+ */
+export const OFFLINE = [
   '--proxy-server=http://127.0.0.1:9',
+  '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
   '--disable-background-networking',
   '--disable-component-update',
@@ -72,6 +76,20 @@ export async function readUrl(address: string, reading: Reading = {}): Promise<P
   if (!browser) throw new Error(NO_BROWSER)
 
   const profile = mkdtempSync(join(tmpdir(), 'flowie-'))
+  const tidy = () => {
+    try {
+      rmSync(profile, { recursive: true, force: true })
+    } catch {
+      // The browser may still hold a file for a moment as it closes. The folder is in the temp folder either way.
+    }
+  }
+  // Stopped with Ctrl-C (the browser is stopped with it) or by the system: the empty profile goes too.
+  const stopped = (signal: NodeJS.Signals) => {
+    tidy()
+    process.exit(signal === 'SIGINT' ? 130 : 143)
+  }
+  process.once('SIGINT', stopped)
+  process.once('SIGTERM', stopped)
   let html: string
   try {
     const run = await promisify(execFile)(
@@ -94,7 +112,9 @@ export async function readUrl(address: string, reading: Reading = {}): Promise<P
   } catch {
     throw new Error(`The browser could not open ${address}.`)
   } finally {
-    rmSync(profile, { recursive: true, force: true })
+    process.off('SIGINT', stopped)
+    process.off('SIGTERM', stopped)
+    tidy()
   }
   // The browser shows its own error page when nothing answers at the address.
   if (!html.trim() || html.includes('id="main-frame-error"'))

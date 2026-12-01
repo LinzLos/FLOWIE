@@ -1,6 +1,6 @@
 // Serves one built folder to the browser for the length of one run, so a site whose pages are built by a script can be checked without the developer starting a server. It answers this machine only, hands out files and nothing else, and never reaches outside the folder.
 import { createReadStream, existsSync, realpathSync, statSync } from 'node:fs'
-import { createServer, type ServerResponse } from 'node:http'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, sep } from 'node:path'
 
@@ -71,7 +71,7 @@ function fileFor(root: string, pathname: string): string | undefined {
 export function serveFolder(folder: string): Promise<Served> {
   const root = realpathSync(folder)
   let host = ''
-  const server = createServer((request, response) => {
+  const answer = (request: IncomingMessage, response: ServerResponse) => {
     // Reads only. And only when asked for by this address: a page elsewhere cannot use a made-up name to reach it.
     if (request.method !== 'GET' && request.method !== 'HEAD')
       return refuse(response, 405, 'Reads only.')
@@ -84,7 +84,19 @@ export function serveFolder(folder: string): Promise<Served> {
       'x-content-type-options': 'nosniff',
     })
     if (request.method === 'HEAD') return response.end()
-    createReadStream(file).pipe(response)
+    // A file that cannot be read (its rights, or it went away) ends this answer, never the run.
+    createReadStream(file)
+      .on('error', () => response.destroy())
+      .pipe(response)
+  }
+  // Whatever a request holds, a bad one is answered and the run goes on.
+  const server = createServer((request, response) => {
+    try {
+      answer(request, response)
+    } catch {
+      if (response.headersSent) response.destroy()
+      else refuse(response, 400, 'Not understood.')
+    }
   })
   return new Promise((resolve, reject) => {
     server.once('error', reject)

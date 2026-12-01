@@ -28,7 +28,7 @@
       "verified": true,
       "fix": "put the menu and the page in the same order.",
       "page": "examples/pages/menu-order.html",
-      "key": "Deploy → #deploy"
+      "key": "menu → Guide"
     },
     {
       "id": "F2",

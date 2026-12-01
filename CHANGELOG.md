@@ -5,6 +5,12 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- A menu order problem keeps its identity when the entry blamed for it
+  changes. Which entry code blames can change when an unrelated entry is
+  added, which read as one fixed and one new though the order problem was
+  the same. Its `key` now names the menu (its name, or its place on the
+  page), and a run's moves are matched one for one. Found by the
+  architecture review.
 - "Since last run" says when a warning has become an error, or the reverse:
   "1 now an error", and the finding is tagged "Now an error". Before, it
   counted as "still open", though the run newly failed. The report's

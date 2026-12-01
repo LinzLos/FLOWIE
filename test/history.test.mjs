@@ -148,3 +148,31 @@ test('a warning that becomes an error is said to have changed, not left as still
   assert.match(html, /0 fixed · 0 new · 1 now an error · 0 still open/)
   assert.match(html, /Now an error<\/span>/)
 })
+
+test('a menu order problem stays the same problem when an added entry moves the blame', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-history-'))
+  const page = join(folder, 'page.html')
+  const site = (menu, sections) =>
+    `<nav aria-label="Guide">${menu.map((name) => `<a href="#${name}">${name}</a>`).join('')}</nav>` +
+    `<main>${sections.map((name) => `<section id="${name}"><h2>${name}</h2></section>`).join('')}</main>`
+  // Billing and Profile are swapped. Code blames one of them.
+  writeFileSync(
+    page,
+    site(['Account', 'Billing', 'Profile', 'Team'], ['Account', 'Profile', 'Billing', 'Team']),
+  )
+  const first = checkFile(page, 'page.html', '2026-01-01T09:00:00+00:00')
+  saveRun(folder, first)
+  // An entry added after Profile changes which of the two code blames; the swap is unchanged.
+  writeFileSync(
+    page,
+    site(
+      ['Account', 'Billing', 'Profile', 'Plans', 'Team'],
+      ['Account', 'Profile', 'Plans', 'Billing', 'Team'],
+    ),
+  )
+  const second = checkFile(page, 'page.html', '2026-01-02T09:00:00+00:00')
+  const blamed = (report) => report.findings.map((finding) => finding.defect.match(/"([^"]+)"/)[1])
+  assert.notDeepEqual(blamed(first), blamed(second), 'the blamed entry moved')
+  const since = compare(previousRun(folder, second), second)
+  assert.deepEqual([since.fixed.length, since.added.length, since.still], [0, 0, 1])
+})

@@ -60,7 +60,9 @@ export const indexedOrder: Check = (page, groups) => {
         source: 'flowie',
         verified: true,
         fix: WORDS.order.fix(group),
-        key: keyFor(entry.label, `#${entry.targetId}`),
+        // The problem is the menu's order, not the entry blamed for it: which entry is blamed can change
+        // when an unrelated one is added, so the key names the menu, and a run's moves are matched one for one.
+        key: keyFor(group.kind, group.name ?? `${groups.indexOf(group) + 1}`),
       })
     }
     if (moved.size === 0) checked.push(passedGroup(group, entries, page))

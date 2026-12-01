@@ -27,7 +27,7 @@
       "source": "flowie",
       "verified": true,
       "fix": "put the menu and the page in the same order.",
-      "key": "Deploy → #deploy"
+      "key": "menu → Guide"
     }
   ],
   "coverage": "Read 1 file: menu-order.html. Found 1 menu or tab strip, 4 links and 4 headings.",

@@ -27,17 +27,20 @@ jobs:
       # throwaway machine only, so FLOWIE itself never needs Chrome's --no-sandbox.
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: npm ci && npm run build
-      # The demo page as a built site, checked the way the README says. It has four problems,
-      # so FLOWIE exits 1; any other exit code means the report was not made.
+      # The demo page as a built site. The folder's name is what the report shows after
+      # "Built site:", so it says this is an example. The page has four problems, so FLOWIE
+      # exits 1; any other exit code means the report was not made.
       - run: |
-          mkdir -p "$RUNNER_TEMP/demo/dist" "$RUNNER_TEMP/site"
-          cp docs/demo/index.html "$RUNNER_TEMP/demo/dist/"
+          site="For example only - not a real run"
+          mkdir -p "$RUNNER_TEMP/demo/$site" "$RUNNER_TEMP/site"
+          cp docs/demo/index.html "$RUNNER_TEMP/demo/$site/"
           cd "$RUNNER_TEMP/demo"
           set +e
-          node "$GITHUB_WORKSPACE/dist/cli.js"
+          node "$GITHUB_WORKSPACE/dist/cli.js" "$site"
           code=$?
+          set -e
           if [ "$code" -ne 1 ]; then echo "Expected exit 1 (a check failed), got $code"; exit 1; fi
-          cp .flowie/report.html "$RUNNER_TEMP/site/index.html"
+          node "$GITHUB_WORKSPACE/scripts/live_example.mjs" .flowie/report.html "$RUNNER_TEMP/site/index.html"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/site

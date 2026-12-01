@@ -17,7 +17,7 @@ npx flowie-check
 
 ![The FLOWIE report page: the verdict and the first findings, each with a suggested fix](docs/report.png)
 
-[See a live report](https://linzlos.github.io/FLOWIE/)
+[See an example live report](https://linzlos.github.io/FLOWIE/)
 
 ## Ways to use it
 

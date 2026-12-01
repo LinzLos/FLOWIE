@@ -1,8 +1,8 @@
 # FLOWIE Report Contract
 
-**Contract version:** 1.1
-**Status:** the required output shape for every FLOWIE run — the subagent, the
-sweep, and any manual run all emit to this.
+**Contract version:** 1.2
+**Status:** the required output shape for every FLOWIE run — the code checks,
+the subagent, the sweep, and any manual run all emit to this.
 
 ## Why this exists
 
@@ -16,6 +16,13 @@ One structured output, three payoffs:
 
 Freeform prose is the thing this replaces. If a finding isn't in this shape,
 it isn't a FLOWIE finding yet.
+
+**Changed in 1.2 (2026-11-27):** a report now says what ran — the code
+checks, a model, or both in one run (`engine`, §1) — and a run that used code
+lists what each rule checked (`checks`, §5a). A code-only run has no
+`contract` or `verified_clean` section, because a model writes those; its
+`checks` list bounds the findings instead. Nothing changes for a model-run
+report: reports that declare 1.0 or 1.1 are still read as 1.0 or 1.1.
 
 **Changed in 1.1 (2026-11-27, with script v2.10):** a finding's `kind` is
 derived from its name instead of chosen (§4), `candidate:<name>` findings are
@@ -38,6 +45,8 @@ Every report opens with these fields:
 | `target_type` | enum | `folder` \| `files` \| `url` \| `screenshot` \| `prose` \| `mcp` |
 | `lens` | enum | `all` \| `navigator` \| `friction` \| `a11y` |
 | `timestamp` | string | ISO 8601 |
+| `engine` | enum | optional, 1.2. What ran: `code` (the code checks, no model) \| `model` \| `both` (one run that used both). Absent means `model`. |
+| `tool_version` | string | optional, 1.2. The version of `flowie-check` that made the report, when it did. Lets a later run say that the checker itself changed. |
 | `invariant_failures` | integer | count of failing findings (severity ≥ low) |
 | `counts` | object | `{critical, high, medium, low}` tallies |
 
@@ -59,6 +68,9 @@ Every finding carries the same fields, in this order:
 | `source` | string | which lane caught it: `flowie` (default) \| `react` \| `data` \| `lint` \| `browser` — supports multi-sweep roll-ups |
 | `verified` | boolean | `false` = coverage-limited / unverified; the report must say so |
 | `fix` | string | optional — the fix direction |
+| `page` | string | optional, 1.2 — which page the finding is on, when the run covered more than one |
+| `by` | enum | optional, 1.2 — `code` or `model`: who found it, in a run that used both. Absent: code if code ran that rule (§5a), otherwise the model. |
+| `key` | string | optional, 1.2 — what the finding is about, as the code checks saw it (a tab's words and the section it opens, say). Written by code only, never by a model, and never shown. It is how a finding is matched between runs (§5a), so rewording `defect` does not make an old finding look new. |
 
 The one-line human rendering of a finding:
 
@@ -78,6 +90,11 @@ The one-line human rendering of a finding:
 | `low` | 1 | polish, minor a11y, cosmetic |
 
 Findings are always listed **worst-first**.
+
+`flowie-check` treats a finding its code checks made at severity `low` as a
+warning: it is reported and tracked like any other, but it does not fail a
+build unless the run asks for that (`--strict`). Every other code finding
+fails the build. A model's findings never do, whatever their severity.
 
 ---
 
@@ -113,6 +130,10 @@ it: while a model executes the checks, two runs of the same unchanged target
 report overlapping but not identical sets. So a finding that is reported can be
 verified, but a finding that is absent from a later run is not thereby fixed.
 
+Findings from the code checks are different: no model is involved, so the same
+target gives the same findings on every run. In a report, those are the
+findings whose rule has a `checks` entry that code ran (§5a).
+
 Why it's mandatory: a reader — or a build — must be able to tell a checkable
 catch from an opinion at a glance, and a judgment finding that wobbles between
 runs must read as *judgment*, not as a defect in FLOWIE. Mixing them unlabeled
@@ -131,6 +152,44 @@ destroys trust in both.
 Then a closing **coverage** note: what was read, confidence level, and gaps
 (what was not reachable, and why).
 
+The Contract and Verified clean sections are written by a model. A report
+whose `engine` is `code` leaves both out; its `checks` list (§5a) does the
+bounding instead. A report whose `engine` is `model` or `both`, or that names
+no engine, carries both.
+
+### 5a. What the code checks looked at (`checks`, 1.2)
+
+Required when `engine` is `code` or `both`. One entry per named invariant:
+
+| field | type | notes |
+|---|---|---|
+| `rule` | string | the invariant's name |
+| `status` | enum | `passed` \| `failed` \| `nothing-to-check` (the rule ran and the target has nothing it applies to) \| `not-checked` (code did not run this rule) |
+| `summary` | string | optional — one line, e.g. `6 entries, 5 sections. 1 entry has no section.` |
+| `checked` | array | optional — what the rule compared, so a pass says what and where as a failure does. Each item: `what` (the thing checked and the result, one line), `detail` (optional, the items themselves), `where` (the place, words first). |
+
+A rule is `failed` exactly when the report has a finding for it that code
+found. A rule that is `passed` or `nothing-to-check` has none.
+
+A run that covered more than one page may also list them in `pages`, an array
+of strings, after `checks`, followed by `unchecked`: the pages on which no rule
+had anything to look at. Those are not clean pages and must not be shown as
+clean. A run of one page of a built site lists that page too, since every page
+of a site has the same target; its findings need no `page` of their own.
+
+A run that found an earlier run of the same target to compare with may add
+`since`, after those: `previous` (the earlier run's timestamp), `fixed` (the
+earlier findings this run no longer has, each with `invariant`, `defect`,
+`location` and, when present, `page`), `added` (the ids of findings the
+earlier run did not have), `still` (how many both have, unchanged) and, when
+any, `changed` (the ids of findings both have that changed between warning and
+error, so pass or fail may have changed with them). Only findings code
+found are compared, under rules both runs checked, because only those are the
+same on every run. Two findings are the same when their page, rule and `key`
+agree. When the two runs were made by different versions of the tool, `since`
+also carries `checker` (`from` and `to`, the two versions), because a
+difference may then come from the tool and not the page.
+
 ---
 
 ## 6. Machine form (source of truth)
@@ -141,11 +200,12 @@ The report is a JSON object. The human/HTML report is rendered from it.
 {
   "tool": "FLOWIE",
   "script_version": "2.10",
-  "contract_version": "1.1",
+  "contract_version": "1.2",
   "target": "https://example.app/dashboard",
   "target_type": "url",
   "lens": "all",
   "timestamp": "2026-09-19T00:00:00Z",
+  "engine": "model",
   "invariant_failures": 2,
   "counts": { "critical": 1, "high": 0, "medium": 1, "low": 0 },
   "findings": [
@@ -191,7 +251,7 @@ The report is a JSON object. The human/HTML report is rendered from it.
 ## 7. Human form (rendered from the JSON)
 
 ```
-FLOWIE REPORT · script v2.10 · contract v1.1
+FLOWIE REPORT · script v2.10 · contract v1.2
 target: https://example.app/dashboard (url) · lens: all
 INVARIANT FAILURES: 2   (critical 1 · high 0 · medium 1 · low 0)
 —
@@ -223,7 +283,10 @@ Not covered: modal flows behind "Reassign Staff" (not reached).
 A FLOWIE report is conformant if: it carries the full envelope, every finding
 has all required fields (`id`, `invariant`, `kind`, `severity`, `location`,
 `defect`, `consequence`, `source`, `verified`), findings are worst-first, and
-all three body sections plus the coverage note are present. `kind` is never
+all three body sections plus the coverage note are present. A report whose
+`engine` is `code` or `both` also carries `checks`, with each rule's status
+agreeing with the findings (§5a); one whose `engine` is `code` leaves out the
+Contract and Verified clean sections and holds only deterministic findings. `kind` is never
 omitted, and it matches the finding's name as §4 defines: `deterministic` only
 for a named invariant, `judgment` for `heuristic:` and `candidate:` findings,
 and no other names. When N = 0, state `INVARIANT FAILURES: 0` explicitly and still emit

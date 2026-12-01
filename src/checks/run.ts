@@ -1,0 +1,263 @@
+// Runs the code checks on one or more pages, from files or live URLs, and returns one FLOWIE report. No model is used and nothing is written.
+import { readFileSync } from 'node:fs'
+import { basename, dirname } from 'node:path'
+import { controlHasEffect } from './control-has-effect.js'
+import { countParity } from './count-parity.js'
+import { enumerationOrder } from './enumeration-order.js'
+import { findGroups, type Group } from './groups.js'
+import { indexedOrder } from './indexed-order.js'
+import { labelParity } from './label-parity.js'
+import { operandOrder } from './operand-order.js'
+import { readUrl } from '../page/browser.js'
+import { serveFolder } from '../page/serve.js'
+import { parsePage, type Page } from '../page/read.js'
+import { RULES } from '../report/rules.js'
+import type { Finding, Report, RuleResult, Severity } from '../report/types.js'
+import { CONTRACT_VERSION, scriptVersion, toolVersion } from '../report/versions.js'
+import { tidy } from '../target.js'
+import { WORDS } from './words.js'
+
+export interface Outcome {
+  result: RuleResult
+  findings: Omit<Finding, 'id'>[]
+}
+export type Check = (page: Page, groups: Group[]) => Outcome
+
+/** The rules that run as code so far. Every other rule is reported as not checked. */
+const CHECKS: Record<string, Check> = {
+  'label-parity': labelParity,
+  'count-parity': countParity,
+  'indexed-order': indexedOrder,
+  'control-has-effect': controlHasEffect,
+  'enumeration-order': enumerationOrder,
+  'operand-order': operandOrder,
+}
+
+/** The rules code checks, for the rules page. */
+export const codeChecks = (name: string) => name in CHECKS
+
+const RANK: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1 }
+
+/** The folder every path shares, so a run of several files has one short name: "examples/pages". */
+function commonFolder(paths: string[]): string {
+  const parts = paths.map((path) => dirname(path).split(/[\\/]/))
+  const shared: string[] = []
+  for (let i = 0; parts.every((list) => list[i] !== undefined && list[i] === parts[0]![i]); i++)
+    shared.push(parts[0]![i]!)
+  return shared.join('/') || '.'
+}
+
+/** Pages as read, with the name the run goes by. The AI review is handed the same pages code checked. */
+export interface Loaded {
+  pages: Page[]
+  target: string
+  type: 'files' | 'url' | 'folder'
+  /** A built site's pages, by path. Kept even for one page, since every page of a site has the same target. */
+  routes?: string[]
+}
+
+/** Reads HTML files. `typed` holds the paths as the person typed them. */
+export function loadFiles(asTyped: string[]): Loaded {
+  // One file has one name however it is typed ("x.html", "./x.html"), so its runs share one history.
+  const typed = asTyped.map(tidy)
+  const many = typed.length > 1
+  // One file is named the short way, "settings.html". Several are named as typed, so two files called the same in different folders stay apart.
+  const pages = typed.map((path) =>
+    parsePage(readFileSync(path, 'utf8'), many ? path : basename(path)),
+  )
+  // Files from unrelated folders have no folder to be named by, so the run is named by its files.
+  const folder = commonFolder(typed)
+  const target = !many ? typed[0]! : folder === '.' ? typed.join(', ') : folder
+  return { pages, target, type: 'files' }
+}
+
+/**
+ * An address as FLOWIE names it: "http://localhost:5173/settings/" and "…/settings#billing" are the
+ * same page as "…/settings", so they share one name and one history.
+ */
+function tidyUrl(url: URL): string {
+  const path = url.pathname.replace(/\/+$/, '') || '/'
+  return `${url.origin}${path === '/' ? '/' : path}${url.search}`
+}
+
+/**
+ * Reads live pages in a real browser. Each address is asked for once first, so an error page
+ * (404, 500) is reported as an error and never checked as if it were the page.
+ */
+export async function loadUrls(typed: string[]): Promise<Loaded> {
+  const urls = typed.map((address) => new URL(address))
+  for (const url of urls) {
+    let status: number
+    try {
+      status = (await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(20_000) }))
+        .status
+    } catch {
+      throw new Error(`Nothing answered at ${url.href}. Is the site running?`)
+    }
+    if (status >= 400)
+      throw new Error(`${url.href} answered with an error (${status}), so nothing was checked.`)
+  }
+  if (urls.length === 1)
+    return { pages: [await readUrl(urls[0]!.href)], target: tidyUrl(urls[0]!), type: 'url' }
+
+  // Pages of one site are named by their path, "/billing". Pages of different sites keep their host.
+  const oneSite = urls.every((url) => url.origin === urls[0]!.origin)
+  const pages: Page[] = []
+  for (const url of urls)
+    pages.push(await readUrl(url.href, oneSite ? { name: `${url.pathname}${url.search}` } : {}))
+  const target = oneSite ? urls[0]!.origin : [...new Set(urls.map((url) => url.host))].join(', ')
+  return { pages, target, type: 'url' }
+}
+
+/**
+ * Reads pages of a built site from its folder. FLOWIE serves the folder itself for the length of
+ * the run and opens each page in a browser kept off the internet, so a page built by a script is
+ * read as a visitor would see it, with no server for the developer to start.
+ */
+export async function loadBuilt(folder: string, routes: string[]): Promise<Loaded> {
+  const site = await serveFolder(folder)
+  const target = tidy(folder)
+  try {
+    const pages: Page[] = []
+    for (const route of routes) {
+      // One page is named with its folder, "dist/". Several are named by their path, as pages of one site are.
+      const name = routes.length > 1 ? route : `${target}${route}`
+      pages.push(await readUrl(`${site.origin}${route}`, { name, offline: true }))
+    }
+    return { pages, target, type: 'folder', routes }
+  } finally {
+    await site.close()
+  }
+}
+
+/**
+ * Runs the checks on pages already read. `date` is when the run happened; it is passed in, so the
+ * same pages always give the same report, byte for byte, apart from that one time.
+ */
+export const checkLoaded = (loaded: Loaded, date: string): Report =>
+  checkPages(loaded.pages, loaded.target, loaded.type, date, loaded.routes)
+
+export const checkFiles = (typed: string[], date: string): Report =>
+  checkLoaded(loadFiles(typed), date)
+
+/** One file, with the report's target set by the caller. Kept for the tests and for single-file runs. */
+export function checkFile(path: string, target: string, date: string): Report {
+  return checkLoaded({ ...loadFiles([path]), target }, date)
+}
+
+const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
+
+/** A file with no content of its own and a script: the one thing code can prove about an empty read. */
+const builtByScript = (page: Page) =>
+  page.kind === 'file' &&
+  !page.all.find((el) => el.tag === 'body')?.text &&
+  page.all.some((el) => el.tag === 'script')
+
+/** What was read, with counts, and which pages had nothing any rule applies to. */
+function coverageOf(pages: Page[], groups: Group[][], empty: Page[]): string {
+  const links = pages.flatMap((page) => page.all.filter((el) => el.tag === 'a')).length
+  const headings = pages.flatMap((page) => page.all.filter((el) => HEADINGS.has(el.tag))).length
+  const menus = groups.reduce((sum, list) => sum + list.length, 0)
+  const parts = [
+    pages.length === 1
+      ? WORDS.read(pages[0]!, menus, links, headings)
+      : WORDS.readMany(pages[0]!, pages.length, menus, links, headings),
+  ]
+  if (pages.length > 1 && empty.length) parts.push(WORDS.nothingOn(empty.map((page) => page.name)))
+  const scripted = pages.filter(builtByScript)
+  if (scripted.length)
+    parts.push(pages.length === 1 ? WORDS.builtByScript : WORDS.builtByScriptMany(scripted.length))
+  return parts.join(' ')
+}
+
+/** One rule's result over several pages: failed if any page failed, passed if any passed, otherwise nothing to check. */
+function combine(rule: string, results: { page: Page; result: RuleResult }[], many: boolean) {
+  if (!many) return results[0]!.result
+  const failed = results.filter(({ result }) => result.status === 'failed')
+  if (failed.length)
+    return {
+      rule,
+      status: 'failed' as const,
+      summary: WORDS.failedOn(failed.length, results.length),
+    }
+  const passed = results.filter(({ result }) => result.status === 'passed')
+  if (passed.length === 0)
+    return { rule, status: 'nothing-to-check' as const, summary: WORDS.nothingOnAny }
+  return {
+    rule,
+    status: 'passed' as const,
+    // A live page's location is a selector, which does not say which page; a file's already names the file.
+    checked: passed.flatMap(({ page, result }) =>
+      (result.checked ?? []).map((item) =>
+        page.kind === 'url' && !item.where.includes(page.name)
+          ? { ...item, where: `${item.where} · ${page.name}` }
+          : item,
+      ),
+    ),
+  }
+}
+
+/** A finding with its page added, keeping the fields in the order the contract lists them (page before key). */
+function onPage({ key, ...finding }: Omit<Finding, 'id'>, page: string): Omit<Finding, 'id'> {
+  return { ...finding, page, ...(key === undefined ? {} : { key }) }
+}
+
+function checkPages(
+  pages: Page[],
+  target: string,
+  targetType: string,
+  date: string,
+  routes?: string[],
+): Report {
+  const many = pages.length > 1
+  // Several pages are always listed. One page of a built site is listed too, so "since last run" never mixes up two pages of one site.
+  const listed = many ? pages.map((page) => page.name) : routes
+  const groups = pages.map(findGroups)
+
+  const checks: RuleResult[] = []
+  const found: Omit<Finding, 'id'>[] = []
+  const looked = new Set<Page>()
+  for (const rule of RULES) {
+    const check = CHECKS[rule.name]
+    if (!check) {
+      checks.push({ rule: rule.name, status: 'not-checked' })
+      continue
+    }
+    const results = pages.map((page, index) => {
+      const outcome = check(page, groups[index]!)
+      if (outcome.result.status !== 'nothing-to-check') looked.add(page)
+      found.push(
+        ...outcome.findings.map((finding) => (many ? onPage(finding, page.name) : finding)),
+      )
+      return { page, result: outcome.result }
+    })
+    checks.push(combine(rule.name, results, many))
+  }
+
+  // Worst first, as the contract asks. The sort is stable, so equal findings keep rule and page order.
+  const unchecked = pages.filter((page) => !looked.has(page))
+  const findings = [...found]
+    .sort((a, b) => RANK[b.severity] - RANK[a.severity])
+    .map((finding, index) => ({ id: `F${index + 1}`, ...finding }))
+  const counts = { critical: 0, high: 0, medium: 0, low: 0 }
+  for (const finding of findings) counts[finding.severity] += 1
+
+  return {
+    tool: 'FLOWIE',
+    script_version: scriptVersion(),
+    contract_version: CONTRACT_VERSION,
+    target,
+    target_type: targetType,
+    lens: 'all',
+    timestamp: date,
+    engine: 'code',
+    tool_version: toolVersion(),
+    invariant_failures: findings.length,
+    counts,
+    findings,
+    coverage: coverageOf(pages, groups, unchecked),
+    checks,
+    ...(listed ? { pages: listed } : {}),
+    ...(many && unchecked.length ? { unchecked: unchecked.map((page) => page.name) } : {}),
+  }
+}

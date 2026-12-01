@@ -1,0 +1,117 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "examples/pages/empty-links.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "tool_version": "",
+  "invariant_failures": 4,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 4,
+    "low": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "control-has-effect",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"our pricing\" link · line 11 of empty-links.html",
+      "defect": "\"our pricing\" link points to \"#pricing\", which is not on this page.",
+      "consequence": "Clicking it goes nowhere.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "add the section or fix the address.",
+      "key": "our pricing → #pricing"
+    },
+    {
+      "id": "F2",
+      "invariant": "control-has-effect",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Careers\" link · line 21 of empty-links.html",
+      "defect": "\"Careers\" link has no address.",
+      "consequence": "Even when a script handles the click, it has no address to open in a new tab, copy or share.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "if it takes the reader somewhere, give it that address; if it does something on the page, make it a button (the anchor-is-valid lint rule).",
+      "key": "Careers → #"
+    },
+    {
+      "id": "F3",
+      "invariant": "control-has-effect",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Press\" link · line 22 of empty-links.html",
+      "defect": "\"Press\" link has no address.",
+      "consequence": "Even when a script handles the click, it has no address to open in a new tab, copy or share.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "if it takes the reader somewhere, give it that address; if it does something on the page, make it a button (the anchor-is-valid lint rule).",
+      "key": "Press → "
+    },
+    {
+      "id": "F4",
+      "invariant": "control-has-effect",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Status\" link · line 23 of empty-links.html",
+      "defect": "\"Status\" link has no address.",
+      "consequence": "Even when a script handles the click, it has no address to open in a new tab, copy or share.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "if it takes the reader somewhere, give it that address; if it does something on the page, make it a button (the anchor-is-valid lint rule).",
+      "key": "Status → javascript:void(0)"
+    }
+  ],
+  "coverage": "Read 1 file: empty-links.html. Found 0 menus or tab strips, 8 links and 2 headings.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "count-parity",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "indexed-order",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "failed",
+      "summary": "7 links. 4 have no destination."
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "nothing-to-check",
+      "summary": "No heading here names two or more things that appear below it."
+    },
+    {
+      "rule": "operand-order",
+      "status": "nothing-to-check",
+      "summary": "No formula is printed here beside its inputs."
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

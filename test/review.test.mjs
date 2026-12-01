@@ -1,0 +1,285 @@
+// Tests the AI review switch end to end with a stand-in agent (test/agents/stand-in.mjs), so no model is used: review, verify and map, an answer that fails the contract, no agent set, and an answer pasted back.
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { conform } from '../dist/report/conform.js'
+import { findReport } from '../dist/report/read.js'
+import { buildPrompt } from '../dist/review/prompt.js'
+
+const FAILING = 'cases/004-label-parity/input.html'
+const CLEAN = 'test/pages/clean.html'
+const agent = (kind) => `node test/agents/stand-in.mjs ${kind}`
+const folder = () => mkdtempSync(join(tmpdir(), 'flowie-review-'))
+
+/** Runs the command with no agent named in the environment, so each test names its own. */
+function run(out, ...args) {
+  const env = { ...process.env }
+  delete env.FLOWIE_AGENT
+  const done = spawnSync('node', ['dist/cli.js', ...args, '--out', out], { encoding: 'utf8', env })
+  const report = existsSync(join(out, 'report.json'))
+    ? JSON.parse(readFileSync(join(out, 'report.json'), 'utf8'))
+    : undefined
+  return { status: done.status, text: done.stdout + done.stderr, report }
+}
+
+test('a review joins the code checks in one report, and the report follows the contract', () => {
+  const out = folder()
+  const { status, text, report } = run(out, FAILING, '--review', '--agent', agent('good'))
+  assert.equal(status, 1, 'code found problems, so the run fails as it would without the review')
+  assert.equal(report.engine, 'both')
+  assert.deepEqual(
+    report.findings.map((finding) => `${finding.id} ${finding.by} ${finding.severity}`),
+    ['R1 model high', 'F1 code medium', 'F2 code medium', 'R2 model medium', 'R3 model low'],
+  )
+  assert.equal(report.invariant_failures, 5)
+  assert.deepEqual(report.counts, { critical: 0, high: 1, medium: 3, low: 1 })
+  assert.equal(report.target, FAILING, 'FLOWIE names the target, not the agent')
+  assert.match(report.coverage, /Script: true\. Contract: true\. Target: true\./)
+  assert.deepEqual(conform(report).problems, [])
+  assert.match(text, /AI review · 1 problem · never decides pass or fail/)
+  assert.match(text, /◦ 2 opinions and candidates, in the report/)
+  assert.match(text, /By node test\/agents\/stand-in\.mjs good in \d+s · answer checked by code/)
+  assert.match(text, /✗ Failed: code found 2 errors\n  Report: (open|start|xdg-open) /)
+  assert.match(readFileSync(join(out, 'report.html'), 'utf8'), /Answer checked by code/)
+  assert.ok(existsSync(join(out, 'review-prompt.md')) && existsSync(join(out, 'review-answer.md')))
+
+  const checked = spawnSync('node', ['dist/cli.js', 'validate', join(out, 'report.json')])
+  assert.equal(checked.status, 0, String(checked.stdout))
+})
+
+test("the agent's progress is saved, never shown, unless it fails", () => {
+  const out = folder()
+  const good = run(out, FAILING, '--review', '--agent', agent('good'))
+  assert.doesNotMatch(good.text, /STAND-IN NOISE|flowie-script start/)
+  assert.match(good.text, /Waiting for your agent… done in \d+s\./)
+  assert.match(
+    good.text,
+    /Asking your agent: node test\/agents\/stand-in\.mjs good · about \d+k tokens/,
+  )
+  assert.match(readFileSync(join(out, 'review-agent-log.txt'), 'utf8'), /STAND-IN NOISE/)
+
+  const stopped = folder()
+  const failed = run(stopped, FAILING, '--review', '--agent', agent('fails'))
+  assert.match(failed.text, /The last lines it printed:[\s\S]*Error: not signed in/)
+  assert.match(readFileSync(join(stopped, 'review-answer.md'), 'utf8'), /Half an answer/)
+  assert.match(failed.text, /Everything it printed: .*review-agent-log\.txt/)
+})
+
+test('an agent that repeats the prompt is read from its own answer, not the example', () => {
+  const { report } = run(folder(), FAILING, '--review', '--agent', agent('echo'))
+  assert.equal(report.engine, 'both')
+  assert.doesNotMatch(JSON.stringify(report), /Net Flow/)
+})
+
+test('what an agent finds never changes pass or fail', () => {
+  const { status, report } = run(folder(), CLEAN, '--review', '--agent', agent('good'))
+  assert.equal(report.findings.filter((finding) => finding.by === 'model').length, 3)
+  assert.equal(status, 0)
+})
+
+for (const [kind, says] of [
+  ['made-up-rule', /did not pass the contract check \(1 problem\)[\s\S]*looks-odd/],
+  ['no-report', /did not pass the contract check[\s\S]*no FLOWIE report in the answer/],
+  [
+    'sentences',
+    /did not pass the contract check[\s\S]*2 of 2 findings are not in the finding shape/,
+  ],
+  [
+    'killed',
+    // Killed by a signal on Mac and Linux. Windows has no signals: a killed process ends with exit 1.
+    /The AI review did not run\. Your agent command (was stopped \(SIGKILL\)|stopped with an error \(exit (137|1)\))\./,
+  ],
+  ['silent', /The AI review did not run\. Your agent command printed nothing\./],
+  ['fails', /The AI review did not run\. Your agent command stopped with an error \(exit 3\)\./],
+]) {
+  test(`an agent that answers badly (${kind}) is turned away, and the code checks stand`, () => {
+    const { status, text, report } = run(folder(), FAILING, '--review', '--agent', agent(kind))
+    assert.equal(status, 1)
+    assert.equal(report.engine, 'code')
+    assert.equal(report.findings.length, 2)
+    assert.match(text, says)
+    assert.match(text, /The code checks above are not affected\./)
+  })
+}
+
+test('with no agent named, the prompt is saved to paste, and the answer can be handed back', () => {
+  const out = folder()
+  const first = run(out, FAILING, '--review')
+  assert.equal(first.status, 1)
+  assert.equal(first.report.engine, 'code')
+  assert.match(first.text, /No AI agent is set, so the review prompt was saved/)
+  assert.match(first.text, /--review --answer <file>/)
+
+  const prompt = readFileSync(join(out, 'review-prompt.md'), 'utf8')
+  const answer = join(out, 'pasted.md')
+  writeFileSync(answer, spawnSync('node', ['test/agents/stand-in.mjs'], { input: prompt }).stdout)
+  const second = run(out, FAILING, '--review', '--answer', answer)
+  assert.equal(second.report.engine, 'both')
+  assert.match(second.text, /Since last run: 0 fixed · 0 new · 2 still open/)
+})
+
+test('an agent that takes a file is handed the path of the prompt', () => {
+  const command = `${agent('good')} < {prompt}`
+  const { report } = run(folder(), FAILING, '--review', '--agent', command)
+  assert.match(report.coverage, /Script: true/)
+})
+
+test('a target only an agent can read is reviewed by the agent alone', () => {
+  const out = folder()
+  const described = join(out, 'flow.md')
+  writeFileSync(described, 'A settings page with three tabs: Billing, Security, Team.')
+  assert.equal(run(out, described).status, 2, 'without --review there is nothing code can check')
+  assert.equal(run(out, described, '--review').status, 2, 'no agent, so nothing was checked')
+
+  const { status, text, report } = run(out, described, '--review', '--agent', agent('good'))
+  assert.equal(status, 0)
+  assert.equal(report.engine, 'model')
+  assert.equal(report.target_type, 'prose')
+  assert.equal(report.checks, undefined)
+  assert.deepEqual(conform(report).problems, [])
+  assert.match(text, /◦ AI review only: it never decides pass or fail/)
+})
+
+test('an agent that claims code found its findings still never decides pass or fail', () => {
+  const out = folder()
+  const described = join(out, 'flow.md')
+  writeFileSync(described, 'A settings page with three tabs: Billing, Security, Team.')
+  const alone = run(out, described, '--review', '--agent', agent('claims-code'))
+  assert.equal(alone.status, 0)
+  assert.ok(alone.report.findings.every((finding) => !finding.by && !finding.key))
+  assert.match(alone.text, /AI review only: it never decides pass or fail/)
+
+  const joined = run(folder(), CLEAN, '--review', '--agent', agent('claims-code'))
+  assert.equal(joined.status, 0)
+  assert.ok(joined.report.findings.every((finding) => finding.by === 'model' && !finding.key))
+
+  // A saved report no code ran in may not say code found something.
+  const claimed = { ...alone.report, findings: [{ ...alone.report.findings[0], by: 'code' }] }
+  claimed.invariant_failures = 1
+  claimed.counts = { critical: 0, high: 0, medium: 0, low: 0, [claimed.findings[0].severity]: 1 }
+  assert.ok(
+    conform(claimed).problems.some((problem) =>
+      /'by' is code, but no code checks ran/.test(problem),
+    ),
+  )
+})
+
+test('verify asks only about the findings of the last review', () => {
+  const out = folder()
+  const early = run(out, 'verify', FAILING, '--agent', agent('verify'))
+  assert.equal(early.status, 2)
+  assert.match(
+    early.text,
+    /No earlier AI review of .* is saved here, so there is nothing to verify/,
+  )
+  run(out, FAILING, '--review', '--agent', agent('good'))
+
+  const { status, text, report } = run(out, 'verify', FAILING, '--agent', agent('verify'))
+  assert.equal(status, 1)
+  assert.match(text, /Verify: 2 of 3 fixed · 1 still there/)
+  assert.deepEqual(
+    report.findings.filter((finding) => finding.by === 'model').map((finding) => finding.id),
+    ['R1'],
+  )
+  const prompt = readFileSync(join(out, 'verify-prompt.md'), 'utf8')
+  assert.match(prompt, /- R1 \[reversible-nav\] The "Invite" panel has no Close\./)
+  assert.match(prompt, /Do not look for new problems/)
+
+  // An answer about a finding nobody asked about is turned away.
+  const stray = run(out, 'verify', FAILING, '--agent', agent('good'))
+  assert.match(stray.text, /not one of the earlier findings/)
+})
+
+test('map saves the shape of a system, and turns away an answer without the headings', () => {
+  const out = folder()
+  const good = run(out, 'map', CLEAN, '--agent', agent('map'))
+  assert.equal(good.status, 0)
+  assert.match(readFileSync(join(out, 'map.md'), 'utf8'), /## Dead ends/)
+  const half = run(folder(), 'map', CLEAN, '--agent', agent('half-map'))
+  assert.equal(half.status, 2)
+  assert.match(half.text, /missing headings a map must have: Routes, Ways in/)
+})
+
+test('the prompt is the same every time, names no vendor, and says what code found', () => {
+  const ask = {
+    mode: 'review',
+    target: 'settings.html',
+    typed: ['settings.html'],
+    targetType: 'files',
+    lens: 'all',
+    date: '2026-01-01T09:00:00+00:00',
+    content: [{ name: 'settings.html', text: '<nav><a href="#a">A</a></nav>' }],
+    code: {
+      engine: 'code',
+      checks: [{ rule: 'label-parity', status: 'failed' }],
+      findings: [
+        {
+          id: 'F1',
+          invariant: 'label-parity',
+          kind: 'deterministic',
+          defect: 'Tab "A" opens "B".',
+          location: 'line 1',
+        },
+      ],
+    },
+  }
+  const prompt = buildPrompt(ask)
+  assert.equal(prompt.text, buildPrompt(ask).text)
+  assert.ok(prompt.embedded)
+  assert.match(prompt.text, /- \[label-parity\] Tab "A" opens "B"\. \(line 1\)/)
+  assert.match(prompt.text, /Rules only you can check: count-parity, /)
+  // FLOWIE's own words, up to where the script begins. The script is a released file and is sent as it is.
+  const own = prompt.text.slice(0, prompt.text.indexOf('## The script'))
+  assert.doesNotMatch(own, /claude|anthropic|openai|codex|chatgpt|gpt|gemini|copilot|cursor/i)
+
+  const big = buildPrompt({ ...ask, content: [{ name: 'big.html', text: 'x'.repeat(200_000) }] })
+  assert.equal(big.embedded, false, 'a target too big to send is named, not included')
+  assert.match(big.text, /Open it yourself, without changing anything/)
+})
+
+test('the review flags belong to a review', () => {
+  assert.equal(run(folder(), CLEAN, '--agent', agent('good')).status, 2)
+  assert.equal(run(folder(), CLEAN, '--review', '--lens', 'x-ray').status, 2)
+})
+
+test('the terminal is plain in a log, coloured on request, and NO_COLOR wins', () => {
+  const plain = run(folder(), FAILING)
+  assert.doesNotMatch(plain.text, /\u001b\[/)
+  const env = (extra) => {
+    const done = spawnSync('node', ['dist/cli.js', FAILING, '--out', folder()], {
+      encoding: 'utf8',
+      env: { ...process.env, NO_COLOR: '', FORCE_COLOR: '', ...extra },
+    })
+    return done.stdout
+  }
+  assert.match(env({ FORCE_COLOR: '1' }), /\u001b\[1;31m✗/)
+  // Places are what a person needs to find the problem, so they are never faint.
+  assert.match(env({ FORCE_COLOR: '1' }), / {2}"Billing" tab · line 13\n/)
+  assert.doesNotMatch(env({ FORCE_COLOR: '1', NO_COLOR: '1' }), /\u001b\[/)
+})
+
+test('each problem is one short line with its place, and the verdict is last', () => {
+  const { text } = run(folder(), FAILING)
+  assert.match(text, /Tab "Billing" opens "Payments" {2,}"Billing" tab · line 13\n/)
+  assert.match(text, /Rules: 1 failed · 3 passed · 2 nothing to check · 3 not checked/)
+  const lines = text.trim().split('\n')
+  assert.match(lines.at(-2), /✗ Failed: code found 2 errors/)
+})
+
+test('a stray brace or an odd quote before the report does not hide it', () => {
+  const report = JSON.stringify({ tool: 'FLOWIE', findings: [] })
+  assert.ok(findReport(report, true))
+  assert.ok(findReport(`if (x) { never closed\n${report}`, true))
+  assert.ok(findReport(`{ a = '"' }\n${report}`, true))
+  assert.equal(findReport('{ never closed, and no report', true), undefined)
+})
+
+test('a prompt file in a folder with a space, a dollar sign and a quote still reaches the agent', () => {
+  const out = join(folder(), "odd $HOME it's here")
+  const { report } = run(out, FAILING, '--review', '--agent', `${agent('good')} < {prompt}`)
+  assert.equal(report.engine, 'both')
+  assert.match(report.coverage, /Script: true/)
+})

@@ -1,0 +1,108 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "cases/004-label-parity/input.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "tool_version": "",
+  "invariant_failures": 2,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 2,
+    "low": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "label-parity",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Billing\" tab · line 13 of input.html",
+      "defect": "Tab \"Billing\" opens \"Payments\".",
+      "consequence": "Users click \"Billing\" and land on \"Payments\".",
+      "source": "flowie",
+      "verified": true,
+      "fix": "use one word for both.",
+      "key": "Billing → #payments"
+    },
+    {
+      "id": "F2",
+      "invariant": "label-parity",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Team\" tab · line 15 of input.html",
+      "defect": "Tab \"Team\" opens \"Members\".",
+      "consequence": "Users click \"Team\" and land on \"Members\".",
+      "source": "flowie",
+      "verified": true,
+      "fix": "use one word for both.",
+      "key": "Team → #members"
+    }
+  ],
+  "coverage": "Read 1 file: input.html. Found 1 menu or tab strip, 3 links and 4 headings.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "failed",
+      "summary": "3 labels compared with their headings. 2 don't match."
+    },
+    {
+      "rule": "count-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Settings sections\" tabs: 3 tabs, 3 sections. Every tab has one.",
+          "detail": "Billing · Security · Team",
+          "where": "\"Settings sections\" tabs · line 12 of input.html"
+        }
+      ]
+    },
+    {
+      "rule": "indexed-order",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Settings sections\" tabs: 3 tabs, 3 sections. Same order.",
+          "detail": "Billing → Security → Team",
+          "where": "\"Settings sections\" tabs · line 12 of input.html"
+        }
+      ]
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "3 links. Each has an address.",
+          "where": "Whole page · input.html"
+        }
+      ]
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "nothing-to-check",
+      "summary": "No heading here names two or more things that appear below it."
+    },
+    {
+      "rule": "operand-order",
+      "status": "nothing-to-check",
+      "summary": "No formula is printed here beside its inputs."
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+# Keeps every text file's line endings as LF on every system, so a Windows checkout formats and tests the same as Mac and Linux.
+* text=auto eol=lf
+*.png binary
+*.woff2 binary

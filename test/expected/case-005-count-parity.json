@@ -1,0 +1,95 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "cases/005-count-parity/input.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "tool_version": "",
+  "invariant_failures": 1,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 1,
+    "low": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "count-parity",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Webhooks\" link · line 13 of input.html",
+      "defect": "\"Webhooks\" link has no section.",
+      "consequence": "The link goes nowhere.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "add the section or remove the link.",
+      "key": "Webhooks → #webhooks"
+    }
+  ],
+  "coverage": "Read 1 file: input.html. Found 1 menu or tab strip, 6 links and 5 headings.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Contents\" menu: 5 links, 5 headings. All match.",
+          "detail": "Getting started · Authentication · Endpoints · Rate limits · Webhooks · Changelog",
+          "where": "\"Contents\" menu · line 8 of input.html"
+        }
+      ]
+    },
+    {
+      "rule": "count-parity",
+      "status": "failed",
+      "summary": "6 entries, 5 sections. 1 entry has no section."
+    },
+    {
+      "rule": "indexed-order",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Contents\" menu: 5 links, 5 sections. Same order.",
+          "detail": "Getting started → Authentication → Endpoints → Rate limits → Changelog",
+          "where": "\"Contents\" menu · line 8 of input.html"
+        }
+      ]
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "6 links. Each has an address.",
+          "where": "Whole page · input.html"
+        }
+      ]
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "nothing-to-check",
+      "summary": "No heading here names two or more things that appear below it."
+    },
+    {
+      "rule": "operand-order",
+      "status": "nothing-to-check",
+      "summary": "No formula is printed here beside its inputs."
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

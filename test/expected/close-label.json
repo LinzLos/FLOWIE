@@ -1,0 +1,95 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "test/pages/close-label.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "tool_version": "",
+  "invariant_failures": 1,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 1
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "label-parity",
+      "kind": "deterministic",
+      "severity": "low",
+      "location": "\"Pricing\" link · line 10 of close-label.html",
+      "defect": "Link \"Pricing\" opens \"Simple pricing\", which adds \"Simple\".",
+      "consequence": "Users click \"Pricing\" and land on \"Simple pricing\": close, but not the same words.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "make the link and the heading say the same thing.",
+      "key": "Pricing → #pricing"
+    }
+  ],
+  "coverage": "Read 1 file: close-label.html. Found 1 menu or tab strip, 3 links and 2 headings.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "failed",
+      "summary": "2 labels compared with their headings. 1 doesn't match."
+    },
+    {
+      "rule": "count-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"On this page\" menu: 2 links, 2 sections. Every link has one.",
+          "detail": "Pricing · FAQ",
+          "where": "\"On this page\" menu · line 9 of close-label.html"
+        }
+      ]
+    },
+    {
+      "rule": "indexed-order",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"On this page\" menu: 2 links, 2 sections. Same order.",
+          "detail": "Pricing → FAQ",
+          "where": "\"On this page\" menu · line 9 of close-label.html"
+        }
+      ]
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "3 links. Each has an address.",
+          "where": "Whole page · close-label.html"
+        }
+      ]
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "nothing-to-check",
+      "summary": "No heading here names two or more things that appear below it."
+    },
+    {
+      "rule": "operand-order",
+      "status": "nothing-to-check",
+      "summary": "No formula is printed here beside its inputs."
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

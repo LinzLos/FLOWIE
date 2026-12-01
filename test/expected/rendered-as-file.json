@@ -1,0 +1,64 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "examples/pages/rendered.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "tool_version": "",
+  "invariant_failures": 0,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0
+  },
+  "findings": [],
+  "coverage": "Read 1 file: rendered.html. Found 0 menus or tab strips, 0 links and 0 headings. The file has no content of its own: a script builds the page. Give FLOWIE the built folder, or the URL of the running site.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "count-parity",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "indexed-order",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "nothing-to-check",
+      "summary": "No links here."
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "nothing-to-check",
+      "summary": "No heading here names two or more things that appear below it."
+    },
+    {
+      "rule": "operand-order",
+      "status": "nothing-to-check",
+      "summary": "No formula is printed here beside its inputs."
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

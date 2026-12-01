@@ -1,0 +1,224 @@
+/* Layout and type for the FLOWIE report page. Loaded after Tiny Wire; uses its tokens and adds no components to it. */
+body {
+  background: var(--surface-page);
+}
+.report-page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: var(--space-32) var(--space-24) var(--space-48);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+/* type scale: title 19, section 16, group 13, detail 12 */
+.report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-10);
+}
+.report-title {
+  margin: 0;
+  line-height: inherit;
+  font-family: var(--font-heading);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+.report-tagline {
+  font-size: var(--text-base);
+  color: var(--text-primary);
+}
+.report-meta {
+  flex-basis: 100%;
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.report-meta a,
+.report-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.report-since {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  margin: 0;
+}
+.report-section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-10);
+  margin-top: var(--space-20);
+}
+/* The tags beside a section's title, kept together when the line wraps. */
+.report-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.report-h2 {
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  margin: 0;
+}
+.report-desc {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  margin: calc(var(--space-8) * -1) 0 0;
+}
+
+.report-page .banner {
+  flex-wrap: wrap;
+  row-gap: var(--space-4);
+  font-size: var(--text-base);
+}
+.report-page .tag {
+  white-space: nowrap;
+}
+.report-page .accordion-trigger {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+.report-page .accordion-trigger > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.report-page .accordion-content {
+  font-size: var(--text-md);
+  padding-bottom: var(--space-8);
+}
+
+.report-line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6) 0;
+}
+.report-line + .report-line,
+[data-more] > .report-line:first-child {
+  border-top: 1px solid var(--border-light);
+}
+.report-line strong {
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+  font-size: var(--text-base);
+}
+.report-sub {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  padding: var(--space-4) 0 var(--space-2);
+}
+.report-where {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+  overflow-wrap: anywhere;
+}
+.report-more {
+  padding: var(--space-8) 0 var(--space-4);
+}
+.report-list {
+  list-style: decimal;
+  margin: var(--space-4) 0 var(--space-8);
+  padding-left: var(--space-20);
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.report-list li::marker {
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.report-code {
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: var(--space-6) var(--space-10);
+  color: var(--text-primary);
+  overflow-x: auto;
+  white-space: nowrap;
+  display: block;
+}
+.report-credit {
+  font-size: var(--text-md);
+  color: var(--text-tertiary);
+  margin: var(--space-16) 0 0;
+}
+
+/* The ZUNIGO footer, ported from the moodboard and T for Taste footers: the mark links home, a sign-off, a heart with the year. */
+.brand-foot {
+  --font-artmark: 'Monofett', var(--font-heading);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12) var(--space-24);
+  padding-top: var(--space-16);
+}
+.brand-foot .mark-home {
+  order: 1;
+  font-family: var(--font-artmark);
+  font-size: var(--text-3xl);
+  line-height: 1;
+  letter-spacing: var(--tracking-slight);
+  color: var(--text-tertiary);
+  text-decoration-color: var(--brand);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.brand-foot .mark-home:hover {
+  text-decoration-line: underline;
+}
+.brand-foot .sign {
+  order: 3;
+  flex-basis: 100%;
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--text-tertiary);
+}
+.brand-foot .love {
+  order: 2;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--text-base);
+  line-height: 1;
+  color: var(--text-tertiary);
+}
+.brand-foot .heart {
+  font-size: var(--text-3xl);
+  color: var(--text-secondary);
+}
+@media (min-width: 640px) {
+  .brand-foot .sign {
+    order: 2;
+    flex-basis: auto;
+  }
+  .brand-foot .love {
+    order: 3;
+  }
+}
+
+@media (max-width: 520px) {
+  .report-page {
+    padding: var(--space-16) var(--space-12) var(--space-40);
+  }
+}

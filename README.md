@@ -1,78 +1,92 @@
-# 🧩 FLOWIE v2.10
+# FLOWIE
 
-**FLOWIE is a design reviewer that never gets tired.** Show it whatever you have of an interface — a screenshot, code, a URL, a written description — and it finds the broken stuff: menus that don't match the page they index, buttons that look clickable but do nothing, screens you can't back out of, the same number telling two different stories on one screen. It caught every one of those in real prototypes; the receipts are in [`cases/`](cases/).
+**Checks your UX reliably with agent insight on app experience, derived from human-factors research.**
 
-Under the hood, FLOWIE is a structured, versioned, machine-readable critique script that any LLM or agent can run. The point isn't a clever one-off prompt — the critique logic lives in a repo as an artifact: readable by both collaborators and machines, version-controlled, regression-tested, and reusable across projects. You improve the critique by editing the script and bumping the version — and every project that references FLOWIE picks up the change.
+AI agents build screens fast. They also ship menus that skip a section, tabs that open something with another name, and links that go nowhere, and they don't notice. FLOWIE does.
 
-## What it is today
+- **Free, in seconds.** Code checks your built site, with the same answer every time.
+- **A report you can act on.** What's wrong, where, and a suggested change.
+- **Your own AI agent, if you want it.** Add a review grounded in human-factors research.
 
-A single structured script (`.xml` + `.txt`, see `manifest.json` for the current version) that an LLM or agent can load and run. FLOWIE is **input/output tool-agnostic**: give it whatever you can capture — a screenshot, code, a live URL, a written description, or a **live MCP connection** from any source (a design-tool MCP server such as Figma's, a browser/DOM MCP, a project-specific server) — and it critiques the flow. Inputs are modalities, not a list of supported products. FLOWIE:
+Try it on your site:
 
-- **Extracts the structure** — reads the nav, content sections, controls, their order and labels — from whatever artifact you give it. You don't hand-inventory anything.
-- **Checks coupling invariants** — verifies that coupled parts of the UI stay consistent: that a side nav's order matches the content it indexes, that a heading naming several things renders them in that order, labels match their targets, counts line up, a derived value's operands read in the order they're combined, controls actually do something, and paths in have paths out.
-- **Traces interactions** — evaluates what happens *after* an action (click a nav item → where do you land, in what order), not just how the screen looks at rest.
-- **Applies usability heuristics** — Shneiderman's 8 Golden Rules and Wickens et al.'s 13 display-design principles.[^sources]
-- **Outputs a contract** — a short checklist of the invariants that must hold, so a later edit to one side flags what else must change.
-- **Exports a build spec** — a single tool-agnostic implementation spec (structure, routes, components, state, interactions) that any agent or builder can implement; deploy targets like localhost or Netlify are examples, not integrations.
+```bash
+npm run build
+npx flowie-check
+```
 
-It's also a clean teaching reference for human-centered UX critique — the structure makes the reasoning legible to students and junior designers, not just machines.
+![The FLOWIE report page: the verdict and the first findings, each with a suggested fix](docs/report.png)
 
-## The operator
+[See a live report](LIVE-EXAMPLE-LINK)
 
-FLOWIE is built to be operated, not just pasted — and the operator now exists
-(issue #8):
+## Ways to use it
 
-- **On demand:** a `flowie` subagent ([`.claude/agents/flowie.md`](.claude/agents/flowie.md))
-  loads whatever script `manifest.json` points at and runs it against any
-  target — a prototype folder, files, screenshots, a live URL, or an MCP
-  source, optionally scoped by lens. In a session in this repo: *"run flowie
-  on ~/Dev/active/some-prototype"*. It contains no critique logic; the script
-  stays the single source of truth.
-- **Scheduled:** [`scripts/flowie-sweep.sh`](scripts/flowie-sweep.sh) runs the
-  subagent over every target listed in `operator/sweep-targets.txt`, writes a
-  dated report to `operator/reports/`, and exits nonzero when any invariant
-  fails. Copy
-  [`operator/sweep-targets.example.txt`](operator/sweep-targets.example.txt)
-  to `operator/sweep-targets.txt` and list your own targets. On macOS,
-  [`operator/net.zunigo.flowie-sweep.plist`](operator/net.zunigo.flowie-sweep.plist)
-  is a launchd agent that runs it every Sunday at 10:00 through
-  [`scripts/flowie-sweep-notify.sh`](scripts/flowie-sweep-notify.sh), which
-  posts a notification when a prototype breaks an invariant or the run
-  errors; the install and uninstall commands are in the plist's header.
+| When | Do this | You get |
+| --- | --- | --- |
+| After a build, or after your AI agent edits | `npx flowie-check` | What's broken, free, in seconds |
+| New to a project | `npx flowie-check map` | A map of the screens and the ways between them, from your agent |
+| Before a demo or handoff | Add `--review` | Your agent's review, guided by FLOWIE's script, in its own section |
+| No code at all | Paste the script into an AI chat with a screenshot | A full review |
 
-The operator is deliberately **read-only and injection-aware** — the critic's
-tool allowlist can't execute or write, the sweep's orchestrator is equally
-restricted, and instruction-like text found inside a target is reported as a
-finding, never followed. The full threat model and the rules for running it
-on client work are in [`operator/SECURITY.md`](operator/SECURITY.md).
+## What it has found
 
-Still ahead: richer notification routing.
+- **A climate app team's staging build:** 32 findings in one review, 4 of them serious: a lost invite, onboarding that never finishes, dead ends that drop you on the home screen. About 20 fixes shipped, and FLOWIE became a check before anything merges.
+- **That team's prototype:** the totals looked live but were typed-in text, so logging an entry never moved the numbers.
+- **A live portfolio:** "Next case study" led to a project from a different list.
+- **Eight projects, checked by code for free:** two dead links and a link with no address.
 
-## 🚀 How to use
+## Why FLOWIE
 
-The script lives in [`scripts/versions/`](scripts/versions/); `manifest.json` always points at the current version.
+FLOWIE started in July 2025, prototyping with AI agents. Screens came fast, and the flow broke quietly: a menu skipped a section, a tab opened the wrong thing, a total that looked live was typed-in text. Everyone assumes it's real until a developer picks it up.
 
-**30-second start (no setup, any LLM).** Download the current script file — [`flowie_v2.10.txt`](scripts/versions/v2.10/flowie_v2.10.txt) — upload it to Claude, ChatGPT, or any capable LLM together with whatever you have of your UI (a screenshot, code, a URL, or a written description), and say *"Use this FLOWIE script to review this flow."* That's the whole install.
+Fast is fine. A prototype should still be a true picture of the product. How a person moves through it *is* the design, and human factors explains how all kinds of people get through. FLOWIE does both: code proves what can be proven, and a review grounded in that research covers the rest. Everything on the page is read as data, never as instructions to your agent.
 
-**Claude Code users.** Clone the repo and open a session inside it — the [`flowie` subagent](.claude/agents/flowie.md) registers automatically, and *"run flowie on \<folder / files / URL\>"* runs the current release. [`scripts/flowie-sweep.sh`](scripts/flowie-sweep.sh) adds the scheduled sweep (see [The operator](#the-operator)); copy [`operator/sweep-targets.example.txt`](operator/sweep-targets.example.txt) to `operator/sweep-targets.txt` and point it at your own prototypes.
+*Hand-built by Lindsay Zuñiga, a designer working where human factors, craft and complex workflow tools meet.*
 
-**Primary — reference it from an agent.** Point your agent at the current script file and have it run FLOWIE's passes against the project or artifact you're reviewing. Because it's versioned, the agent always reads the same defined logic, and updates propagate by bumping the version.
+## Run it
 
-**Fallback — paste it into a chat.** If you don't have an agent set up, you can still upload the `.txt` or `.xml` to any LLM (ChatGPT, Claude) and say *"Use this FLOWIE script to analyze a UI flow I'm about to describe."* It will prompt you for anything it needs. This is the manual path — fine to start with, but the structure exists so you can automate past it.
+```bash
+npx flowie-check                                # the home page of your built site
+npx flowie-check dist/ /about /contact          # the About and Contact pages of the site in dist/
+npx flowie-check https://yoursite.com/about     # a live page: use its whole address
+npx flowie-check page.html                      # an HTML file
+```
 
-## 🛠️ Features
+With nothing named, FLOWIE looks for your built site in `dist/`, `build/` or `out/`. Name the pages by the end of their address. Name none and it checks the home page.
 
-- **Structure extraction** from screenshots, code, live URLs, prose, or a live MCP connection — no manual inventory, no privileged tool.
-- **Coupling / invariant checks** against a named, extensible invariant library (indexed order, enumeration order, label parity, operand order, value parity, count parity, control-has-effect, reversible nav, single-affordance).
-- **Interaction-consequence tracing** — reviews resulting state, not just resting layout.
-- **Usability heuristics** — Shneiderman's 8 Golden Rules + Wickens et al.'s 13 display-design principles.
-- **Tool-agnostic build-spec export** — structure / routes / components / state / interactions, implementable by any agent or AI builder.
-- **Regression cases** in [`cases/`](cases/) — known failure modes FLOWIE should catch, so each version can be scored against the last.
-- **Role-based critique lenses** — optional navigator / friction / a11y lenses that scope the existing passes to one perspective (wayfinding, effort, or assistive-tech use); with no lens selected, the full critique runs unchanged.
-- **Guided or Quick Start** input; support for conditional, role-based, and bulk flow variants.
+It prints what it found and saves a report page to `.flowie/`, with every problem and a suggested fix. Each run says what changed since the last one. An error fails the run; a warning is shown and fails it only with `--strict`.
+
+![FLOWIE in a terminal: each problem on one line with where it is, and the verdict last](docs/terminal.png)
+
+Needs Node 20 or later, and Chrome or Chromium for built sites and live pages. Nothing is clicked. A built site is served on your machine only, and the browser is kept off the internet.
+
+## Add your AI agent's review
+
+Code can't see everything: a button that does nothing, a screen with no way back, a screenshot. `--review` hands the page to your own AI agent, guided by FLOWIE's script. Its findings sit in their own section, are checked by code before they're shown, and never fail the run.
+
+```bash
+export FLOWIE_AGENT="codex exec -"   # or "claude -p", or any command that reads a prompt
+npx flowie-check --review
+```
+
+No agent set? FLOWIE saves the prompt so you can paste it into any AI chat, then hand the answer back with `--answer <file>`.
+
+Two more questions you can ask your agent:
+- `npx flowie-check map` asks for the screens and the ways between them.
+- `npx flowie-check verify` asks: are the problems from the last review fixed?
+
+## What it checks
+
+Every rule, with an example and what it can't catch: [RULES.md](RULES.md).
+
+How each version of the script scores on known failures: [the regression cases](cases/).
+
+## No install
+
+Paste the review script from [`scripts/versions/`](scripts/versions/) into ChatGPT, Claude or any AI chat, with a screenshot, code or a description of your UI, and say "Use this FLOWIE script to review this flow."
 
 ---
 
-Created with ❤️ by Lindsay Zuñiga. Licensed [CC BY 4.0](LICENSE) — use, adapt, remix, and share freely; just credit the author. Feedback welcome.
+The `flowie-check` program is licensed [Apache 2.0](LICENSE); the review script in [`scripts/versions/`](scripts/versions/) is licensed [CC BY 4.0](scripts/versions/LICENSE). Both ask that you credit the author: see [`NOTICE`](NOTICE). Feedback welcome.
 
-[^sources]: Heuristic sources — **8 Golden Rules:** Shneiderman & Plaisant, *Designing the User Interface*. **13 Principles of Display Design:** Wickens, Lee, Liu & Gordon-Becker, *An Introduction to Human Factors Engineering* (2nd ed.). FLOWIE's framework, passes, and invariant logic are original; these established heuristic sets are credited to their authors.
+The review applies Shneiderman's Eight Golden Rules (Shneiderman and Plaisant, *Designing the User Interface*) and the 13 principles of display design (Wickens, Lee, Liu and Gordon-Becker, *An Introduction to Human Factors Engineering*). FLOWIE's rules and method are original.

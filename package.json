@@ -1,0 +1,55 @@
+{
+  "name": "flowie-check",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FLOWIE: checks that the parts of a web page agree with each other.",
+  "type": "module",
+  "bin": {
+    "flowie-check": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "assets",
+    "vendor",
+    "manifest.json",
+    "NOTICE",
+    "scripts/versions",
+    "REPORT-CONTRACT.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src eslint.config.js",
+    "format": "prettier --write src assets test/*.mjs test/agents/*.mjs eslint.config.js package.json tsconfig.json",
+    "format:check": "prettier --check src assets test/*.mjs test/agents/*.mjs eslint.config.js package.json tsconfig.json",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run build && npm test",
+    "test": "node --test test/*.test.mjs",
+    "rules-page": "npm run build && node scripts/write_rules_page.mjs",
+    "tiny-wire": "node scripts/update_tiny_wire.mjs",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run check"
+  },
+  "homepage": "https://github.com/LinzLos/FLOWIE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LinzLos/FLOWIE.git"
+  },
+  "author": "Lindsay Zuñiga",
+  "license": "Apache-2.0 AND CC-BY-4.0",
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@types/node": "^24.0.0",
+    "eslint": "^9.39.4",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.4.0",
+    "prettier": "^3.6.2",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.57.0"
+  },
+  "dependencies": {
+    "parse5": "8.1.1"
+  }
+}

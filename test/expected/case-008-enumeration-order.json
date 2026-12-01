@@ -1,0 +1,91 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "cases/008-enumeration-order/input.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "tool_version": "",
+  "invariant_failures": 2,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 2,
+    "low": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "enumeration-order",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Inflow vs. Outflow\" heading · line 52 of input.html",
+      "defect": "\"Inflow vs. Outflow\" shows them as Outflow, Inflow.",
+      "consequence": "Readers follow the heading, then have to re-map it against what is below it.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "reorder the items, or reword the heading.",
+      "key": "Inflow vs. Outflow"
+    },
+    {
+      "id": "F2",
+      "invariant": "operand-order",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "Formula \"Net flow = inflow − outflow\" · line 30 of input.html",
+      "defect": "\"Net flow = inflow − outflow\", but Outflow is shown before Inflow. Read in that order it gives −16, not the +16 shown.",
+      "consequence": "Read left to right, the numbers give the wrong sign.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "show the inputs in the order the formula uses them.",
+      "key": "Net flow = inflow − outflow"
+    }
+  ],
+  "coverage": "Read 1 file: input.html. Found 0 menus or tab strips, 0 links and 3 headings.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "count-parity",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "indexed-order",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "nothing-to-check",
+      "summary": "No links here."
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "failed",
+      "summary": "2 headings that name a list. 1 is out of order."
+    },
+    {
+      "rule": "operand-order",
+      "status": "failed",
+      "summary": "1 printed formula. 1 has its inputs out of order."
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

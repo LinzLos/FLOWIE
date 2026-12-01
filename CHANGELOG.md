@@ -3,6 +3,161 @@
 All notable changes to FLOWIE are documented here. Versions track the script
 in `scripts/versions/`; `manifest.json` always points at the current release.
 
+## Unreleased
+
+- `verify` can no longer hide a code failure. When an earlier finding no
+  longer followed the contract (its rule renamed, say), the joined report
+  failed its own check and the run stopped with a tool error, so the code
+  checks' failure was never shown. The answer is now checked with the
+  earlier names put back, and a join that still fails turns away the AI
+  half while the code report stands. An agent that stops with an error
+  keeps what it answered in the output folder, and a timed-out agent is
+  said to maybe still be running. Found by the security review.
+- A built site's page can no longer stop a run with the wrong answer. A
+  request the local server could not read, or a file it was not allowed to
+  read (common after a Docker build), crashed the run with exit 1, "a check
+  failed"; it is now answered and the run goes on. A page nested more than
+  1,000 elements deep is refused with a reason instead of crashing. The
+  offline browser no longer lets a page's own calls (WebRTC) go around the
+  proxy, and Ctrl-C no longer leaves the empty browser profile behind.
+  Found by the security review.
+- Text from outside FLOWIE is handled as data everywhere. Control
+  characters in a page, an agent's answer or a saved file are dropped, so a
+  label can no longer erase lines or print a fake verdict in the terminal.
+  Findings that quote the page now reach the agent inside marked blocks
+  too, not only the page itself, and each quote is cut at 300 characters.
+  The markers carry the full fingerprint of everything quoted, which no
+  page can hold inside itself (8 characters of it could be forged). A saved
+  run counts only if it is a plain file that follows the contract, and an
+  answer over 4 MB, or one full of stray braces, can no longer keep a run
+  busy. Found by the security review.
+- FLOWIE never writes through a link. A repo could plant `.flowie/report.json`
+  as a link to one of your files, and the next run overwrote that file.
+  Every output file is now written beside its old one and renamed into
+  place, which replaces a link instead of following it, and an output or
+  `runs/` folder that is itself a link is refused. Found by the security
+  review.
+- A menu order problem keeps its identity when the entry blamed for it
+  changes. Which entry code blames can change when an unrelated entry is
+  added, which read as one fixed and one new though the order problem was
+  the same. Its `key` now names the menu (its name, or its place on the
+  page), and a run's moves are matched one for one. Found by the
+  architecture review.
+- "Since last run" says when a warning has become an error, or the reverse:
+  "1 now an error", and the finding is tagged "Now an error". Before, it
+  counted as "still open", though the run newly failed. The report's
+  `since` carries the ids in `changed`. Found by the architecture review.
+- "Since last run" no longer mixes up two pages of one built site. A run of
+  one page (`flowie-check dist/ /settings`) was named after the folder
+  alone, so a later run of another page (`flowie-check dist/`) was compared
+  with it and reported false "fixed" and "new" findings. A one-page run of a
+  built site now lists its page, and a run is compared only with an earlier
+  run that checked a page in common; `verify` looks up the last review the
+  same way. Found by the architecture review.
+- An AI agent can no longer fail a run. An agent's answer that said code
+  found its findings (`"by": "code"`) was believed when code had not run,
+  so the run exited 1. FLOWIE now drops what an agent writes in `by`, as it
+  already dropped `key`, and the contract check turns away a report no code
+  ran in that says code found something. Found by the architecture review.
+- A report carries its fonts (DM Sans, Host Grotesk, and the six letters of
+  the ZUNIGO mark in Monofett) inside the file, so it looks the same
+  offline and opening one never contacts Google. Tiny Wire's `fonts.css`,
+  which loads them from Google, is left out of the report, unedited. A
+  report is about 190 KB (was about 85 KB). A test fails if Tiny Wire names
+  a font the report does not carry, or if a report loads anything from the
+  internet. The fonts' license is `assets/fonts/OFL.txt`.
+- The copied Tiny Wire files are proven unedited: `vendor/tiny-wire/SHA256SUMS`
+  holds the fingerprints of the release they came from, and `npm run check`
+  fails if a file no longer matches. `npm run tiny-wire -- <version>`
+  copies a new release from its tag and records its fingerprints in one
+  step, and says if its fonts changed.
+- `npx flowie-check` with nothing named checks the home page of the built
+  site in `dist/`, `build/` or `out/`, whichever it finds first, and says
+  which folder it used; `--review`, `verify` and `map` look there too. With
+  no built site there, it says what to type and exits 2. `--help` shows the
+  usage, as before. The report's tagline now reads "Checks your UX reliably
+  with agent insight on app experience, derived from human-factors
+  research."
+  After a run with nothing named, the hint to add the AI review is just
+  `npx flowie-check --review`. A label close to its heading now says "make
+  the link (or tab) and the heading say the same thing" (it always said
+  "tab", even for a link). The report labels each fix "Suggested fix:"
+  (was "Fix:").
+- Licenses: the `flowie-check` program is now Apache 2.0, with a `NOTICE`
+  file that credits the author and must travel with copies; the critique
+  script stays CC BY 4.0, its license moved to `scripts/versions/LICENSE`.
+  `package.json` says `Apache-2.0 AND CC-BY-4.0`. The report's portfolio
+  label spells the author's name as everywhere else: Zuñiga.
+- `count-parity` now also catches a section the menu leaves out: one that sits
+  between sections the menu lists, is the same kind of element under the same
+  parent, has a heading, is shown, and has no link to it anywhere on the page.
+  It is a warning, since leaving a section out is sometimes meant. A hero
+  before the first listed section or a closing section after the last is never
+  flagged. Run on eight real projects: six menus examined, no false alarms.
+  The rule's heading is now "Menu and sections don't match up".
+- `RULES.md`, the rules page: what each of the nine rules checks, what it
+  applies to, one problem it catches, whether code or the AI review checks
+  it, what makes a problem an error or a warning, and its limits. It is made
+  by `npm run rules-page` from the rule list, the code checks and the
+  critique script, and a test fails if it is out of date. The report's
+  "What each rule means" link now opens it.
+- Report contract 1.2: a report says what ran (`engine`: code, model or both)
+  and a run that used the code checks lists what each rule checked (`checks`).
+  A code-only report has no Contract or Verified clean section. Model-run
+  reports are unchanged.
+- `flowie-check validate <saved-report>...` checks saved reports against the
+  contract, including that each rule's status agrees with the findings. It
+  replaces `scripts/check_report.py`, which is removed: the tool, the report
+  page and this command now share one checker. Before the Python script was
+  removed, both were run on 61 saved reports and agreed on every one.
+- `flowie-check --review` adds a review by the developer's own AI agent to the
+  same report as the code checks. The agent is any command that reads a
+  prompt and prints an answer; with none named, the prompt is saved to paste
+  into any agent and the answer is handed back with `--answer`. The prompt is
+  the script, the report contract and the target, with no vendor's name in
+  it. The answer is checked against the contract by code before it is shown,
+  and what an agent finds never changes the exit code. `flowie-check verify`
+  asks only whether the last review's findings are fixed; `flowie-check map`
+  asks only for the shape of a system.
+- A finding from the code checks carries a `key`: what it is about, made
+  from the facts the rule found and not from its sentence. Findings are
+  matched between runs by page, rule and key, so rewording a message never
+  makes an old finding look new. A report records the version of the tool
+  that made it (`tool_version`), and a comparison across two versions says
+  so. One file typed two ways (`x.html`, `./x.html`) is one page with one
+  history. The contract's example report is now a 1.2 report.
+- `flowie-check <built-folder> [/page ...]` checks a built site from its
+  folder (`dist/`, `build/`), so a site whose pages are built by a script can
+  be checked in a build with no server to start. FLOWIE serves the folder
+  itself for the length of the run: on this machine's own address only, reads
+  only, nothing outside the folder (not through `../` and not through a
+  link), no folder listings. The browser that reads the pages is kept off the
+  internet, so a page can send nothing out and reads the same on every run.
+- Errors and warnings, as ESLint has them. A label that is close to its
+  heading but not the same ("Pricing" and "Simple pricing", "About" and
+  "About us") is now reported as a warning that names the extra words; a
+  label that is different ("Billing" and "Payments") is still an error.
+  Warnings are listed, tracked in "since last run" until fixed, and shown in
+  the verdict ("Passed with 1 warning"), but do not fail the build unless
+  `--strict` is given. Before, a close label was not reported at all.
+- A menu entry now also matches the short label a section shows above its
+  heading ("the spark" above "The idea never happened."), as a reader sees
+  it on arriving. Found by running the code checks on real case-study pages,
+  where it was the cause of every false alarm. A word with an apostrophe
+  ("don't") is one word. A link with no real address no longer claims that
+  clicking it does nothing, which is untrue when a script handles the click;
+  it says the link has no address to open in a new tab, copy or share. The
+  fix names both cases, as the `anchor-is-valid` lint rule does: a link that
+  takes the reader somewhere gets that address; one that does something on
+  the page becomes a button. The rule's heading is now "Link has no working
+  address" (was "Link goes nowhere", untrue when a script moves the reader), and its pass line is "Every link
+  has a working address".
+- The weekly sweep is removed (its two scripts, the launchd schedule and the
+  example targets file). It ran a full AI review of every project on a timer;
+  the code checks in a project's own build do that job at no cost and with
+  the same result every time. `operator/SECURITY.md` now covers the code
+  checks and the AI review.
+
 ## [2.10] — 2026-11
 
 - Current release. Makes the **fact-or-opinion mark a rule instead of a

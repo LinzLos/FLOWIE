@@ -47,7 +47,8 @@ Track each version's hit rate as cases accumulate.
 > earlier ones.
 
 > v2.10 was scored the same way on the same day, on the same cleaned inputs.
-> All eight reports also passed `scripts/check_report.py` under contract 1.1:
+> All eight reports also passed the report checker under contract 1.1 (then
+> `scripts/check_report.py`, now `flowie-check validate`):
 > no heuristic or candidate marked deterministic, no named invariant marked
 > judgment, and no invariant name outside the library.
 

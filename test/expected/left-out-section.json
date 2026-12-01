@@ -1,0 +1,95 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "test/pages/left-out-section.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "tool_version": "",
+  "invariant_failures": 1,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 1
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "count-parity",
+      "kind": "deterministic",
+      "severity": "low",
+      "location": "\"Security\" section · line 21 of left-out-section.html",
+      "defect": "Section \"Security\" has no link in the \"Contents\" menu, though the 4 sections around it do.",
+      "consequence": "Someone finding their way by the menu never learns it is there.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "add a link for it, or move it out from among the sections the menu lists.",
+      "key": "Security → security"
+    }
+  ],
+  "coverage": "Read 1 file: left-out-section.html. Found 1 menu or tab strip, 5 links and 9 headings.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Contents\" menu: 4 links, 4 headings. All match.",
+          "detail": "Getting started · Authentication · Rate limits · Webhooks",
+          "where": "\"Contents\" menu · line 9 of left-out-section.html"
+        }
+      ]
+    },
+    {
+      "rule": "count-parity",
+      "status": "failed",
+      "summary": "4 entries, 4 sections. 1 section has no entry."
+    },
+    {
+      "rule": "indexed-order",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Contents\" menu: 4 links, 4 sections. Same order.",
+          "detail": "Getting started → Authentication → Rate limits → Webhooks",
+          "where": "\"Contents\" menu · line 9 of left-out-section.html"
+        }
+      ]
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "5 links. Each has an address.",
+          "where": "Whole page · left-out-section.html"
+        }
+      ]
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "nothing-to-check",
+      "summary": "No heading here names two or more things that appear below it."
+    },
+    {
+      "rule": "operand-order",
+      "status": "nothing-to-check",
+      "summary": "No formula is printed here beside its inputs."
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

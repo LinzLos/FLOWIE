@@ -1,0 +1,95 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.2",
+  "target": "examples/pages/menu-order.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "tool_version": "",
+  "invariant_failures": 1,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 1,
+    "low": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "indexed-order",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Deploy\" link · line 12 of menu-order.html",
+      "defect": "\"Deploy\" is 3rd in the menu and 2nd on the page.",
+      "consequence": "The menu and the page list the same sections in a different order.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "put the menu and the page in the same order.",
+      "key": "menu → Guide"
+    }
+  ],
+  "coverage": "Read 1 file: menu-order.html. Found 1 menu or tab strip, 4 links and 4 headings.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Guide\" menu: 4 links, 4 headings. All match.",
+          "detail": "Install · Configure · Deploy · Troubleshoot",
+          "where": "\"Guide\" menu · line 9 of menu-order.html"
+        }
+      ]
+    },
+    {
+      "rule": "count-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Guide\" menu: 4 links, 4 sections. Every link has one.",
+          "detail": "Install · Configure · Deploy · Troubleshoot",
+          "where": "\"Guide\" menu · line 9 of menu-order.html"
+        }
+      ]
+    },
+    {
+      "rule": "indexed-order",
+      "status": "failed",
+      "summary": "4 entries compared with page order. 1 is out of order."
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "4 links. Each has an address.",
+          "where": "Whole page · menu-order.html"
+        }
+      ]
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "nothing-to-check",
+      "summary": "No heading here names two or more things that appear below it."
+    },
+    {
+      "rule": "operand-order",
+      "status": "nothing-to-check",
+      "summary": "No formula is printed here beside its inputs."
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

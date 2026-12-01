@@ -10,12 +10,18 @@ permissions:
 
 jobs:
   check:
-    name: npm run check (Node ${{ matrix.node }})
-    runs-on: ubuntu-latest
+    name: npm run check (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        # The oldest Node package.json allows, and the current long-term one.
-        node: [20, 24]
+        # Linux on the oldest Node package.json allows and the current long-term one;
+        # Windows and macOS on the current one.
+        include:
+          - { os: ubuntu-latest, node: 20 }
+          - { os: ubuntu-latest, node: 24 }
+          - { os: windows-latest, node: 24 }
+          - { os: macos-latest, node: 24 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -24,7 +30,8 @@ jobs:
           cache: npm
       # Ubuntu 24.04 and later can stop Chrome from starting its sandbox. This allows it on this
       # throwaway machine only, so FLOWIE itself never needs Chrome's --no-sandbox.
-      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: npm ci
       # Typecheck, lint, format, build and every test. The browser tests use the Chrome the runner has.
       - run: npm run check

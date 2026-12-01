@@ -5,6 +5,11 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- An AI agent can no longer fail a run. An agent's answer that said code
+  found its findings (`"by": "code"`) was believed when code had not run,
+  so the run exited 1. FLOWIE now drops what an agent writes in `by`, as it
+  already dropped `key`, and the contract check turns away a report no code
+  ran in that says code found something. Found by the architecture review.
 - A report carries its fonts (DM Sans, Host Grotesk, and the six letters of
   the ZUNIGO mark in Monofett) inside the file, so it looks the same
   offline and opening one never contacts Google. Tiny Wire's `fonts.css`,

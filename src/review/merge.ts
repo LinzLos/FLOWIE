@@ -56,10 +56,12 @@ export function takeReview(
 
   const written = found.findings
     .filter((item) => typeof item === 'object' && item !== null)
-    // Only the code checks give a finding a key. One an agent wrote is dropped.
+    // Only the code checks give a finding a key or say code found it. What an agent wrote there is dropped,
+    // so an agent can never pass its finding off as one that decides pass or fail.
     .map((finding) => {
       const kept = { ...finding }
       delete kept.key
+      delete kept.by
       return kept
     })
   // A finding written as a sentence is not a finding. Dropping it quietly would read as "nothing found".

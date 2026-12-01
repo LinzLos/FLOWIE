@@ -140,6 +140,30 @@ test('a target only an agent can read is reviewed by the agent alone', () => {
   assert.match(text, /◦ AI review only: it never decides pass or fail/)
 })
 
+test('an agent that claims code found its findings still never decides pass or fail', () => {
+  const out = folder()
+  const described = join(out, 'flow.md')
+  writeFileSync(described, 'A settings page with three tabs: Billing, Security, Team.')
+  const alone = run(out, described, '--review', '--agent', agent('claims-code'))
+  assert.equal(alone.status, 0)
+  assert.ok(alone.report.findings.every((finding) => !finding.by && !finding.key))
+  assert.match(alone.text, /AI review only: it never decides pass or fail/)
+
+  const joined = run(folder(), CLEAN, '--review', '--agent', agent('claims-code'))
+  assert.equal(joined.status, 0)
+  assert.ok(joined.report.findings.every((finding) => finding.by === 'model' && !finding.key))
+
+  // A saved report no code ran in may not say code found something.
+  const claimed = { ...alone.report, findings: [{ ...alone.report.findings[0], by: 'code' }] }
+  claimed.invariant_failures = 1
+  claimed.counts = { critical: 0, high: 0, medium: 0, low: 0, [claimed.findings[0].severity]: 1 }
+  assert.ok(
+    conform(claimed).problems.some((problem) =>
+      /'by' is code, but no code checks ran/.test(problem),
+    ),
+  )
+})
+
 test('verify asks only about the findings of the last review', () => {
   const out = folder()
   const early = run(out, 'verify', FAILING, '--agent', agent('verify'))

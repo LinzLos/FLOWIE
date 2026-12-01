@@ -143,6 +143,9 @@ export function conform(input: unknown): Conformance {
       problems.push(`${id}: 'verified' is not true or false`)
     if ('source' in finding && !SOURCES.has(String(finding.source)))
       warnings.push(`${id}: source ${show(finding.source)} is not in the contract's list`)
+    // Only code decides pass or fail, so a report no code ran in cannot claim a finding came from code.
+    if (engine === 'model' && finding.by === 'code')
+      problems.push(`${id}: 'by' is code, but no code checks ran in this report`)
 
     const name = String(finding.invariant ?? '')
     const heuristic = name.startsWith('heuristic:')

@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- A built page that tries to send data out over WebRTC to the address the test names, and holds itself open long enough to try. test/security.test.mjs counts what arrives, so it proves the call is blocked, not just that a setting was passed. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>WebRTC probe</title>
+  </head>
+  <body>
+    <script>
+      const asked = new URLSearchParams(location.search)
+      // The address to send to comes from the test, which listens there and counts what arrives.
+      const connection = new RTCPeerConnection({ iceServers: [{ urls: asked.get('stun') }] })
+      connection.createDataChannel('probe')
+      connection.createOffer().then((offer) => connection.setLocalDescription(offer))
+      // A local address that answers slowly keeps the page open long enough for the call to be tried.
+      document.write(`<img src="${asked.get('wait')}" alt="">`)
+    </script>
+  </body>
+</html>

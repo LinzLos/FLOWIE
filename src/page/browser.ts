@@ -1,6 +1,6 @@
 // Opens a live URL in a real browser already on the machine and reads the page as the browser built it, scripts included. Nothing is clicked or typed.
 import { execFile } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -55,13 +55,9 @@ export interface Reading {
   offline?: boolean
 }
 
-/**
- * Every request that is not to this machine is sent to a port nothing listens on, no outside name is
- * looked up, and a page's own calls (WebRTC) may not go around the proxy.
- */
-export const OFFLINE = [
+/** Every request that is not to this machine is sent to a port nothing listens on, and no outside name is looked up. */
+const OFFLINE = [
   '--proxy-server=http://127.0.0.1:9',
-  '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
   '--disable-background-networking',
   '--disable-component-update',
@@ -76,6 +72,15 @@ export async function readUrl(address: string, reading: Reading = {}): Promise<P
   if (!browser) throw new Error(NO_BROWSER)
 
   const profile = mkdtempSync(join(tmpdir(), 'flowie-'))
+  // A page's own calls (WebRTC) go around a proxy. Chrome ignores the command-line switch for this, so the
+  // rule is written where Chrome reads it: the new profile's preferences. test/security.test.mjs measures it.
+  if (reading.offline) {
+    mkdirSync(join(profile, 'Default'))
+    writeFileSync(
+      join(profile, 'Default', 'Preferences'),
+      JSON.stringify({ webrtc: { ip_handling_policy: 'disable_non_proxied_udp' } }),
+    )
+  }
   const tidy = () => {
     try {
       rmSync(profile, { recursive: true, force: true })

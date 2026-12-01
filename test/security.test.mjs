@@ -1,7 +1,8 @@
 // Tests that what FLOWIE reads (a page, a saved run, an agent's answer) can never make it write elsewhere, act on the terminal, or speak to the agent as instructions.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { request } from 'node:http'
+import { createSocket } from 'node:dgram'
+import { createServer, request } from 'node:http'
 import {
   chmodSync,
   cpSync,
@@ -13,11 +14,11 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { networkInterfaces, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { checkFile } from '../dist/checks/run.js'
-import { OFFLINE } from '../dist/page/browser.js'
+import { findBrowser, readUrl } from '../dist/page/browser.js'
 import { serveFolder } from '../dist/page/serve.js'
 import { previousRun, saveRun } from '../dist/history.js'
 import { findReport } from '../dist/report/read.js'
@@ -242,8 +243,41 @@ test('a page nested far deeper than a browser allows is refused with a reason, n
   assert.match(result.stderr, /nests elements more than 1000 deep/)
 })
 
-test('an offline page may not send its own calls around the proxy', () => {
-  assert.ok(OFFLINE.includes('--force-webrtc-ip-handling-policy=disable_non_proxied_udp'))
+test('an offline page cannot send anything out over WebRTC, measured by what arrives', async (t) => {
+  if (!findBrowser()) return t.skip('no browser on this machine')
+  const address = Object.values(networkInterfaces())
+    .flat()
+    .find((item) => item.family === 'IPv4' && !item.internal)?.address
+  if (!address) return t.skip('no network address on this machine to send to')
+
+  // Listens on this machine's network address, as an outside server would, and counts what arrives.
+  const listener = createSocket('udp4')
+  let arrived = 0
+  listener.on('message', () => (arrived += 1))
+  await new Promise((done) => listener.bind(0, address, done))
+  const slow = createServer((_, response) => setTimeout(() => response.writeHead(204).end(), 2500))
+  await new Promise((done) => slow.listen(0, '127.0.0.1', done))
+  const site = await serveFolder('test/webrtc')
+  const page = `${site.origin}/?${new URLSearchParams({
+    stun: `stun:${address}:${listener.address().port}`,
+    wait: `http://127.0.0.1:${slow.address().port}/`,
+  })}`
+  const settle = () => new Promise((done) => setTimeout(done, 300))
+  try {
+    // First the same page with the browser not kept offline: the measurement must be able to see a call.
+    await readUrl(page)
+    await settle()
+    if (arrived === 0)
+      return t.skip('this browser makes no WebRTC calls here, so there is nothing to measure')
+    arrived = 0
+    await readUrl(page, { offline: true })
+    await settle()
+    assert.equal(arrived, 0, 'nothing reached the outside address')
+  } finally {
+    await site.close()
+    slow.close()
+    listener.close()
+  }
 })
 
 test('a verify whose earlier finding no longer follows the contract never hides a code failure', () => {

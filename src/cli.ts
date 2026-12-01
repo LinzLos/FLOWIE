@@ -217,6 +217,8 @@ function answerTo(
   const logPath = join(folder, `${mode}-agent-log.txt`)
   writeSafely(logPath, answer.log)
   if (!answer.ok) {
+    // What it answered before it failed is kept too, so the run can be read afterwards.
+    if (answer.text.trim()) writeSafely(answerPath, answer.text)
     console.log(` ${COPY.agentStopped}\n`)
     const last = lastLines(answer.log)
     const said = last.length ? [COPY.agentLastLines, ...last.map((line) => `  ${line}`)] : []

@@ -1,6 +1,6 @@
 // A stand-in for an AI agent, for the tests: it reads the prompt as any agent would and prints a fixed answer, so the review path is tested with no model and no cost.
 // Usage: node test/agents/stand-in.mjs <good|echo|made-up-rule|claims-code|sentences|no-report|silent|fails|killed|verify|map|half-map>
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeSync } from 'node:fs'
 
 const prompt = readFileSync(0, 'utf8')
 const kind = process.argv[2] ?? 'good'
@@ -64,6 +64,7 @@ const answers = {
   'no-report': () => 'I looked at the page and it seems fine to me.',
   silent: () => '',
   fails: () => {
+    writeSync(1, 'Half an answer\n')
     process.stderr.write('Error: not signed in\n')
     process.exit(3)
   },

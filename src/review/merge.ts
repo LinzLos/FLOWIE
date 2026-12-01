@@ -75,6 +75,14 @@ export function takeReview(
   // A finding written as a sentence is not a finding. Dropping it quietly would read as "nothing found".
   const notFindings = found.findings.length - written.length
   let fromModel = worstFirst(written)
+  // A verify answers only about the findings it was asked about, and each keeps its name. The names
+  // are put back before the answer is checked, so the report that is checked is the one that is kept.
+  const asked = new Map((earlier ?? []).map((finding) => [finding.id, finding]))
+  if (earlier)
+    fromModel = fromModel.map((finding) => {
+      const was = asked.get(finding.id)
+      return was ? { ...finding, invariant: was.invariant, kind: was.kind } : finding
+    })
   const head = {
     tool: 'FLOWIE',
     script_version: scriptVersion(),
@@ -104,14 +112,8 @@ export function takeReview(
     )
 
   if (earlier) {
-    // A verify answers only about the findings it was asked about, and each keeps its name.
-    const asked = new Map(earlier.map((finding) => [finding.id, finding]))
     for (const finding of fromModel)
       if (!asked.has(finding.id)) problems.push(`${finding.id}: not one of the earlier findings`)
-    fromModel = fromModel.map((finding) => {
-      const was = asked.get(finding.id)
-      return was ? { ...finding, invariant: was.invariant, kind: was.kind } : finding
-    })
   } else {
     // Code findings are F1, F2…; review findings are R1, R2…, so an id says who found it.
     fromModel = fromModel.map((finding, index) => ({ ...finding, id: `R${index + 1}` }))
@@ -141,8 +143,9 @@ export function takeReview(
     ...(code.pages ? { pages: code.pages } : {}),
     ...(code.unchecked ? { unchecked: code.unchecked } : {}),
   }
+  // The two halves each passed, so this should never happen. If it does, the AI half is turned away
+  // and the code checks' report stands, so a code failure is never hidden behind a tool error.
   const wrong = conform(report).problems
-  // The two halves each passed, so this can only be a fault in FLOWIE itself.
-  if (wrong.length) throw new Error(`FLOWIE joined the two reports wrongly: ${wrong.join('; ')}`)
+  if (wrong.length) return { ok: false, problems: wrong.map((problem) => `joined: ${problem}`) }
   return { ok: true, report, findings: mine }
 }

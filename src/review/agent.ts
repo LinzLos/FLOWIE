@@ -9,7 +9,8 @@ const TIME_LIMIT_MS = 20 * 60 * 1000
 const LAST_LINES = 8
 
 export type Answer =
-  { ok: true; text: string; log: string; seconds: number } | { ok: false; why: string; log: string }
+  | { ok: true; text: string; log: string; seconds: number }
+  | { ok: false; why: string; log: string; text: string }
 
 /** The last few lines the agent printed as it worked, to show why it failed. */
 export function lastLines(log: string): string[] {
@@ -44,13 +45,15 @@ export function askAgent(command: string, prompt: string, promptPath: string): A
     timeout: TIME_LIMIT_MS,
   })
   const log = run.stderr ?? ''
+  const text = run.stdout ?? ''
   if (run.error) {
     const timedOut = (run.error as NodeJS.ErrnoException).code === 'ETIMEDOUT'
     return {
       ok: false,
       log,
+      text,
       why: timedOut
-        ? 'Your agent took more than 20 minutes, so FLOWIE stopped waiting.'
+        ? 'Your agent took more than 20 minutes, so FLOWIE stopped waiting. It may still be running: stop it if it is.'
         : `Your agent command could not be started: ${run.error.message}`,
     }
   }
@@ -58,10 +61,16 @@ export function askAgent(command: string, prompt: string, promptPath: string): A
     return {
       ok: false,
       log,
+      text,
       why: `Your agent command was stopped (${run.signal ?? 'no reason given'}).`,
     }
   if (run.status !== 0)
-    return { ok: false, log, why: `Your agent command stopped with an error (exit ${run.status}).` }
-  if (!run.stdout.trim()) return { ok: false, log, why: 'Your agent command printed nothing.' }
-  return { ok: true, text: run.stdout, log, seconds: Math.round((Date.now() - started) / 1000) }
+    return {
+      ok: false,
+      log,
+      text,
+      why: `Your agent command stopped with an error (exit ${run.status}).`,
+    }
+  if (!text.trim()) return { ok: false, log, text, why: 'Your agent command printed nothing.' }
+  return { ok: true, text, log, seconds: Math.round((Date.now() - started) / 1000) }
 }

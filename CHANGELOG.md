@@ -5,6 +5,14 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- `verify` can no longer hide a code failure. When an earlier finding no
+  longer followed the contract (its rule renamed, say), the joined report
+  failed its own check and the run stopped with a tool error, so the code
+  checks' failure was never shown. The answer is now checked with the
+  earlier names put back, and a join that still fails turns away the AI
+  half while the code report stands. An agent that stops with an error
+  keeps what it answered in the output folder, and a timed-out agent is
+  said to maybe still be running. Found by the security review.
 - A built site's page can no longer stop a run with the wrong answer. A
   request the local server could not read, or a file it was not allowed to
   read (common after a Docker build), crashed the run with exit 1, "a check

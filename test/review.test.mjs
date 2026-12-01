@@ -61,8 +61,10 @@ test("the agent's progress is saved, never shown, unless it fails", () => {
   )
   assert.match(readFileSync(join(out, 'review-agent-log.txt'), 'utf8'), /STAND-IN NOISE/)
 
-  const failed = run(folder(), FAILING, '--review', '--agent', agent('fails'))
+  const stopped = folder()
+  const failed = run(stopped, FAILING, '--review', '--agent', agent('fails'))
   assert.match(failed.text, /The last lines it printed:[\s\S]*Error: not signed in/)
+  assert.match(readFileSync(join(stopped, 'review-answer.md'), 'utf8'), /Half an answer/)
   assert.match(failed.text, /Everything it printed: .*review-agent-log\.txt/)
 })
 

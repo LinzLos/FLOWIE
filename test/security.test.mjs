@@ -245,3 +245,35 @@ test('a page nested far deeper than a browser allows is refused with a reason, n
 test('an offline page may not send its own calls around the proxy', () => {
   assert.ok(OFFLINE.includes('--force-webrtc-ip-handling-policy=disable_non_proxied_udp'))
 })
+
+test('a verify whose earlier finding no longer follows the contract never hides a code failure', () => {
+  const code = checkFile(
+    'cases/004-label-parity/input.html',
+    'input.html',
+    '2026-01-02T09:00:00+00:00',
+  )
+  const earlier = [
+    {
+      id: 'R1',
+      invariant: 'a-rule-since-renamed',
+      kind: 'deterministic',
+      severity: 'high',
+      location: 'the Invite panel',
+      defect: 'The "Invite" panel has no Close.',
+      consequence: 'A person cannot get back.',
+      source: 'flowie',
+      verified: true,
+    },
+  ]
+  const answer = JSON.stringify({
+    tool: 'FLOWIE',
+    findings: [{ ...earlier[0], invariant: 'reversible-nav' }],
+    contract: ['A panel can be closed.'],
+    verified_clean: ['None fixed.'],
+    coverage: 'Read the page.',
+  })
+  const envelope = { target: 'input.html', targetType: 'files', lens: 'all', date: code.timestamp }
+  const reviewed = takeReview(answer, envelope, code, earlier)
+  assert.equal(reviewed.ok, false, 'the AI half is turned away, so the code report stands')
+  assert.match(reviewed.problems.join(' '), /a-rule-since-renamed/)
+})

@@ -5,6 +5,16 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- Text from outside FLOWIE is handled as data everywhere. Control
+  characters in a page, an agent's answer or a saved file are dropped, so a
+  label can no longer erase lines or print a fake verdict in the terminal.
+  Findings that quote the page now reach the agent inside marked blocks
+  too, not only the page itself, and each quote is cut at 300 characters.
+  The markers carry the full fingerprint of everything quoted, which no
+  page can hold inside itself (8 characters of it could be forged). A saved
+  run counts only if it is a plain file that follows the contract, and an
+  answer over 4 MB, or one full of stray braces, can no longer keep a run
+  busy. Found by the security review.
 - FLOWIE never writes through a link. A repo could plant `.flowie/report.json`
   as a link to one of your files, and the next run overwrote that file.
   Every output file is now written beside its old one and renamed into

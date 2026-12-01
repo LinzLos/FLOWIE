@@ -16,6 +16,7 @@ import { takeReview } from './review/merge.js'
 import { MAP_HEADINGS, buildPrompt, type Ask, type Content, type Mode } from './review/prompt.js'
 import { BUILT_FOLDERS, classify, findBuilt, tidy, type Target } from './target.js'
 import { terminalSummary } from './terminal.js'
+import { withoutControls } from './untrusted.js'
 
 const USAGE = `Usage:
   flowie-check <file.html or URL>... [--out <folder>] [--allow-empty] [--strict]
@@ -145,8 +146,8 @@ function validate(files: string[]): number {
       const verdict = problems.length ? COPY.validProblems(problems.length) : COPY.validOk
       const about = [file, String(target ?? ''), COPY.validFindings(count), verdict]
       console.log(`  ${problems.length ? '✗' : '✓'} ${about.filter(Boolean).join(' · ')}`)
-      for (const problem of problems) console.log(`      problem: ${problem}`)
-      for (const warning of warnings) console.log(`      note: ${warning}`)
+      for (const problem of problems) console.log(`      problem: ${withoutControls(problem)}`)
+      for (const warning of warnings) console.log(`      note: ${withoutControls(warning)}`)
       if (problems.length) worst = Math.max(worst, 1)
     }
   }
@@ -356,7 +357,7 @@ async function map(typed: string[], args: Args): Promise<number> {
     out,
     `# FLOWIE map · ${name}\n\n${date} · written by an AI agent\n\n${answer.text.trim()}\n`,
   )
-  console.log(`\n${answer.text.trim()}\n\n  ${COPY.mapSaved(shown(out))}\n`)
+  console.log(`\n${withoutControls(answer.text.trim())}\n\n  ${COPY.mapSaved(shown(out))}\n`)
   return 0
 }
 

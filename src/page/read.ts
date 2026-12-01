@@ -1,5 +1,6 @@
 // Turns HTML into a small tree the checks can walk: tags, attributes, text and the line each element starts on. run.ts reads it from files; browser.ts reads it from a live URL.
 import { parse, type DefaultTreeAdapterTypes } from 'parse5'
+import { withoutControls } from '../untrusted.js'
 
 export interface El {
   tag: string
@@ -27,7 +28,8 @@ export interface Page {
 type Node = DefaultTreeAdapterTypes.ChildNode
 type Parent = DefaultTreeAdapterTypes.ParentNode
 
-const clean = (text: string) => text.replace(/\s+/g, ' ').trim()
+/** Runs of whitespace made one space, and no control characters a terminal would act on. */
+const clean = (text: string) => withoutControls(text).replace(/\s+/g, ' ').trim()
 
 /** Text a reader would never see is left out of an element's text. */
 const UNSEEN = new Set(['script', 'style', 'template', 'noscript'])
@@ -58,7 +60,9 @@ export function parsePage(html: string, name: string, kind: Page['kind'] = 'file
       if (!('tagName' in child)) continue
       const el: El = {
         tag: child.tagName,
-        attrs: Object.fromEntries(child.attrs.map((attr) => [attr.name, attr.value])),
+        attrs: Object.fromEntries(
+          child.attrs.map((attr) => [attr.name, withoutControls(attr.value)]),
+        ),
         line: child.sourceCodeLocation?.startLine ?? 0,
         parent,
         children: [],

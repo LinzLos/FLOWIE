@@ -40,7 +40,7 @@ const report = {
   contract: ['Every panel that opens has a way to close it.'],
   verified_clean: ['Each setting has one control.'],
   // Proof the whole prompt arrived: the script, the contract and the target.
-  coverage: `Read the target. Script: ${prompt.includes('[[flowie-script start]]')}. Contract: ${prompt.includes('[[report-contract start]]')}. Target: ${/\[\[target [0-9a-f]{8} start:/.test(prompt)}.`,
+  coverage: `Read the target. Script: ${prompt.includes('[[flowie-script start]]')}. Contract: ${prompt.includes('[[report-contract start]]')}. Target: ${/\[\[target [0-9a-f]{64} start:/.test(prompt)}.`,
 }
 
 const answers = {

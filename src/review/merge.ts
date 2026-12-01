@@ -14,6 +14,9 @@ export interface Envelope {
   date: string
 }
 
+/** An answer bigger than this is turned away unread. A report is a few kilobytes; this leaves room for an agent that repeats the prompt. */
+const ANSWER_LIMIT = 4 * 1024 * 1024
+
 const RANK: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1 }
 const worstFirst = <T extends { severity: string }>(list: T[]) =>
   [...list].sort((a, b) => (RANK[b.severity] ?? 0) - (RANK[a.severity] ?? 0))
@@ -47,6 +50,11 @@ export function takeReview(
   code?: Report,
   earlier?: Finding[],
 ): Reviewed {
+  if (answer.length > ANSWER_LIMIT)
+    return {
+      ok: false,
+      problems: [`the answer is over ${ANSWER_LIMIT / 1024 / 1024} MB, so it was not read`],
+    }
   const found = findReport(answer, true)
   if (!found)
     return {

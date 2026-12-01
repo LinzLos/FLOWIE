@@ -1,12 +1,17 @@
 // Keeps every run of the code checks in the output folder and compares a run with the one before it on the same target: what was fixed, what is new, what is still open.
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { realFolder, writeSafely } from './files.js'
+import { conform } from './report/conform.js'
 import type { Finding, Report, Since } from './report/types.js'
 import { foundBy, isWarning } from './report/verdict.js'
+import { parseUntrusted } from './untrusted.js'
 
 const RUNS = 'runs'
+
+/** A saved run is a few kilobytes. A file far bigger than that is not one of FLOWIE's. */
+const RUN_LIMIT = 5 * 1024 * 1024
 
 /**
  * A finding's identity between runs: its page, its rule and what it is about (the tab and the section
@@ -54,7 +59,11 @@ export function saveRun(folder: string, report: Report): void {
   writeSafely(join(folder, RUNS, name), `${JSON.stringify(report, null, 2)}\n`)
 }
 
-/** Every saved run of a target, oldest first. A file that cannot be read is skipped, never treated as a run. */
+/**
+ * Every saved run of a target, oldest first. Only a plain file that is a well-formed FLOWIE report
+ * counts: a file that cannot be read, a link, or a file someone else put there that does not follow
+ * the contract is skipped, never treated as a run.
+ */
 function savedRuns(folder: string, target: string): Report[] {
   let names: string[]
   try {
@@ -68,8 +77,12 @@ function savedRuns(folder: string, target: string): Report[] {
   const runs: Report[] = []
   for (const name of names) {
     try {
-      const saved = JSON.parse(readFileSync(join(folder, RUNS, name), 'utf8')) as Report
-      if (saved.tool === 'FLOWIE' && saved.target === target) runs.push(saved)
+      const path = join(folder, RUNS, name)
+      const file = lstatSync(path)
+      if (!file.isFile() || file.size > RUN_LIMIT) continue
+      const saved = parseUntrusted(readFileSync(path, 'utf8')) as Report
+      if (saved.tool !== 'FLOWIE' || saved.target !== target) continue
+      if (conform(saved).problems.length === 0) runs.push(saved)
     } catch {
       continue
     }

@@ -1,5 +1,6 @@
 // Hands a prompt to the AI agent the person chose and returns what it printed. The agent is any command: FLOWIE knows nothing about which one it is.
 import { spawnSync } from 'node:child_process'
+import { withoutControls } from '../untrusted.js'
 
 /** How long an agent may take before the run gives up on it. */
 const TIME_LIMIT_MS = 20 * 60 * 1000
@@ -14,7 +15,7 @@ export type Answer =
 export function lastLines(log: string): string[] {
   return log
     .split('\n')
-    .map((line) => line.trimEnd())
+    .map((line) => withoutControls(line).trimEnd())
     .filter(Boolean)
     .slice(-LAST_LINES)
 }

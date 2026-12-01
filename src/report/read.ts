@@ -1,12 +1,17 @@
 // Finds the FLOWIE report object inside a saved report file or an agent's answer, which may be bare JSON or JSON inside other text.
 import { readFileSync } from 'node:fs'
+import { parseUntrusted } from '../untrusted.js'
 import type { Report } from './types.js'
+
+/** A brace that never closes is skipped and the search goes on; after this many, it stops, so a text full of them cannot keep it busy for hours. */
+const UNCLOSED_LIMIT = 50
 
 /** Returns the text of each top-level `{...}` block, respecting strings and escapes. */
 function objectTexts(text: string): string[] {
   const found: string[] = []
   let index = 0
-  while (index < text.length) {
+  let unclosed = 0
+  while (index < text.length && unclosed < UNCLOSED_LIMIT) {
     const start = text.indexOf('{', index)
     if (start === -1) break
     let depth = 0
@@ -32,6 +37,7 @@ function objectTexts(text: string): string[] {
     // A brace that never closes (a stray one in a sentence, or an odd quote after it) is skipped,
     // not treated as the end of the text: the report may still follow it.
     if (end === -1) {
+      unclosed += 1
       index = start + 1
       continue
     }
@@ -51,7 +57,7 @@ export function findReport(text: string, last = false): Report | undefined {
   if (last) candidates.reverse()
   for (const candidate of candidates) {
     try {
-      const parsed: unknown = JSON.parse(candidate)
+      const parsed: unknown = parseUntrusted(candidate)
       if (
         typeof parsed === 'object' &&
         parsed !== null &&
@@ -72,7 +78,7 @@ export function allReports(text: string): unknown[] {
   const found: unknown[] = []
   for (const candidate of objectTexts(text)) {
     try {
-      const parsed: unknown = JSON.parse(candidate)
+      const parsed: unknown = parseUntrusted(candidate)
       if (
         typeof parsed === 'object' &&
         parsed !== null &&

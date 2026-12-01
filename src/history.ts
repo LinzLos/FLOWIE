@@ -12,8 +12,16 @@ const RUNS = 'runs'
  * it opens, say). Not its line, which moves when unrelated code is edited, and never its sentence,
  * which a later version may reword.
  */
-const keyOf = (finding: Finding) =>
-  `${finding.page ?? ''}\n${finding.invariant}\n${finding.key ?? ''}`
+const keyOf = (report: Report, finding: Finding) =>
+  `${pageOf(report, finding)}\n${finding.invariant}\n${finding.key ?? ''}`
+
+/** The page a finding is on. A run of one listed page does not repeat it on each finding. */
+const pageOf = (report: Report, finding: Finding) =>
+  finding.page ?? (report.pages?.length === 1 ? report.pages[0]! : '')
+
+/** Two runs can be compared only if they checked a page in common. Runs that list no pages are of one page, named by the target. */
+const overlap = (a: Report, b: Report) =>
+  !a.pages || !b.pages || a.pages.some((page) => b.pages!.includes(page))
 
 /** A run saved before findings carried an identity (and the tool's version) cannot be compared by identity, so it is not compared. */
 const comparable = (run: Report) => Boolean(run.tool_version)
@@ -77,14 +85,23 @@ const latest = (runs: Report[]) =>
 export function previousRun(folder: string, report: Report): Report | undefined {
   return latest(
     savedRuns(folder, report.target).filter(
-      (run) => run.checks && comparable(run) && timeOf(run) <= timeOf(report),
+      (run) =>
+        run.checks && comparable(run) && overlap(run, report) && timeOf(run) <= timeOf(report),
     ),
   )
 }
 
 /** The most recent saved run of a target in which an AI agent reviewed it, or none. A verify asks about that run's findings. */
-export function previousReview(folder: string, target: string): Report | undefined {
-  return latest(savedRuns(folder, target).filter((run) => run.engine !== 'code'))
+export function previousReview(
+  folder: string,
+  target: string,
+  pages?: string[],
+): Report | undefined {
+  return latest(
+    savedRuns(folder, target).filter(
+      (run) => run.engine !== 'code' && (!pages || !run.pages || overlap(run, { pages } as Report)),
+    ),
+  )
 }
 
 /**
@@ -105,17 +122,19 @@ export function compare(previous: Report, current: Report): Since {
       (finding) =>
         foundBy(report, finding) === 'code' &&
         shared.has(finding.invariant) &&
-        (!pages || !finding.page || pages.has(finding.page)),
+        (!pages || pages.has(pageOf(report, finding))),
     )
 
   const before = new Map<string, Finding[]>()
-  for (const finding of comparable(previous))
-    before.set(keyOf(finding), [...(before.get(keyOf(finding)) ?? []), finding])
+  for (const finding of comparable(previous)) {
+    const key = keyOf(previous, finding)
+    before.set(key, [...(before.get(key) ?? []), finding])
+  }
 
   const added: string[] = []
   let still = 0
   for (const finding of comparable(current)) {
-    const earlier = before.get(keyOf(finding))
+    const earlier = before.get(keyOf(current, finding))
     if (earlier?.length) {
       earlier.shift()
       still += 1
@@ -125,7 +144,7 @@ export function compare(previous: Report, current: Report): Since {
     invariant: finding.invariant,
     defect: finding.defect,
     location: finding.location,
-    ...(finding.page ? { page: finding.page } : {}),
+    ...(pageOf(previous, finding) ? { page: pageOf(previous, finding) } : {}),
   }))
   // Two versions of the tool can disagree about an unchanged page, so the comparison says when that may be why.
   const from = previous.tool_version ?? 'an earlier version'

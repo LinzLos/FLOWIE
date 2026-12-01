@@ -5,6 +5,13 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- "Since last run" no longer mixes up two pages of one built site. A run of
+  one page (`flowie-check dist/ /settings`) was named after the folder
+  alone, so a later run of another page (`flowie-check dist/`) was compared
+  with it and reported false "fixed" and "new" findings. A one-page run of a
+  built site now lists its page, and a run is compared only with an earlier
+  run that checked a page in common; `verify` looks up the last review the
+  same way. Found by the architecture review.
 - An AI agent can no longer fail a run. An agent's answer that said code
   found its findings (`"by": "code"`) was believed when code had not run,
   so the run exited 1. FLOWIE now drops what an agent writes in `by`, as it

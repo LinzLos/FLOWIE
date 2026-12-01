@@ -52,6 +52,8 @@ export interface Loaded {
   pages: Page[]
   target: string
   type: 'files' | 'url' | 'folder'
+  /** A built site's pages, by path. Kept even for one page, since every page of a site has the same target. */
+  routes?: string[]
 }
 
 /** Reads HTML files. `typed` holds the paths as the person typed them. */
@@ -122,7 +124,7 @@ export async function loadBuilt(folder: string, routes: string[]): Promise<Loade
       const name = routes.length > 1 ? route : `${target}${route}`
       pages.push(await readUrl(`${site.origin}${route}`, { name, offline: true }))
     }
-    return { pages, target, type: 'folder' }
+    return { pages, target, type: 'folder', routes }
   } finally {
     await site.close()
   }
@@ -133,7 +135,7 @@ export async function loadBuilt(folder: string, routes: string[]): Promise<Loade
  * same pages always give the same report, byte for byte, apart from that one time.
  */
 export const checkLoaded = (loaded: Loaded, date: string): Report =>
-  checkPages(loaded.pages, loaded.target, loaded.type, date)
+  checkPages(loaded.pages, loaded.target, loaded.type, date, loaded.routes)
 
 export const checkFiles = (typed: string[], date: string): Report =>
   checkLoaded(loadFiles(typed), date)
@@ -200,8 +202,16 @@ function onPage({ key, ...finding }: Omit<Finding, 'id'>, page: string): Omit<Fi
   return { ...finding, page, ...(key === undefined ? {} : { key }) }
 }
 
-function checkPages(pages: Page[], target: string, targetType: string, date: string): Report {
+function checkPages(
+  pages: Page[],
+  target: string,
+  targetType: string,
+  date: string,
+  routes?: string[],
+): Report {
   const many = pages.length > 1
+  // Several pages are always listed. One page of a built site is listed too, so "since last run" never mixes up two pages of one site.
+  const listed = many ? pages.map((page) => page.name) : routes
   const groups = pages.map(findGroups)
 
   const checks: RuleResult[] = []
@@ -247,7 +257,7 @@ function checkPages(pages: Page[], target: string, targetType: string, date: str
     findings,
     coverage: coverageOf(pages, groups, unchecked),
     checks,
-    ...(many ? { pages: pages.map((page) => page.name) } : {}),
+    ...(listed ? { pages: listed } : {}),
     ...(many && unchecked.length ? { unchecked: unchecked.map((page) => page.name) } : {}),
   }
 }

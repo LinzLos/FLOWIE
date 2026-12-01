@@ -251,7 +251,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
   if (mode) {
     let earlier: Finding[] | undefined
     if (mode === 'verify') {
-      const last = previousReview(folder, name)
+      const last = previousReview(folder, name, code?.pages)
       if (!last) throw new Error(COPY.noEarlierReview(name))
       earlier = last.findings.filter((finding) => foundBy(last, finding) === 'model')
     }

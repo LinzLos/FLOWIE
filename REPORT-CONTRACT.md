@@ -174,7 +174,8 @@ found. A rule that is `passed` or `nothing-to-check` has none.
 A run that covered more than one page may also list them in `pages`, an array
 of strings, after `checks`, followed by `unchecked`: the pages on which no rule
 had anything to look at. Those are not clean pages and must not be shown as
-clean.
+clean. A run of one page of a built site lists that page too, since every page
+of a site has the same target; its findings need no `page` of their own.
 
 A run that found an earlier run of the same target to compare with may add
 `since`, after those: `previous` (the earlier run's timestamp), `fixed` (the

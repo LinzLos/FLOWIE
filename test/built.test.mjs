@@ -136,3 +136,22 @@ test('with nothing named and no built site, it says what to type and checks noth
   assert.equal(run.status, 2)
   assert.match(run.stdout, /No built site in dist\/, build\/, out\/\. Build your site first/)
 })
+
+test('since last run compares a page of a built site only with runs of that page', async (t) => {
+  if (!findBrowser()) return t.skip('no browser on this machine')
+  const out = mkdtempSync(join(tmpdir(), 'flowie-pages-'))
+  const run = (...pages) => {
+    spawnSync('node', ['dist/cli.js', SITE, ...pages, '--out', out], { encoding: 'utf8' })
+    return JSON.parse(readFileSync(join(out, 'report.json'), 'utf8'))
+  }
+  // /settings has one problem; the home page has none.
+  assert.deepEqual(run('/settings').pages, ['/settings'])
+  // The home page was never checked before, so nothing is "fixed" or "new" on it.
+  assert.equal(run().since, undefined)
+  // Both pages: the home page is compared with its last run, and /settings with its own.
+  const both = run('/', '/settings').since
+  assert.deepEqual([both.fixed.length, both.added.length], [0, 0])
+  // /settings again, after a run of both pages: its problem is still open, not fixed and new.
+  const again = run('/settings').since
+  assert.deepEqual([again.fixed.length, again.added.length, again.still], [0, 0, 1])
+})

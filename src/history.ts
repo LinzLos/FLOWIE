@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Finding, Report, Since } from './report/types.js'
-import { foundBy } from './report/verdict.js'
+import { foundBy, isWarning } from './report/verdict.js'
 
 const RUNS = 'runs'
 
@@ -132,12 +132,14 @@ export function compare(previous: Report, current: Report): Since {
   }
 
   const added: string[] = []
+  const changed: string[] = []
   let still = 0
   for (const finding of comparable(current)) {
     const earlier = before.get(keyOf(current, finding))
     if (earlier?.length) {
-      earlier.shift()
-      still += 1
+      // A warning that is now an error (or the reverse) is the same problem, but it may change pass or fail.
+      if (isWarning(earlier.shift()!) !== isWarning(finding)) changed.push(finding.id)
+      else still += 1
     } else added.push(finding.id)
   }
   const fixed = [...before.values()].flat().map((finding) => ({
@@ -154,6 +156,7 @@ export function compare(previous: Report, current: Report): Since {
     fixed,
     added,
     still,
+    ...(changed.length ? { changed } : {}),
     ...(to && from !== to ? { checker: { from, to } } : {}),
   }
 }

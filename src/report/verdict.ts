@@ -1,5 +1,6 @@
 // Questions the command, the terminal, the history and the report page all ask about a report: what ran, who found each finding, and did the code checks look at anything?
 import type { Finding, Report } from './types.js'
+import { COPY } from './copy.js'
 
 /** True when the code checks ran and found nothing to look at, on the page or on any one page of several. That is not a pass. */
 export function nothingChecked(report: Report): boolean {
@@ -26,4 +27,12 @@ export function foundBy(report: Report, finding: Finding): 'code' | 'model' {
   if (finding.kind !== 'deterministic') return 'model'
   const check = (report.checks ?? []).find((result) => result.rule === finding.invariant)
   return check && check.status !== 'not-checked' ? 'code' : 'model'
+}
+
+/** Since the last run: the findings that changed between warning and error, as words ("1 now an error"). */
+export function nowChanged(report: Report): string[] {
+  const changed = new Set(report.since?.changed ?? [])
+  const moved = report.findings.filter((finding) => changed.has(finding.id))
+  const warnings = moved.filter(isWarning).length
+  return COPY.nowChanged(moved.length - warnings, warnings)
 }

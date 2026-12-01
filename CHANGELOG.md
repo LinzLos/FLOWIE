@@ -5,6 +5,10 @@ in `scripts/versions/`; `manifest.json` always points at the current release.
 
 ## Unreleased
 
+- "Since last run" says when a warning has become an error, or the reverse:
+  "1 now an error", and the finding is tagged "Now an error". Before, it
+  counted as "still open", though the run newly failed. The report's
+  `since` carries the ids in `changed`. Found by the architecture review.
 - "Since last run" no longer mixes up two pages of one built site. A run of
   one page (`flowie-check dist/ /settings`) was named after the folder
   alone, so a later run of another page (`flowie-check dist/`) was compared

@@ -181,7 +181,9 @@ A run that found an earlier run of the same target to compare with may add
 `since`, after those: `previous` (the earlier run's timestamp), `fixed` (the
 earlier findings this run no longer has, each with `invariant`, `defect`,
 `location` and, when present, `page`), `added` (the ids of findings the
-earlier run did not have) and `still` (how many both have). Only findings code
+earlier run did not have), `still` (how many both have, unchanged) and, when
+any, `changed` (the ids of findings both have that changed between warning and
+error, so pass or fail may have changed with them). Only findings code
 found are compared, under rules both runs checked, because only those are the
 same on every run. Two findings are the same when their page, rule and `key`
 agree. When the two runs were made by different versions of the tool, `since`

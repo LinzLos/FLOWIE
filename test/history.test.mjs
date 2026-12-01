@@ -128,3 +128,23 @@ test('a run saved before findings had identities is not compared', () => {
   saveRun(onlyOld, old)
   assert.equal(previousRun(onlyOld, second), undefined)
 })
+
+test('a warning that becomes an error is said to have changed, not left as still open', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-history-'))
+  const page = join(folder, 'page.html')
+  const close = readFileSync('test/pages/close-label.html', 'utf8')
+  writeFileSync(page, close)
+  saveRun(folder, checkFile(page, 'page.html', '2026-01-01T09:00:00+00:00'))
+  // "Pricing" opening "Simple pricing" is a warning; opening "Plans" is an error. Same link, same section.
+  writeFileSync(page, close.replace('<h2>Simple pricing</h2>', '<h2>Plans</h2>'))
+  const second = checkFile(page, 'page.html', '2026-01-02T09:00:00+00:00')
+  second.since = compare(previousRun(folder, second), second)
+  assert.deepEqual(second.since.changed, ['F1'])
+  assert.deepEqual(
+    [second.since.fixed.length, second.since.added.length, second.since.still],
+    [0, 0, 0],
+  )
+  const html = renderReport(second)
+  assert.match(html, /0 fixed · 0 new · 1 now an error · 0 still open/)
+  assert.match(html, /Now an error<\/span>/)
+})

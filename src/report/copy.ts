@@ -59,10 +59,17 @@ export const COPY = {
   nothingOnSome: (unchecked: number, pages: number, source: Source) =>
     `Nothing to check on ${unchecked} of ${pages} ${source.many}`,
   groupUncheckedPages: (source: Source) => `${source.Many} with nothing to check`,
-  since: (when: string, fixed: number, added: number, still: number) =>
-    `Since the last run (${when}): ${fixed} fixed · ${added} new · ${still} still open.`,
-  sinceShort: (fixed: number, added: number, still: number) =>
-    `Since last run: ${fixed} fixed · ${added} new · ${still} still open`,
+  since: (when: string, fixed: number, added: number, changed: string[], still: number) =>
+    `Since the last run (${when}): ${[`${fixed} fixed`, `${added} new`, ...changed, `${still} still open`].join(' · ')}.`,
+  sinceShort: (fixed: number, added: number, changed: string[], still: number) =>
+    `Since last run: ${[`${fixed} fixed`, `${added} new`, ...changed, `${still} still open`].join(' · ')}`,
+  /** "1 now an error", "2 now warnings": the findings whose standing changed, counted each way. Empty when none did. */
+  nowChanged: (errors: number, warnings: number) => [
+    ...(errors ? [`${errors} now ${plural(errors, 'an error', 'errors')}`] : []),
+    ...(warnings ? [`${warnings} now ${plural(warnings, 'a warning', 'warnings')}`] : []),
+  ],
+  tagNowError: 'Now an error',
+  tagNowWarning: 'Now a warning',
   sinceChecker: (from: string, to: string) =>
     `FLOWIE itself changed since then (${from} to ${to}), so a difference may come from FLOWIE, not the page.`,
   groupFixed: 'Fixed since the last run',

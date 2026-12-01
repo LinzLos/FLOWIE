@@ -51,8 +51,10 @@ export interface Since {
   fixed: Pick<Finding, 'invariant' | 'defect' | 'location' | 'page'>[]
   /** The ids of findings in this run that the earlier one did not have. */
   added: string[]
-  /** How many findings both runs have. */
+  /** How many findings both runs have, unchanged. */
   still: number
+  /** The ids of findings both runs have that changed between warning and error, so the run's pass or fail may have changed with them. */
+  changed?: string[]
   /** Present when the two runs were made by different versions of the tool, so a difference may come from the tool and not the page. */
   checker?: { from: string; to: string }
 }

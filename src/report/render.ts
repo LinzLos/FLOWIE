@@ -4,7 +4,7 @@ import { conform } from './conform.js'
 import { COPY, SOURCES, type Source } from './copy.js'
 import { RULES, holdsFor, titleFor } from './rules.js'
 import type { Finding, Report, RuleResult, Severity } from './types.js'
-import { codeRan, foundBy, isWarning, modelRan, nothingChecked } from './verdict.js'
+import { codeRan, foundBy, isWarning, modelRan, nothingChecked, nowChanged } from './verdict.js'
 
 /** Lists longer than this show the first few and a "Show all" button. */
 const LIST_LIMIT = 10
@@ -148,9 +148,19 @@ function findingRow(
 /** The heuristic or candidate a finding is named for, as words: "information access cost". */
 const named = (finding: Finding) => finding.invariant.replace(/^[a-z]+:/, '').replaceAll('-', ' ')
 
-/** Marks a finding the run before this one did not have. */
-const newTag = (finding: Finding, added: Set<string>) =>
-  added.has(finding.id) ? `<span class="tag tag-info">${COPY.tagNew}</span> ` : ''
+/** Marks a finding the run before this one did not have, or one that changed between warning and error since. */
+function newTag(finding: Finding, marks: Marks): string {
+  if (marks.added.has(finding.id)) return `<span class="tag tag-info">${COPY.tagNew}</span> `
+  if (!marks.changed.has(finding.id)) return ''
+  return `<span class="tag tag-info">${isWarning(finding) ? COPY.tagNowWarning : COPY.tagNowError}</span> `
+}
+
+/** What "since last run" marks on each finding. */
+interface Marks {
+  added: Set<string>
+  changed: Set<string>
+}
+const NO_MARKS: Marks = { added: new Set(), changed: new Set() }
 
 /** Findings gathered under their rule, worst rule first, then the rule with the most. */
 function byRule(findings: Finding[]): [string, Finding[]][] {
@@ -165,7 +175,7 @@ function byRule(findings: Finding[]): [string, Finding[]][] {
 /** A rule's dot for code findings: red when any of them fails the build, amber when all are warnings. */
 const dotFor = (list: Finding[]): Dot => (list.every(isWarning) ? 'warn' : 'red')
 
-function problemItems(facts: Finding[], byCode: boolean, added = new Set<string>()): string[] {
+function problemItems(facts: Finding[], byCode: boolean, added: Marks = NO_MARKS): string[] {
   return byRule(facts).map(([rule, list]) =>
     group(
       true,
@@ -185,7 +195,7 @@ function pageItems(
   facts: Finding[],
   pages: string[],
   source: Source,
-  added: Set<string>,
+  added: Marks,
   unchecked: string[],
 ): string[] {
   const onPage = (page: string) => facts.filter((finding) => finding.page === page)
@@ -268,7 +278,10 @@ function codeSection(report: Report, facts: Finding[], pages: string[]): string 
   const ran = (report.checks ?? []).filter((result) => result.status !== 'not-checked')
   const passed = ran.filter((result) => result.status === 'passed')
   const nothing = ran.filter((result) => result.status === 'nothing-to-check')
-  const added = new Set(report.since?.added ?? [])
+  const added: Marks = {
+    added: new Set(report.since?.added ?? []),
+    changed: new Set(report.since?.changed ?? []),
+  }
   const items =
     pages.length > 1
       ? pageItems(facts, pages, source, added, report.unchecked ?? [])
@@ -431,6 +444,7 @@ function sinceLine(report: Report): string {
     formatDate(since.previous),
     since.fixed.length,
     since.added.length,
+    nowChanged(report),
     since.still,
   )
   const checker = since.checker ? ` ${COPY.sinceChecker(since.checker.from, since.checker.to)}` : ''

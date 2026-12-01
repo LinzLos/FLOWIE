@@ -3,7 +3,14 @@ import { basename } from 'node:path'
 import { COPY } from './report/copy.js'
 import { RULES, titleFor } from './report/rules.js'
 import type { Finding, Report } from './report/types.js'
-import { codeRan, foundBy, isWarning, modelRan, nothingChecked } from './report/verdict.js'
+import {
+  codeRan,
+  foundBy,
+  isWarning,
+  modelRan,
+  nothingChecked,
+  nowChanged,
+} from './report/verdict.js'
 
 export interface Summary {
   /** Where the report page was saved, as the person would type it. */
@@ -171,7 +178,7 @@ function codeSection(report: Report, findings: Finding[], ai: boolean): string[]
     lines.push(...wrap(report.coverage, width() - 4).map((line) => `    ${line}`))
   if (report.since)
     lines.push(
-      `    ${COPY.sinceShort(report.since.fixed.length, report.since.added.length, report.since.still)}`,
+      `    ${COPY.sinceShort(report.since.fixed.length, report.since.added.length, nowChanged(report), report.since.still)}`,
     )
   if (report.since?.checker)
     lines.push(

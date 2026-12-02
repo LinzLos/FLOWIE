@@ -10,6 +10,9 @@ tagged `flowie-check-v…`.
 - The README shows how to run FLOWIE on every push: one GitHub workflow that
   builds the site, keeps `.flowie/` between runs and fails the build on an
   error.
+- The report names the time zone of its run ("1:36:52 PM UTC-8"). It
+  showed the clock time with no zone, so a report made on a server in UTC
+  read hours off to anyone elsewhere.
 
 ## flowie-check [0.1.0] — 2026-12-01
 

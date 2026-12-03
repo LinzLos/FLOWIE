@@ -16,7 +16,7 @@ import { insideAgent } from './review/inside-agent.js'
 import { takeReview } from './review/merge.js'
 import { MAP_HEADINGS, buildPrompt, type Ask, type Content, type Mode } from './review/prompt.js'
 import { BUILT_FOLDERS, classify, findBuilt, tidy, type Target } from './target.js'
-import { noAiNote, terminalSummary } from './terminal.js'
+import { noAiNote, terminalSummary, waitingScreen } from './terminal.js'
 import { withoutControls } from './untrusted.js'
 
 const USAGE = `Usage:
@@ -188,21 +188,21 @@ function contentOf(target: Target, loaded?: Loaded): Pick<Ask, 'content' | 'rend
  * The prompt and the answer are both kept in the output folder, so what was asked and what came
  * back can always be read.
  */
-function answerTo(
+async function answerTo(
   mode: Mode,
   ask: Ask,
   args: Args,
   folder: string,
   again: string,
   code: boolean,
-): {
+): Promise<{
   text?: string
   answerPath: string
   notes: string[]
   ran?: { agent: string; seconds: number }
   /** True when no AI was named, so nothing was asked. */
   unnamed?: boolean
-} {
+}> {
   const prompt = buildPrompt(ask)
   const promptPath = join(folder, `${mode}-prompt.md`)
   const answerPath = join(folder, `${mode}-answer.md`)
@@ -221,20 +221,21 @@ function answerTo(
 
   // The cost is said before the agent is asked. What the agent prints as it works is saved, not shown.
   console.log(`\n  ${COPY.sending(prompt.tokens, agent)}`)
-  process.stdout.write(`  ${COPY.waiting}`)
-  const answer = askAgent(agent, prompt.text, promptPath)
+  const waiting = waitingScreen()
+  const answer = await askAgent(agent, prompt.text, promptPath)
   const logPath = join(folder, `${mode}-agent-log.txt`)
   writeSafely(logPath, answer.log)
   if (!answer.ok) {
     // What it answered before it failed is kept too, so the run can be read afterwards.
     if (answer.text.trim()) writeSafely(answerPath, answer.text)
-    console.log(` ${COPY.agentStopped}\n`)
+    waiting.end(COPY.agentStopped)
+    console.log()
     const last = lastLines(answer.log)
     const said = last.length ? [COPY.agentLastLines, ...last.map((line) => `  ${line}`)] : []
     const failed = [COPY.reviewFailed(answer.why), ...said, COPY.agentLog(shown(logPath))]
     return { answerPath, notes: [failed.join('\n  ')] }
   }
-  console.log(` ${COPY.doneIn(answer.seconds)}`)
+  waiting.end(COPY.doneIn(answer.seconds))
   writeSafely(answerPath, answer.text)
   return { text: answer.text, answerPath, notes: [], ran: { agent, seconds: answer.seconds } }
 }
@@ -271,7 +272,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
       const envelope = { target: name, targetType: target.type, lens, date }
       const ask: Ask = { mode, typed, ...envelope, ...contentOf(target, loaded), code, earlier }
       const again = mode === 'verify' ? command('verify', said) : COPY.reviewCommand(said)
-      const answer = answerTo(mode, ask, args, folder, again, Boolean(code))
+      const answer = await answerTo(mode, ask, args, folder, again, Boolean(code))
       notes.push(...answer.notes)
       ran = answer.ran
       unnamed = Boolean(answer.unnamed)
@@ -345,7 +346,7 @@ async function map(typed: string[], args: Args): Promise<number> {
     date,
     ...contentOf(target, loaded),
   }
-  const answer = answerTo(
+  const answer = await answerTo(
     'map',
     ask,
     args,

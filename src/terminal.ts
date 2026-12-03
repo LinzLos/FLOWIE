@@ -265,6 +265,41 @@ export function noAiNote(need: NoAi): string {
   return ['', ...lines].join('\n')
 }
 
+/** What the waiting screen shows after so many seconds: the counter, and a line that changes every 10 seconds. */
+export function waitingFrame(seconds: number): [string, string] {
+  const lines = COPY.waitingLines
+  return [
+    `  ${COPY.waiting} ${seconds}s`,
+    `  ${faint(lines[Math.floor(seconds / 10) % lines.length]!)}`,
+  ]
+}
+
+/**
+ * Shows the wait while the agent works. On a terminal, the counter and its line are redrawn in
+ * place every second; in a file or a build log, nothing moves: one line, finished by `end`.
+ * `end` writes the last word ("done in 12s." or "stopped.") on the waiting line.
+ */
+export function waitingScreen(): { end: (word: string) => void } {
+  if (!process.stdout.isTTY) {
+    process.stdout.write(`  ${COPY.waiting}`)
+    return { end: (word) => console.log(` ${word}`) }
+  }
+  const began = Date.now()
+  // Up to the first of the two lines, and clear from there down, before each redraw.
+  const back = '\u001b[1A\r\u001b[0J'
+  process.stdout.write(waitingFrame(0).join('\n'))
+  const tick = setInterval(() => {
+    const seconds = Math.floor((Date.now() - began) / 1000)
+    process.stdout.write(back + waitingFrame(seconds).join('\n'))
+  }, 1000)
+  return {
+    end: (word) => {
+      clearInterval(tick)
+      process.stdout.write(`${back}  ${COPY.waiting} ${word}\n`)
+    },
+  }
+}
+
 /** The command that opens a file in the person's own system. */
 const opener = () =>
   process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open'

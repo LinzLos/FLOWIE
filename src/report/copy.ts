@@ -133,6 +133,13 @@ export const COPY = {
   sending: (tokens: number, command: string) =>
     `Asking your agent: ${command} · about ${Math.max(1, Math.round(tokens / 1000))}k tokens, billed by your agent`,
   waiting: 'Waiting for your agent…',
+  // Shown under the counter while the agent works, one every 10 seconds, so a long wait does not look stuck.
+  waitingLines: [
+    'Reading your page the way a new visitor would.',
+    'Looking for dead ends.',
+    'Does every label go where it says? Checking.',
+    'Good reviews take a minute.',
+  ],
   doneIn: (seconds: number) => `done in ${seconds}s.`,
   agentStopped: 'stopped.',
   agentLastLines: 'The last lines it printed:',

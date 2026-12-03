@@ -322,3 +322,15 @@ test('a prompt file in a folder with a space, a dollar sign and a quote still re
   assert.equal(report.engine, 'both')
   assert.match(report.coverage, /Script: true/)
 })
+
+test('while the agent works, the counter goes up and the line under it changes every 10 seconds', async () => {
+  const { waitingFrame } = await import('../dist/terminal.js')
+  assert.deepEqual(waitingFrame(0), [
+    '  Waiting for your agent… 0s',
+    '  Reading your page the way a new visitor would.',
+  ])
+  assert.equal(waitingFrame(9)[1], waitingFrame(0)[1], 'the same line for the first 10 seconds')
+  assert.equal(waitingFrame(10)[1], '  Looking for dead ends.')
+  assert.equal(waitingFrame(65)[0], '  Waiting for your agent… 65s')
+  assert.equal(waitingFrame(40)[1], waitingFrame(0)[1], 'the lines come round again')
+})

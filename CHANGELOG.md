@@ -5,7 +5,7 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
-## Unreleased
+## flowie-check [0.1.1] — 2026-12-02
 
 - The README shows how to run FLOWIE on every push: one GitHub workflow that
   builds the site, keeps `.flowie/` between runs and fails the build on an

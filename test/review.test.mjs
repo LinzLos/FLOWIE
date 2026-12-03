@@ -16,8 +16,13 @@ const folder = () => mkdtempSync(join(tmpdir(), 'flowie-review-'))
 
 /** Runs the command with no agent named in the environment, so each test names its own. */
 function run(out, ...args) {
-  const env = { ...process.env }
-  delete env.FLOWIE_AGENT
+  return runIn({}, out, ...args)
+}
+
+/** The same, with settings added to the environment, such as the AI_AGENT an AI agent sets. */
+function runIn(extra, out, ...args) {
+  const env = { ...process.env, ...extra }
+  if (!('FLOWIE_AGENT' in extra)) delete env.FLOWIE_AGENT
   const done = spawnSync('node', ['dist/cli.js', ...args, '--out', out], { encoding: 'utf8', env })
   const report = existsSync(join(out, 'report.json'))
     ? JSON.parse(readFileSync(join(out, 'report.json'), 'utf8'))
@@ -110,8 +115,18 @@ test('with no agent named, the prompt is saved to paste, and the answer can be h
   const first = run(out, FAILING, '--review')
   assert.equal(first.status, 1)
   assert.equal(first.report.engine, 'code')
-  assert.match(first.text, /No AI agent is set, so the review prompt was saved/)
+  // The note on naming an AI comes first, before the code checks, and names no AI tool.
+  const note = first.text.indexOf('AI review: FLOWIE needs an AI to ask')
+  assert.ok(note >= 0 && note < first.text.indexOf('FLOWIE ·'), first.text)
+  assert.match(first.text, /--review --agent "<command>"/)
+  assert.match(first.text, /export FLOWIE_AGENT="<command>"/)
+  assert.match(first.text, /review-prompt\.md/)
   assert.match(first.text, /--review --answer <file>/)
+  assert.match(first.text, /The code checks run either way\./)
+  assert.doesNotMatch(first.text, /claude|codex|cursor|gemini/i)
+  // At the end, only a short reminder.
+  assert.match(first.text, /AI review: not run, no AI was named \(see the note at the top\)\./)
+  assert.doesNotMatch(first.text, /The code checks above are not affected/)
 
   const prompt = readFileSync(join(out, 'review-prompt.md'), 'utf8')
   const answer = join(out, 'pasted.md')
@@ -119,6 +134,30 @@ test('with no agent named, the prompt is saved to paste, and the answer can be h
   const second = run(out, FAILING, '--review', '--answer', answer)
   assert.equal(second.report.engine, 'both')
   assert.match(second.text, /Since last run: 0 fixed · 0 new · 2 still open/)
+})
+
+test('run by an AI agent with no AI named, FLOWIE tells the agent to answer the prompt itself', () => {
+  const { status, text, report } = runIn(
+    { AI_AGENT: 'some-agent_1.0' },
+    folder(),
+    FAILING,
+    '--review',
+  )
+  assert.equal(status, 1, 'the code checks decide, as without the review')
+  assert.equal(report.engine, 'code')
+  assert.match(text, /AI review: you're running FLOWIE inside an AI agent/)
+  assert.match(text, /1\. Read +\S*review-prompt\.md/)
+  assert.match(text, /3\. Run +npx flowie-check \S+ --review --answer <file>/)
+  assert.doesNotMatch(text, /FLOWIE needs an AI to ask/)
+})
+
+test('an agent is told apart only by the neutral AI_AGENT standard (or its older name, AGENT)', async () => {
+  const { insideAgent } = await import('../dist/review/inside-agent.js')
+  assert.equal(insideAgent({}), false)
+  assert.equal(insideAgent({ AI_AGENT: 'claude-code_2.1_agent' }), true)
+  assert.equal(insideAgent({ AGENT: 'goose' }), true)
+  assert.equal(insideAgent({ AI_AGENT: '  ' }), false, 'set but empty is not set')
+  assert.equal(insideAgent({ CODEX_CI: '1', CLAUDECODE: '1' }), false, 'no tool-only markers')
 })
 
 test('an agent that takes a file is handed the path of the prompt', () => {

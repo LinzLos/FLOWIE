@@ -220,6 +220,51 @@ function verdict(report: Report, found: Finding[], summary: Summary): string {
   return `${green('✓')} ${bold(COPY.verdictPassed)}`
 }
 
+export interface NoAi {
+  mode: string
+  /** Where the prompt was saved, as the person would type it. */
+  promptPath: string
+  /** The command that asks again, without --agent or --answer. */
+  again: string
+  /** True when code checks run too, so the note can say they are not held up. */
+  code: boolean
+  /** True when an AI agent started FLOWIE: it is told to answer the prompt itself. */
+  inside: boolean
+}
+
+/** Printed before anything else when an AI is asked for and none is named, so the way to name one is seen first. */
+export function noAiNote(need: NoAi): string {
+  const label = COPY.aiLabel(need.mode)
+  const answer = `${need.again} --answer <file>`
+  const lines = need.inside
+    ? [
+        `  ${bold(COPY.insideAnAgent(label))}`,
+        '',
+        `    ${COPY.answerItYourself}`,
+        `      1. ${COPY.stepRead.padEnd(5)}  ${need.promptPath}`,
+        `      2. ${COPY.stepSave}`,
+        `      3. ${COPY.stepRun.padEnd(5)}  ${answer}`,
+      ]
+    : [
+        `  ${bold(COPY.needsAnAi(label))}`,
+        '',
+        ...COPY.needsAnAiWhy.map((line) => `    ${line}`),
+        '',
+        `      ${COPY.thisRun.padEnd(14)}  ${need.again} --agent "<command>"`,
+        `      ${COPY.everyRun.padEnd(14)}  ${COPY.everyRunHow('export FLOWIE_AGENT="<command>"')}`,
+        '',
+        `    ${COPY.whichCommand}`,
+        `      ${COPY.examplesLink}`,
+        '',
+        `    ${COPY.noAiAtAll}`,
+        `      ${need.promptPath}`,
+        `    ${COPY.thenAnswer}`,
+        `      ${answer}`,
+      ]
+  if (need.code) lines.push('', `    ${faint(COPY.codeRunsAnyway)}`)
+  return ['', ...lines].join('\n')
+}
+
 /** The command that opens a file in the person's own system. */
 const opener = () =>
   process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open'

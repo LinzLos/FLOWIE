@@ -137,14 +137,30 @@ export const COPY = {
   agentStopped: 'stopped.',
   agentLastLines: 'The last lines it printed:',
   agentLog: (path: string) => `Everything it printed: ${path}`,
-  noAgent: (mode: string, promptPath: string, command: string) =>
-    [
-      `No AI agent is set, so the ${mode} prompt was saved: ${promptPath}`,
-      'Paste it into any agent, save the answer to a file, then run:',
-      `  ${command} --answer <file>`,
-      'To have FLOWIE ask your agent itself, name its command once:',
-      '  export FLOWIE_AGENT="<a command that reads a prompt and prints the answer>"',
-    ].join('\n  '),
+  // Said first, before the code checks, when an AI is asked for and none is named. Names no AI tool.
+  aiLabel: (mode: string) =>
+    ({ review: 'AI review', verify: 'AI verify', map: 'AI map' })[mode] ?? 'AI review',
+  needsAnAi: (label: string) => `${label}: FLOWIE needs an AI to ask`,
+  needsAnAiWhy: [
+    'FLOWIE has no AI of its own. It asks one you already use in your',
+    'terminal. Tell it which, by the command that starts it:',
+  ],
+  thisRun: 'This run only',
+  everyRun: 'Every run',
+  everyRunHow: (line: string) => `add  ${line}  to ~/.zshrc`,
+  whichCommand: 'Which command? Examples for common AI tools:',
+  examplesLink: 'github.com/LinzLos/FLOWIE#add-your-ai-agents-review',
+  noAiAtAll: 'No AI in your terminal? Paste the saved prompt into any AI chat:',
+  thenAnswer: 'then save its answer to a file and run:',
+  codeRunsAnyway: 'The code checks run either way.',
+  // Said instead when an AI agent started FLOWIE (it set AI_AGENT): it can answer the prompt itself.
+  insideAnAgent: (label: string) => `${label}: you're running FLOWIE inside an AI agent`,
+  answerItYourself: 'You can answer the prompt yourself:',
+  stepRead: 'Read',
+  stepSave: 'Save your answer to a file',
+  stepRun: 'Run',
+  // The short reminder at the end; the full note is at the top.
+  notRun: (label: string) => `${label}: not run, no AI was named (see the note at the top).`,
   reviewFailed: (why: string) => `The AI review did not run. ${why}`,
   reviewRejected: (count: number) =>
     `The agent's answer did not pass the contract check (${plural(count, '1 problem', `${count} problems`)}), so it is not in the report:`,

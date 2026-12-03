@@ -12,10 +12,11 @@ import { renderReport } from './report/render.js'
 import type { Finding, Report } from './report/types.js'
 import { foundBy, isWarning, nothingChecked } from './report/verdict.js'
 import { askAgent, lastLines } from './review/agent.js'
+import { insideAgent } from './review/inside-agent.js'
 import { takeReview } from './review/merge.js'
 import { MAP_HEADINGS, buildPrompt, type Ask, type Content, type Mode } from './review/prompt.js'
 import { BUILT_FOLDERS, classify, findBuilt, tidy, type Target } from './target.js'
-import { terminalSummary } from './terminal.js'
+import { noAiNote, terminalSummary } from './terminal.js'
 import { withoutControls } from './untrusted.js'
 
 const USAGE = `Usage:
@@ -193,11 +194,14 @@ function answerTo(
   args: Args,
   folder: string,
   again: string,
+  code: boolean,
 ): {
   text?: string
   answerPath: string
   notes: string[]
   ran?: { agent: string; seconds: number }
+  /** True when no AI was named, so nothing was asked. */
+  unnamed?: boolean
 } {
   const prompt = buildPrompt(ask)
   const promptPath = join(folder, `${mode}-prompt.md`)
@@ -207,8 +211,13 @@ function answerTo(
   const saved = args.values.get('--answer')
   if (saved) return { text: readFileSync(saved, 'utf8'), answerPath: resolve(saved), notes: [] }
 
+  // No AI named: say so now, before the code checks print, and a one-line reminder at the end.
   const agent = args.values.get('--agent') ?? process.env.FLOWIE_AGENT
-  if (!agent) return { answerPath, notes: [COPY.noAgent(mode, shown(promptPath), again)] }
+  if (!agent) {
+    const promptAt = shown(promptPath)
+    console.log(noAiNote({ mode, promptPath: promptAt, again, code, inside: insideAgent() }))
+    return { answerPath, notes: [COPY.notRun(COPY.aiLabel(mode))], unnamed: true }
+  }
 
   // The cost is said before the agent is asked. What the agent prints as it works is saved, not shown.
   console.log(`\n  ${COPY.sending(prompt.tokens, agent)}`)
@@ -247,6 +256,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
   const notes: string[] = []
   let ran: { agent: string; seconds: number } | undefined
   let nothingToVerify = false
+  let unnamed = false
   if (mode) {
     let earlier: Finding[] | undefined
     if (mode === 'verify') {
@@ -261,9 +271,10 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
       const envelope = { target: name, targetType: target.type, lens, date }
       const ask: Ask = { mode, typed, ...envelope, ...contentOf(target, loaded), code, earlier }
       const again = mode === 'verify' ? command('verify', said) : COPY.reviewCommand(said)
-      const answer = answerTo(mode, ask, args, folder, again)
+      const answer = answerTo(mode, ask, args, folder, again, Boolean(code))
       notes.push(...answer.notes)
       ran = answer.ran
+      unnamed = Boolean(answer.unnamed)
       if (answer.text !== undefined) {
         const reviewed = takeReview(answer.text, envelope, code, earlier)
         if (reviewed.ok) {
@@ -280,7 +291,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
           )
       }
     }
-    if (code && report === code && notes.length) notes.push(COPY.codeStands)
+    if (code && report === code && notes.length && !unnamed) notes.push(COPY.codeStands)
   }
 
   // Only an agent can read this target, and no review came back: nothing was checked.
@@ -340,6 +351,7 @@ async function map(typed: string[], args: Args): Promise<number> {
     args,
     folder,
     command('map', args.found ? '' : typed.join(' ')),
+    false,
   )
   if (answer.text === undefined) {
     console.log(`\n  ${answer.notes.join('\n\n  ')}\n`)

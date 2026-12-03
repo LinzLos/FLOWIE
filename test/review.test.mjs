@@ -118,8 +118,8 @@ test('with no agent named, the prompt is saved to paste, and the answer can be h
   // The note on naming an AI comes first, before the code checks, and names no AI tool.
   const note = first.text.indexOf('AI review: FLOWIE needs an AI to ask')
   assert.ok(note >= 0 && note < first.text.indexOf('FLOWIE ·'), first.text)
-  assert.match(first.text, /--review --agent "<command>"/)
-  assert.match(first.text, /export FLOWIE_AGENT="<command>"/)
+  assert.match(first.text, /--review --agent '<command>'/)
+  assert.match(first.text, /export FLOWIE_AGENT='<command>'/)
   assert.match(first.text, /review-prompt\.md/)
   assert.match(first.text, /--review --answer <file>/)
   assert.match(first.text, /The code checks run either way\./)

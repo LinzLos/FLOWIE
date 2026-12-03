@@ -50,12 +50,15 @@ report contract by code before it is shown.
   map      asks the agent for the shape only: screens, routes, ways in and out,
            dead ends. Saved as map.md.
 
-Your agent is any command that reads a prompt and prints an answer. Name it
-once, or pass it with --agent:
-  export FLOWIE_AGENT="codex exec -"       (or "claude -p", or any other)
+FLOWIE has no AI of its own. It asks one you already use in your terminal:
+any command that reads a prompt and prints an answer. Name it for one run
+with --agent '<command>', or for every run:
+  export FLOWIE_AGENT='<command>'
+Use the AI tool's read-only mode. Commands for common AI tools:
+  github.com/LinzLos/FLOWIE#add-your-ai-agents-review
 The prompt goes to the command's input. If it wants a file instead, write
 {prompt} in the command where the file's path should go.
-With no agent named, the prompt is saved for you to paste into any agent;
+With no AI named, the prompt is saved for you to paste into any AI chat;
 save what it answers to a file and hand it back with --answer <file>.
 
 report turns a saved FLOWIE report (JSON, or JSON inside a Markdown file)

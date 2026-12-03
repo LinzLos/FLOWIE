@@ -220,6 +220,86 @@ function verdict(report: Report, found: Finding[], summary: Summary): string {
   return `${green('✓')} ${bold(COPY.verdictPassed)}`
 }
 
+export interface NoAi {
+  mode: string
+  /** Where the prompt was saved, as the person would type it. */
+  promptPath: string
+  /** The command that asks again, without --agent or --answer. */
+  again: string
+  /** True when code checks run too, so the note can say they are not held up. */
+  code: boolean
+  /** True when an AI agent started FLOWIE: it is told to answer the prompt itself. */
+  inside: boolean
+}
+
+/** Printed before anything else when an AI is asked for and none is named, so the way to name one is seen first. */
+export function noAiNote(need: NoAi): string {
+  const label = COPY.aiLabel(need.mode)
+  const answer = `${need.again} --answer <file>`
+  const lines = need.inside
+    ? [
+        `  ${bold(COPY.insideAnAgent(label))}`,
+        '',
+        `    ${COPY.answerItYourself}`,
+        `      1. ${COPY.stepRead.padEnd(5)}  ${need.promptPath}`,
+        `      2. ${COPY.stepSave}`,
+        `      3. ${COPY.stepRun.padEnd(5)}  ${answer}`,
+      ]
+    : [
+        `  ${bold(COPY.needsAnAi(label))}`,
+        '',
+        ...COPY.needsAnAiWhy.map((line) => `    ${line}`),
+        '',
+        `      ${COPY.thisRun.padEnd(14)}  ${need.again} --agent '<command>'`,
+        `      ${COPY.everyRun.padEnd(14)}  ${COPY.everyRunHow("export FLOWIE_AGENT='<command>'")}`,
+        '',
+        `    ${COPY.whichCommand}`,
+        `      ${COPY.examplesLink}`,
+        '',
+        `    ${COPY.noAiAtAll}`,
+        `      ${need.promptPath}`,
+        `    ${COPY.thenAnswer}`,
+        `      ${answer}`,
+      ]
+  if (need.code) lines.push('', `    ${faint(COPY.codeRunsAnyway)}`)
+  return ['', ...lines].join('\n')
+}
+
+/** What the waiting screen shows after so many seconds: the counter, and a line that changes every 10 seconds. */
+export function waitingFrame(seconds: number): [string, string] {
+  const lines = COPY.waitingLines
+  return [
+    `  ${COPY.waiting} ${seconds}s`,
+    `  ${faint(lines[Math.floor(seconds / 10) % lines.length]!)}`,
+  ]
+}
+
+/**
+ * Shows the wait while the agent works. On a terminal, the counter and its line are redrawn in
+ * place every second; in a file or a build log, nothing moves: one line, finished by `end`.
+ * `end` writes the last word ("done in 12s." or "stopped.") on the waiting line.
+ */
+export function waitingScreen(): { end: (word: string) => void } {
+  if (!process.stdout.isTTY) {
+    process.stdout.write(`  ${COPY.waiting}`)
+    return { end: (word) => console.log(` ${word}`) }
+  }
+  const began = Date.now()
+  // Up to the first of the two lines, and clear from there down, before each redraw.
+  const back = '\u001b[1A\r\u001b[0J'
+  process.stdout.write(waitingFrame(0).join('\n'))
+  const tick = setInterval(() => {
+    const seconds = Math.floor((Date.now() - began) / 1000)
+    process.stdout.write(back + waitingFrame(seconds).join('\n'))
+  }, 1000)
+  return {
+    end: (word) => {
+      clearInterval(tick)
+      process.stdout.write(`${back}  ${COPY.waiting} ${word}\n`)
+    },
+  }
+}
+
 /** The command that opens a file in the person's own system. */
 const opener = () =>
   process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open'

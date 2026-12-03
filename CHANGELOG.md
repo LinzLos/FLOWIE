@@ -13,6 +13,18 @@ tagged `flowie-check-v…`.
 - The report names the time zone of its run ("1:36:52 PM UTC-8"). It
   showed the clock time with no zone, so a report made on a server in UTC
   read hours off to anyone elsewhere.
+- With `--review` and no AI named, how to name one is said first, before the
+  code checks, and names no AI tool. It came last, after the results, with a
+  placeholder to fill in. Run from inside an AI agent that says so (it sets
+  the neutral `AI_AGENT`), FLOWIE tells the agent to answer the prompt
+  itself.
+- While the agent works, a counter and a line that changes every 10 seconds
+  show the run is not stuck. In a build log nothing moves: one line, as
+  before.
+- The README gives the command for common AI tools in their read-only mode
+  (Claude Code `claude -p --tools ""`, Codex
+  `codex exec --sandbox read-only -`), and the three ways to name it: one
+  run, one terminal tab, every run.
 
 ## flowie-check [0.1.0] — 2026-12-01
 

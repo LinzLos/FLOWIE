@@ -12,10 +12,11 @@ import { renderReport } from './report/render.js'
 import type { Finding, Report } from './report/types.js'
 import { foundBy, isWarning, nothingChecked } from './report/verdict.js'
 import { askAgent, lastLines } from './review/agent.js'
+import { insideAgent } from './review/inside-agent.js'
 import { takeReview } from './review/merge.js'
 import { MAP_HEADINGS, buildPrompt, type Ask, type Content, type Mode } from './review/prompt.js'
 import { BUILT_FOLDERS, classify, findBuilt, tidy, type Target } from './target.js'
-import { terminalSummary } from './terminal.js'
+import { noAiNote, terminalSummary, waitingScreen } from './terminal.js'
 import { withoutControls } from './untrusted.js'
 
 const USAGE = `Usage:
@@ -49,12 +50,15 @@ report contract by code before it is shown.
   map      asks the agent for the shape only: screens, routes, ways in and out,
            dead ends. Saved as map.md.
 
-Your agent is any command that reads a prompt and prints an answer. Name it
-once, or pass it with --agent:
-  export FLOWIE_AGENT="codex exec -"       (or "claude -p", or any other)
+FLOWIE has no AI of its own. It asks one you already use in your terminal:
+any command that reads a prompt and prints an answer. Name it for one run
+with --agent '<command>', or for every run:
+  export FLOWIE_AGENT='<command>'
+Use the AI tool's read-only mode. Commands for common AI tools:
+  github.com/LinzLos/FLOWIE#add-your-ai-agents-review
 The prompt goes to the command's input. If it wants a file instead, write
 {prompt} in the command where the file's path should go.
-With no agent named, the prompt is saved for you to paste into any agent;
+With no AI named, the prompt is saved for you to paste into any AI chat;
 save what it answers to a file and hand it back with --answer <file>.
 
 report turns a saved FLOWIE report (JSON, or JSON inside a Markdown file)
@@ -187,18 +191,21 @@ function contentOf(target: Target, loaded?: Loaded): Pick<Ask, 'content' | 'rend
  * The prompt and the answer are both kept in the output folder, so what was asked and what came
  * back can always be read.
  */
-function answerTo(
+async function answerTo(
   mode: Mode,
   ask: Ask,
   args: Args,
   folder: string,
   again: string,
-): {
+  code: boolean,
+): Promise<{
   text?: string
   answerPath: string
   notes: string[]
   ran?: { agent: string; seconds: number }
-} {
+  /** True when no AI was named, so nothing was asked. */
+  unnamed?: boolean
+}> {
   const prompt = buildPrompt(ask)
   const promptPath = join(folder, `${mode}-prompt.md`)
   const answerPath = join(folder, `${mode}-answer.md`)
@@ -207,25 +214,31 @@ function answerTo(
   const saved = args.values.get('--answer')
   if (saved) return { text: readFileSync(saved, 'utf8'), answerPath: resolve(saved), notes: [] }
 
+  // No AI named: say so now, before the code checks print, and a one-line reminder at the end.
   const agent = args.values.get('--agent') ?? process.env.FLOWIE_AGENT
-  if (!agent) return { answerPath, notes: [COPY.noAgent(mode, shown(promptPath), again)] }
+  if (!agent) {
+    const promptAt = shown(promptPath)
+    console.log(noAiNote({ mode, promptPath: promptAt, again, code, inside: insideAgent() }))
+    return { answerPath, notes: [COPY.notRun(COPY.aiLabel(mode))], unnamed: true }
+  }
 
   // The cost is said before the agent is asked. What the agent prints as it works is saved, not shown.
   console.log(`\n  ${COPY.sending(prompt.tokens, agent)}`)
-  process.stdout.write(`  ${COPY.waiting}`)
-  const answer = askAgent(agent, prompt.text, promptPath)
+  const waiting = waitingScreen()
+  const answer = await askAgent(agent, prompt.text, promptPath)
   const logPath = join(folder, `${mode}-agent-log.txt`)
   writeSafely(logPath, answer.log)
   if (!answer.ok) {
     // What it answered before it failed is kept too, so the run can be read afterwards.
     if (answer.text.trim()) writeSafely(answerPath, answer.text)
-    console.log(` ${COPY.agentStopped}\n`)
+    waiting.end(COPY.agentStopped)
+    console.log()
     const last = lastLines(answer.log)
     const said = last.length ? [COPY.agentLastLines, ...last.map((line) => `  ${line}`)] : []
     const failed = [COPY.reviewFailed(answer.why), ...said, COPY.agentLog(shown(logPath))]
     return { answerPath, notes: [failed.join('\n  ')] }
   }
-  console.log(` ${COPY.doneIn(answer.seconds)}`)
+  waiting.end(COPY.doneIn(answer.seconds))
   writeSafely(answerPath, answer.text)
   return { text: answer.text, answerPath, notes: [], ran: { agent, seconds: answer.seconds } }
 }
@@ -247,6 +260,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
   const notes: string[] = []
   let ran: { agent: string; seconds: number } | undefined
   let nothingToVerify = false
+  let unnamed = false
   if (mode) {
     let earlier: Finding[] | undefined
     if (mode === 'verify') {
@@ -261,9 +275,10 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
       const envelope = { target: name, targetType: target.type, lens, date }
       const ask: Ask = { mode, typed, ...envelope, ...contentOf(target, loaded), code, earlier }
       const again = mode === 'verify' ? command('verify', said) : COPY.reviewCommand(said)
-      const answer = answerTo(mode, ask, args, folder, again)
+      const answer = await answerTo(mode, ask, args, folder, again, Boolean(code))
       notes.push(...answer.notes)
       ran = answer.ran
+      unnamed = Boolean(answer.unnamed)
       if (answer.text !== undefined) {
         const reviewed = takeReview(answer.text, envelope, code, earlier)
         if (reviewed.ok) {
@@ -280,7 +295,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
           )
       }
     }
-    if (code && report === code && notes.length) notes.push(COPY.codeStands)
+    if (code && report === code && notes.length && !unnamed) notes.push(COPY.codeStands)
   }
 
   // Only an agent can read this target, and no review came back: nothing was checked.
@@ -334,12 +349,13 @@ async function map(typed: string[], args: Args): Promise<number> {
     date,
     ...contentOf(target, loaded),
   }
-  const answer = answerTo(
+  const answer = await answerTo(
     'map',
     ask,
     args,
     folder,
     command('map', args.found ? '' : typed.join(' ')),
+    false,
   )
   if (answer.text === undefined) {
     console.log(`\n  ${answer.notes.join('\n\n  ')}\n`)

@@ -93,12 +93,31 @@ jobs:
 
 Code can't see everything: a button that does nothing, a screen with no way back, a screenshot. `--review` hands the page to your own AI agent, guided by FLOWIE's script. Its findings sit in their own section, are checked by code before they're shown, and never fail the run.
 
-```bash
-export FLOWIE_AGENT="codex exec -"   # or "claude -p", or any command that reads a prompt
-npx flowie-check --review
-```
+FLOWIE has no AI of its own. It asks one you already use in your terminal:
 
-No agent set? FLOWIE saves the prompt so you can paste it into any AI chat, then hand the answer back with `--answer <file>`.
+1. Install your AI tool and log in to it in the terminal.
+2. Tell FLOWIE the command that starts it:
+
+   | For | Do this |
+   |---|---|
+   | This run only | `npx flowie-check --review --agent '<command>'` |
+   | This terminal tab | `export FLOWIE_AGENT='<command>'` |
+   | Every run | Add that `export` line to `~/.zshrc` (or `~/.bashrc`) |
+
+3. Run `npx flowie-check --review`.
+
+The command for some common AI tools, each in its read-only mode:
+
+| AI tool | Command |
+|---|---|
+| Claude Code | `claude -p --tools ""` |
+| Codex | `codex exec --sandbox read-only -` |
+
+Any other AI tool works if it can take a prompt, print an answer and stop without asking you anything. Use its read-only mode. These were checked against each tool's own `--help` in December 2026. To review a screenshot or a folder, the agent needs to read files: for Claude Code, use `--tools "Read,Glob,Grep"`.
+
+No AI in your terminal? FLOWIE saves the prompt so you can paste it into any AI chat, then hand the answer back with `--answer <file>`.
+
+Running FLOWIE from inside an AI agent? If the agent says so (it sets `AI_AGENT`), FLOWIE tells it to answer the prompt itself.
 
 Two more questions you can ask your agent:
 - `npx flowie-check map` asks for the screens and the ways between them.

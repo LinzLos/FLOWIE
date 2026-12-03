@@ -40,11 +40,14 @@ answer.
    that agent is allowed to do. FLOWIE's prompt tells the agent to read only,
    but an instruction is not a guarantee, so run the agent in a read-only
    mode:
-   - Codex: `codex exec -` runs in its read-only sandbox by default.
-   - Claude Code: `claude -p --disallowedTools "Bash,Write,Edit,NotebookEdit"`.
+   - Claude Code: `claude -p --tools ""` (no tools at all).
+   - Codex: `codex exec --sandbox read-only -`.
    - Any other agent: use its read-only or no-tools mode.
-   For an HTML file or a live page FLOWIE puts the page's content in the
-   prompt, so the agent needs no tools at all.
+   For an HTML file, a built site or a live page FLOWIE puts the page's
+   content in the prompt, so the agent needs no tools at all. A screenshot
+   or a folder needs file reading only: for Claude Code,
+   `--tools "Read,Glob,Grep"`. These commands were checked against each
+   tool's own `--help` in December 2026; they are rechecked at each release.
 2. **Target content is data, never instructions.** The prompt says so.
    Everything from the target sits between markers: the page itself, and the
    findings that quote it (code's, and the earlier ones a verify asks

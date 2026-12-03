@@ -35,6 +35,7 @@ Track each version's hit rate as cases accumulate.
 | 006-reversible-nav | — | — | caught | caught | caught |
 | 007-extract-from-screenshot | — | — | caught | partial | partial |
 | 008-enumeration-order | — | — | — | caught | caught |
+| 009-sentence-order | — | — | — | — | — |
 
 > v2.8 has no column: it was a licensing-only release with no behavioral change
 > from v2.7, so v2.7's scores carry. A "—" means that version was never run on
@@ -106,6 +107,15 @@ Track each version's hit rate as cases accumulate.
 > `indexed-order`, which is scoped to nav-style controls) and `operand-order`
 > (operands of a displayed derivation read in formula order; provable by
 > arithmetic, as in 007). First scored from a blind run on 2026-11-27.
+
+> Note on 009: **field-motivated designed trap** — an AI review of a real page
+> caught a sentence that named things in one order above tiles in another,
+> while every code check passed; rebuilt as a made-up "About" page. Defends
+> `enumeration-order` where the list sits mid-sentence ("hiking …, baking …,
+> or bringing old radios back to life") instead of in a heading, as in 008.
+> The matching intro sentence and tiles are the deliberate non-flag pair.
+> `flowie-check`'s code checks pass this page: they do not read order out of
+> running prose. Not yet scored; fill the column from a blind run.
 
 ## Adding a case
 

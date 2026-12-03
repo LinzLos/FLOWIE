@@ -1,6 +1,6 @@
 {
   "name": "flowie-check",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "FLOWIE: checks that the parts of a web page agree with each other.",
   "type": "module",
   "bin": {

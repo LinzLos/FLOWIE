@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Report it privately: on this repository, open **Security → Report a vulnerability**. Please don't open a public issue for it.
+Report it privately: on this repository, open **Security → Report a vulnerability**. No GitHub account? Email flowie@zunigo.net. Please don't open a public issue for it.
 
 You can expect:
 

@@ -16,4 +16,4 @@ FLOWIE is for everyone who builds or reviews interfaces, whatever their backgrou
 
 ## If something goes wrong
 
-Contact the maintainer, @LinzLos, through GitHub, or use GitHub's **Report content** on the comment. Reports are handled privately. The maintainer may edit or remove comments, and block anyone who breaks this code.
+Email flowie@zunigo.net, or use GitHub's **Report content** on the comment. Reports are handled privately. The maintainer may edit or remove comments, and block anyone who breaks this code.

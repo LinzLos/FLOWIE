@@ -1,0 +1,37 @@
+# Issue form: FLOWIE did not run, or stopped with an error.
+name: Didn't run
+description: FLOWIE stopped with an error, or didn't start.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. This page is public: check what you paste for private addresses, names or keys first.
+  - type: input
+    id: version
+    attributes:
+      label: FLOWIE version
+      description: The output of `npx flowie-check --version`, if it gets that far
+      placeholder: 0.1.2
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      description: The output of `node -v`, and your operating system
+      placeholder: v24.1.0, macOS 15
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: The command you ran
+      placeholder: npx flowie-check dist/ /about
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What it printed
+      render: text
+    validations:
+      required: true

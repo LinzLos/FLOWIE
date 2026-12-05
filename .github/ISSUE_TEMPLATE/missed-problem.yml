@@ -1,0 +1,40 @@
+# Issue form: FLOWIE missed a real problem.
+name: Missed a real problem
+description: A page had a problem that FLOWIE didn't report.
+labels: [missed-problem]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. This page is public: please don't paste a private page, real names or anything from behind a sign-in. A few lines of made-up HTML that show the same thing are best.
+  - type: input
+    id: version
+    attributes:
+      label: FLOWIE version
+      description: The output of `npx flowie-check --version`
+      placeholder: 0.1.2
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem it missed
+      description: What a person would run into, in a sentence or two.
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How you ran it
+      options:
+        - Code checks only
+        - With --review (an AI agent)
+        - Pasted the script into an AI chat
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: A small made-up example (optional)
+      description: A few lines of HTML that have the same problem.
+      render: html

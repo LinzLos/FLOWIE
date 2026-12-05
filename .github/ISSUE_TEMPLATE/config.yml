@@ -1,0 +1,6 @@
+# The issue chooser: the three forms above, a blank issue for anything else, and the private route for security.
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/LinzLos/FLOWIE/security/advisories/new
+    about: Privately, never as a public issue.

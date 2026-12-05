@@ -50,5 +50,23 @@
   },
   "dependencies": {
     "parse5": "8.1.1"
-  }
+  },
+  "bugs": {
+    "url": "https://github.com/LinzLos/FLOWIE/issues"
+  },
+  "keywords": [
+    "ux",
+    "ui",
+    "usability",
+    "navigation",
+    "information-architecture",
+    "human-factors",
+    "lint",
+    "linter",
+    "cli",
+    "ci",
+    "ai-agents",
+    "llm",
+    "prototype"
+  ]
 }

@@ -7,6 +7,10 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- Ways to report what you find: three issue forms (flagged something
+  that's fine, missed a real problem, didn't run), a security policy with
+  private reporting, a contributing guide, a code of conduct and a pull
+  request template. The npm page links to the issues and lists keywords.
 - The README says what FLOWIE can read, in one table: a built site in any
   folder, a site running on your machine, an app with a sign-in, a
   screenshot or an idea. "Try it" no longer assumes `npm run build`. It

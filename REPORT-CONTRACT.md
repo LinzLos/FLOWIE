@@ -2,7 +2,7 @@
 
 **Contract version:** 1.2
 **Status:** the required output shape for every FLOWIE run — the code checks,
-the subagent, the sweep, and any manual run all emit to this.
+the AI review, and any manual run all emit to this.
 
 ## Why this exists
 

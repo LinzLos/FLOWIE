@@ -5,6 +5,12 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
+## Unreleased
+
+- The old `flowie` agent file (`.claude/agents/flowie.md`) is removed. It ran
+  the review before `flowie-check` existed; `flowie-check --review` does that
+  now, with any AI agent.
+
 ## flowie-check [0.1.1] — 2026-12-02
 
 - The README shows how to run FLOWIE on every push: one GitHub workflow that

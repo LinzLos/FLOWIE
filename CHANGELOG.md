@@ -7,6 +7,11 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- The README says what FLOWIE can read, in one table: a built site in any
+  folder, a site running on your machine, an app with a sign-in, a
+  screenshot or an idea. "Try it" no longer assumes `npm run build`. It
+  says FLOWIE has no account and no tracking, and how to report a false alarm or a
+  miss.
 - `flowie-check --version` prints the version, for bug reports.
 - A mistake (an unknown option, `verify` with no earlier review) is set apart
   and indented like every other message, instead of printed flush left.

@@ -7,6 +7,10 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- `flowie-check --version` prints the version, for bug reports.
+- A mistake (an unknown option, `verify` with no earlier review) is set apart
+  and indented like every other message, instead of printed flush left.
+  After an agent stops, one blank line comes before the results, not two.
 - A sign-in page is said plainly. When the page read asks for a password,
   the run says FLOWIE read the sign-in page only, not what is behind it,
   and points the AI review at the source folder instead. A clean result

@@ -9,6 +9,7 @@ import { COPY } from './report/copy.js'
 import { conform } from './report/conform.js'
 import { allReports, readReport } from './report/read.js'
 import { renderReport } from './report/render.js'
+import { toolVersion } from './report/versions.js'
 import type { Finding, Report } from './report/types.js'
 import { foundBy, isWarning, nothingChecked } from './report/verdict.js'
 import { askAgent, lastLines } from './review/agent.js'
@@ -27,6 +28,7 @@ const USAGE = `Usage:
   flowie-check map [target]...
   flowie-check report <saved-report> [--out <file>]
   flowie-check validate <saved-report>...
+  flowie-check --version
 
 Code checks (the first form). Checks one or more pages with code: HTML files,
 or live URLs opened in a browser already on this machine (nothing is clicked).
@@ -232,7 +234,6 @@ async function answerTo(
     // What it answered before it failed is kept too, so the run can be read afterwards.
     if (answer.text.trim()) writeSafely(answerPath, answer.text)
     waiting.end(COPY.agentStopped)
-    console.log()
     const last = lastLines(answer.log)
     const said = last.length ? [COPY.agentLastLines, ...last.map((line) => `  ${line}`)] : []
     const failed = [COPY.reviewFailed(answer.why), ...said, COPY.agentLog(shown(logPath))]
@@ -384,6 +385,11 @@ async function main(argv: string[]): Promise<number> {
     console.log(USAGE)
     return 0
   }
+  // The version alone, so it can be pasted into a bug report or read by a script.
+  if (argv.includes('--version')) {
+    console.log(toolVersion())
+    return 0
+  }
   const args = parse(argv)
   const [first, ...rest] = args.words
   // Nothing named to check: use the built site in the folder the command ran in, and say which folder it used.
@@ -421,7 +427,14 @@ main(process.argv.slice(2)).then(
     process.exitCode = code
   },
   (error: unknown) => {
-    console.error(error instanceof Error ? error.message : String(error))
+    // Set apart and indented like every other message, so it reads as FLOWIE speaking, not as a crash.
+    const message = withoutControls(error instanceof Error ? error.message : String(error))
+    console.error(
+      `\n${message
+        .split('\n')
+        .map((line) => `  ${line}`)
+        .join('\n')}\n`,
+    )
     process.exitCode = NOT_CHECKED
   },
 )

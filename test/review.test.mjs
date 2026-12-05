@@ -334,3 +334,8 @@ test('while the agent works, the counter goes up and the line under it changes e
   assert.equal(waitingFrame(65)[0], '  Waiting for your agent… 65s')
   assert.equal(waitingFrame(40)[1], waitingFrame(0)[1], 'the lines come round again')
 })
+
+test('after an agent stops, one blank line comes before the results, not two', () => {
+  const { text } = run(folder(), FAILING, '--review', '--agent', agent('silent'))
+  assert.match(text, /Waiting for your agent… stopped\.\n\n {2}FLOWIE · /)
+})

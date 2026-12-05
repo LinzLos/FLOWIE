@@ -142,6 +142,7 @@ export function takeReview(
     checks: code.checks,
     ...(code.pages ? { pages: code.pages } : {}),
     ...(code.unchecked ? { unchecked: code.unchecked } : {}),
+    ...(code.sign_in ? { sign_in: code.sign_in } : {}),
   }
   // The two halves each passed, so this should never happen. If it does, the AI half is turned away
   // and the code checks' report stands, so a code failure is never hidden behind a tool error.

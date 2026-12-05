@@ -7,6 +7,13 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- A sign-in page is said plainly. When the page read asks for a password,
+  the run says FLOWIE read the sign-in page only, not what is behind it,
+  and points the AI review at the source folder instead. A clean result
+  reads "Passed, but only a sign-in page was read", not a plain pass. It
+  still exits 0, since the sign-in page may be what you meant to check,
+  and a problem on it still fails the run. Reports record it in a new
+  optional field, `sign_in`, so the report contract is now 1.3.
 - The old `flowie` agent file (`.claude/agents/flowie.md`) is removed. It ran
   the review before `flowie-check` existed; `flowie-check --review` does that
   now, with any AI agent.

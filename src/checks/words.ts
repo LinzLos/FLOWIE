@@ -67,6 +67,10 @@ export const WORDS = {
     `Read ${pages} ${page.kind === 'file' ? 'files' : 'pages in a browser'}. Found ${count(groups, 'menu or tab strip', 'menus or tab strips')}, ${count(links, 'link')} and ${count(headings, 'heading')}.`,
   nothingOn: (names: string[]) => `Nothing to check on: ${names.join(', ')}.`,
   nothingOnAny: 'Nothing on these pages for this rule to check.',
+  signIn: (signIn: number, pages: number) =>
+    pages === 1
+      ? 'The page asks for a password, so FLOWIE read the sign-in page only, not what is behind it.'
+      : `${signIn} of ${pages} pages ask for a password: FLOWIE read those sign-in pages only, not what is behind them.`,
   failedOn: (failed: number, pages: number) => `Problems on ${failed} of ${pages} pages.`,
   builtByScriptMany: (files: number) =>
     files === 1

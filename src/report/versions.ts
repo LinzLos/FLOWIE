@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 
 /** The version of REPORT-CONTRACT.md this tool writes and asks an agent to write. */
-export const CONTRACT_VERSION = '1.2'
+export const CONTRACT_VERSION = '1.3'
 
 const root = (path: string) =>
   JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')) as Record<

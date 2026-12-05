@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- A made-up app's sign-in page: the only page of the app FLOWIE can open without an account. -->
+<meta charset="utf-8">
+<title>Sign in · Pantry</title>
+<main>
+  <h1>Sign in to Pantry</h1>
+  <form action="/session" method="post">
+    <label>Email <input type="email" name="email" autocomplete="username"></label>
+    <label>Password <input type="password" name="password" autocomplete="current-password"></label>
+    <button type="submit">Sign in</button>
+  </form>
+  <p><a href="/forgot">Forgot your password?</a> · <a href="/join">Create an account</a></p>
+</main>

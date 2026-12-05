@@ -1,0 +1,72 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.3",
+  "target": "test/pages/sign-in.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "tool_version": "",
+  "invariant_failures": 0,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0
+  },
+  "findings": [],
+  "coverage": "Read 1 file: sign-in.html. Found 0 menus or tab strips, 2 links and 1 heading. The page asks for a password, so FLOWIE read the sign-in page only, not what is behind it.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "count-parity",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "indexed-order",
+      "status": "nothing-to-check",
+      "summary": "No menu or tabs here point to a part of this page."
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "2 links. Each has an address.",
+          "where": "Whole page · sign-in.html"
+        }
+      ]
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "nothing-to-check",
+      "summary": "No heading here names two or more things that appear below it."
+    },
+    {
+      "rule": "operand-order",
+      "status": "nothing-to-check",
+      "summary": "No formula is printed here beside its inputs."
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ],
+  "sign_in": [
+    "sign-in.html"
+  ]
+}

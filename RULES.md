@@ -142,4 +142,4 @@ Checked by: the AI review (`--review`). It never fails the run.
 
 - Order is read from the page's code, not from where CSS moves things on screen.
 - A letter in its own tag (`<span>S</span>ettings`) reads as a separate word.
-- An address that sends you to a sign-in page is checked as if it were the page.
+- A sign-in page is recognised by its password field, and only that page is read. A sign-in with no password field (an emailed link, "Continue with Google") is checked as if it were the page.

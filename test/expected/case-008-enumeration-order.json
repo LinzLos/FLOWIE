@@ -1,7 +1,7 @@
 {
   "tool": "FLOWIE",
   "script_version": "",
-  "contract_version": "1.2",
+  "contract_version": "1.3",
   "target": "cases/008-enumeration-order/input.html",
   "target_type": "files",
   "lens": "all",

@@ -5,6 +5,32 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
+## flowie-check [0.1.2] — 2026-12-05
+
+- A sign-in page is said plainly. When the page read asks for a password,
+  the run says FLOWIE read the sign-in page only, not what is behind it,
+  and points the AI review at the source folder instead. A clean result
+  reads "Passed, but only a sign-in page was read", not a plain pass. It
+  still exits 0, since the sign-in page may be what you meant to check,
+  and a problem on it still fails the run. Reports record it in a new
+  optional field, `sign_in`, so the report contract is now 1.3.
+- The README says what FLOWIE can read, in one table: a built site in any
+  folder, a site running on your machine, an app with a sign-in, a
+  screenshot or an idea. "Try it" no longer assumes `npm run build`. It
+  says FLOWIE has no account and no tracking, and how to report a false
+  alarm or a miss.
+- Ways to report what you find: three issue forms (flagged something
+  that's fine, missed a real problem, didn't run), a security policy with
+  private reporting, a contributing guide, a code of conduct and a pull
+  request template. The npm page links to the issues and lists keywords.
+- `flowie-check --version` prints the version, for bug reports.
+- A mistake (an unknown option, `verify` with no earlier review) is set apart
+  and indented like every other message, instead of printed flush left.
+  After an agent stops, one blank line comes before the results, not two.
+- The old `flowie` agent file (`.claude/agents/flowie.md`) is removed. It ran
+  the review before `flowie-check` existed; `flowie-check --review` does that
+  now, with any AI agent.
+
 ## flowie-check [0.1.1] — 2026-12-02
 
 - The README shows how to run FLOWIE on every push: one GitHub workflow that

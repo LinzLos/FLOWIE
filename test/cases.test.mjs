@@ -22,6 +22,7 @@ const PAGES = {
   'section-labels': 'test/pages/section-labels.html',
   'plain-list': 'test/pages/plain-list.html',
   'edge-cases': 'test/pages/edge-cases.html',
+  'sign-in': 'test/pages/sign-in.html',
 }
 const WHEN = '2026-01-01T09:00:00+00:00'
 
@@ -231,4 +232,53 @@ test('a word with an apostrophe is one word: "Don\'t" is not "Don" and "t"', asy
     extra: ['now'],
   })
   assert.deepEqual(compareLabel('Don’t panic', 'don’t PANIC'), { kind: 'same' })
+})
+
+test('a sign-in page passes, but says only the sign-in page was read', () => {
+  const page = 'test/pages/sign-in.html'
+  const report = checkFile(page, page, WHEN)
+  assert.deepEqual(report.sign_in, ['sign-in.html'])
+  assert.match(report.coverage, /asks for a password, so FLOWIE read the sign-in page only/)
+  const html = renderReport(report)
+  assert.match(html, /Passed, but only a sign-in page was read/)
+  assert.match(html, /npx flowie-check &lt;source folder&gt; --review/)
+  assert.doesNotMatch(html, /npx flowie-check test\/pages\/sign-in\.html --review/)
+
+  const out = mkdtempSync(join(tmpdir(), 'flowie-sign-in-'))
+  const run = spawnSync('node', ['dist/cli.js', page, '--out', out], { encoding: 'utf8' })
+  assert.equal(run.status, 0, 'a sign-in page may be what the person meant to check')
+  assert.match(run.stdout, /! This page asks for a password\. FLOWIE read this page only/)
+  assert.match(run.stdout, /npx flowie-check <source folder> --review/)
+  assert.match(run.stdout, /! Passed, but only a sign-in page was read/)
+  assert.doesNotMatch(
+    run.stdout,
+    /rules need an AI agent/,
+    'no hint to review the sign-in page itself',
+  )
+})
+
+test('a problem on a sign-in page still fails the run', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-sign-in-'))
+  const page = join(dir, 'broken.html')
+  writeFileSync(page, '<input type="PASSWORD"><a href="#nowhere">Help</a>')
+  const run = spawnSync('node', ['dist/cli.js', page, '--out', join(dir, 'out')], {
+    encoding: 'utf8',
+  })
+  assert.equal(run.status, 1)
+  assert.match(run.stdout, /This page asks for a password/)
+  assert.match(run.stdout, /✗ Failed: code found 1 error/)
+})
+
+test('of several pages, only the sign-in ones are named, and the headline stays a plain pass', () => {
+  const pages = ['test/pages/sign-in.html', 'test/pages/clean.html']
+  const report = checkFiles(pages, WHEN)
+  assert.deepEqual(report.sign_in, ['test/pages/sign-in.html'], 'named as in the pages list')
+  assert.ok(report.pages.includes(report.sign_in[0]))
+  assert.match(report.coverage, /1 of 2 pages ask for a password/)
+  assert.doesNotMatch(renderReport(report), /only a sign-in page was read/)
+})
+
+test('a page with no password field is never called a sign-in', () => {
+  const page = 'test/pages/clean.html'
+  assert.equal(checkFile(page, page, WHEN).sign_in, undefined)
 })

@@ -20,7 +20,7 @@ const ORDER = [
   ...['engine', 'tool_version'],
   ...ENVELOPE.slice(7),
   ...BODY,
-  ...['checks', 'pages', 'unchecked', 'since'],
+  ...['checks', 'pages', 'unchecked', 'sign_in', 'since'],
 ]
 const MODEL_SECTIONS = ['contract', 'verified_clean']
 const FINDING = [
@@ -116,6 +116,12 @@ export function conform(input: unknown): Conformance {
     problems.push(`lens ${show(report.lens)} is not in the contract's list`)
   if (typeof report.timestamp !== 'string' || !ISO_8601.test(report.timestamp))
     problems.push(`timestamp ${show(report.timestamp)} is not ISO 8601`)
+  const signIn = report.sign_in
+  if (
+    signIn !== undefined &&
+    !(Array.isArray(signIn) && signIn.every((page) => typeof page === 'string'))
+  )
+    problems.push(`sign_in ${show(signIn)} is not a list of pages`)
 
   let findings: Json[] = []
   if (Array.isArray(report.findings)) {

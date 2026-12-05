@@ -1,8 +1,8 @@
 # FLOWIE Report Contract
 
-**Contract version:** 1.2
+**Contract version:** 1.3
 **Status:** the required output shape for every FLOWIE run — the code checks,
-the subagent, the sweep, and any manual run all emit to this.
+the AI review, and any manual run all emit to this.
 
 ## Why this exists
 
@@ -16,6 +16,11 @@ One structured output, three payoffs:
 
 Freeform prose is the thing this replaces. If a finding isn't in this shape,
 it isn't a FLOWIE finding yet.
+
+**Changed in 1.3 (2026-12-05):** a run that read a sign-in page says so, in
+`sign_in` (§5a), so a clean result on a sign-in page is not taken for a clean
+app. Optional and written by code only; reports that declare 1.0 to 1.2 are
+still read as they declared.
 
 **Changed in 1.2 (2026-11-27):** a report now says what ran — the code
 checks, a model, or both in one run (`engine`, §1) — and a run that used code
@@ -177,6 +182,11 @@ had anything to look at. Those are not clean pages and must not be shown as
 clean. A run of one page of a built site lists that page too, since every page
 of a site has the same target; its findings need no `page` of their own.
 
+A run that read a page asking for a password lists it in `sign_in` (1.3), an
+array of page names, after `unchecked`. FLOWIE read the sign-in page, not what
+is behind it, so a pass covers that page only and must be shown that way.
+Written by code, from the page's password field; a model never writes it.
+
 A run that found an earlier run of the same target to compare with may add
 `since`, after those: `previous` (the earlier run's timestamp), `fixed` (the
 earlier findings this run no longer has, each with `invariant`, `defect`,
@@ -200,7 +210,7 @@ The report is a JSON object. The human/HTML report is rendered from it.
 {
   "tool": "FLOWIE",
   "script_version": "2.10",
-  "contract_version": "1.2",
+  "contract_version": "1.3",
   "target": "https://example.app/dashboard",
   "target_type": "url",
   "lens": "all",
@@ -251,7 +261,7 @@ The report is a JSON object. The human/HTML report is rendered from it.
 ## 7. Human form (rendered from the JSON)
 
 ```
-FLOWIE REPORT · script v2.10 · contract v1.2
+FLOWIE REPORT · script v2.10 · contract v1.3
 target: https://example.app/dashboard (url) · lens: all
 INVARIANT FAILURES: 2   (critical 1 · high 0 · medium 1 · low 0)
 —

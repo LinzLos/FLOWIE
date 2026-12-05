@@ -83,6 +83,8 @@ export interface Report {
   pages?: string[]
   /** Pages of a several-page run on which no rule had anything to look at. They are not clean pages. */
   unchecked?: string[]
+  /** Pages that ask for a password: FLOWIE read the sign-in page, not what is behind it. Written by code, contract 1.3. */
+  sign_in?: string[]
   /** Present when an earlier run of the same target was found to compare with. */
   since?: Since
 }

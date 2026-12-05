@@ -10,6 +10,7 @@ import {
   modelRan,
   nothingChecked,
   nowChanged,
+  onlySignIn,
 } from './report/verdict.js'
 
 export interface Summary {
@@ -173,6 +174,14 @@ function codeSection(report: Report, findings: Finding[], ai: boolean): string[]
   const failedFirst = tally[0]?.endsWith(' failed') ? 1 : 0
   if (warned) tally.splice(failedFirst, 0, `${warned} ${COPY.tallyWarnings}`)
   lines.push(`    ${faint(`${COPY.tallyRules} ${tally.join(' · ')}`)}`)
+  // A sign-in page is said plainly, so a pass is not taken for a pass on the whole app.
+  const signIn = report.sign_in?.length ?? 0
+  if (signIn)
+    lines.push(
+      `  ${yellow('!')} ${COPY.signInNotice(signIn, Math.max(pages.length, 1))}`,
+      `    ${COPY.signInHint}`,
+      `      ${COPY.signInCommand}`,
+    )
   // An empty read says what it read, so the reason is on screen and not only in the report.
   if (empty && report.coverage)
     lines.push(...wrap(report.coverage, width() - 4).map((line) => `    ${line}`))
@@ -217,6 +226,7 @@ function verdict(report: Report, found: Finding[], summary: Summary): string {
     return allowEmpty
       ? `${green('✓')} ${COPY.verdictEmptyAllowed}`
       : `${yellow('–')} ${bold(COPY.notAPass)}`
+  if (onlySignIn(report)) return `${yellow('!')} ${bold(COPY.verdictSignInOnly)}`
   return `${green('✓')} ${bold(COPY.verdictPassed)}`
 }
 
@@ -322,7 +332,8 @@ export function terminalSummary(report: Report, summary: Summary): string {
   for (const note of summary.notes ?? []) lines.push(`  ${note}`, '')
 
   const waiting = (report.checks ?? []).filter((result) => result.status === 'not-checked').length
-  if (waiting && !ai && !summary.asked)
+  // On a sign-in page the hint above already says where an AI review helps: the source, not this page.
+  if (waiting && !ai && !summary.asked && !report.sign_in?.length)
     lines.push(`  ${COPY.terminalWaiting(waiting)}`, `    ${COPY.reviewCommand(summary.typed)}`, '')
 
   lines.push(

@@ -164,11 +164,21 @@ function coverageOf(pages: Page[], groups: Group[][], empty: Page[]): string {
       : WORDS.readMany(pages[0]!, pages.length, menus, links, headings),
   ]
   if (pages.length > 1 && empty.length) parts.push(WORDS.nothingOn(empty.map((page) => page.name)))
+  const signIn = pages.filter(asksForPassword).length
+  if (signIn) parts.push(WORDS.signIn(signIn, pages.length))
   const scripted = pages.filter(builtByScript)
   if (scripted.length)
     parts.push(pages.length === 1 ? WORDS.builtByScript : WORDS.builtByScriptMany(scripted.length))
   return parts.join(' ')
 }
+
+/**
+ * True when the page asks for a password: a sign-in page. What is behind it was not read, so a clean
+ * result here says nothing about the app. A password field is a plain fact in the HTML, the same on
+ * every run; a sign-in with no password field (an emailed link, "Continue with Google") is not seen.
+ */
+const asksForPassword = (page: Page) =>
+  page.all.some((el) => el.tag === 'input' && el.attrs.type?.trim().toLowerCase() === 'password')
 
 /** One rule's result over several pages: failed if any page failed, passed if any passed, otherwise nothing to check. */
 function combine(rule: string, results: { page: Page; result: RuleResult }[], many: boolean) {
@@ -236,6 +246,7 @@ function checkPages(
 
   // Worst first, as the contract asks. The sort is stable, so equal findings keep rule and page order.
   const unchecked = pages.filter((page) => !looked.has(page))
+  const signIn = pages.filter(asksForPassword).map((page) => page.name)
   const findings = [...found]
     .sort((a, b) => RANK[b.severity] - RANK[a.severity])
     .map((finding, index) => ({ id: `F${index + 1}`, ...finding }))
@@ -259,5 +270,6 @@ function checkPages(
     checks,
     ...(listed ? { pages: listed } : {}),
     ...(many && unchecked.length ? { unchecked: unchecked.map((page) => page.name) } : {}),
+    ...(signIn.length ? { sign_in: signIn } : {}),
   }
 }

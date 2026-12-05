@@ -186,6 +186,14 @@ export const COPY = {
   verdictFailed: (errors: number, warnings: number) =>
     `Failed: code found ${plural(errors, '1 error', `${errors} errors`)}${warnings ? ` and ${plural(warnings, '1 warning', `${warnings} warnings`)}` : ''}`,
   verdictPassed: 'Passed: code found no problems',
+  // A sign-in page: what is behind it was not read, so the pass is named for what it covers.
+  verdictSignInOnly: 'Passed, but only a sign-in page was read',
+  signInNotice: (signIn: number, pages: number) =>
+    pages <= 1
+      ? 'This page asks for a password. FLOWIE read this page only, not what is behind the sign-in.'
+      : `${signIn} of ${pages} pages ask for a password. FLOWIE read those pages only, not what is behind the sign-in.`,
+  signInHint: 'To review the screens behind it, point the AI review at your source folder:',
+  signInCommand: 'npx flowie-check <source folder> --review',
   verdictPassedWarnings: (warnings: number) =>
     `Passed with ${plural(warnings, '1 warning', `${warnings} warnings`)}`,
   verdictStrict: (warnings: number) =>

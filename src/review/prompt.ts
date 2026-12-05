@@ -183,7 +183,7 @@ const BEFORE_YOU_ANSWER = `Before you answer, check each of these:
 - Findings are listed worst first.
 - "contract" and "verified_clean" each hold at least one line, also when there are no findings.
 - "coverage" says what you read, how sure you are, and what you could not reach.
-- Leave out "tool_version", "checks", "pages", "unchecked" and "since", and "key" on a finding. Code writes those.`
+- Leave out "tool_version", "checks", "pages", "unchecked", "sign_in" and "since", and "key" on a finding. Code writes those.`
 
 function reviewText(ask: Ask, version: string, mark: string): string {
   const lens =

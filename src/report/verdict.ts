@@ -9,6 +9,12 @@ export function nothingChecked(report: Report): boolean {
   return ran.length > 0 && ran.every((result) => result.status === 'nothing-to-check')
 }
 
+/** True when every page read was a sign-in page, so a clean result covers the sign-in only. */
+export function onlySignIn(report: Report): boolean {
+  const signIn = report.sign_in?.length ?? 0
+  return signIn > 0 && signIn >= Math.max(report.pages?.length ?? 0, 1)
+}
+
 /**
  * A warning: a problem the code checks found that is reported, listed and tracked until fixed, but
  * does not fail the build unless the run asks for that (--strict). It is a finding of severity low.

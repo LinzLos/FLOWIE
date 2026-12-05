@@ -8,10 +8,9 @@ AI agents build screens fast. They also ship menus that skip a section, tabs tha
 - **A report you can act on.** What's wrong, where, and a suggested change.
 - **Your own AI agent, if you want it.** Add a review grounded in human-factors research.
 
-Try it on your site:
+Try it on your site. Build it the way you usually do, then:
 
 ```bash
-npm run build
 npx flowie-check
 ```
 
@@ -55,11 +54,25 @@ npx flowie-check page.html                      # an HTML file
 
 With nothing named, FLOWIE looks for your built site in `dist/`, `build/` or `out/`. Name the pages by the end of their address. Name none and it checks the home page.
 
+### What FLOWIE can read
+
+| You have | Run | Checked by |
+| --- | --- | --- |
+| A built site in `dist/`, `build/` or `out/` | `npx flowie-check` | Code |
+| A built site in another folder (`public/`, `_site/`) | `npx flowie-check public/` | Code |
+| A site that runs as a server | Start it, then `npx flowie-check http://localhost:3000` | Code |
+| An app with a sign-in | Its address for the sign-in page; `npx flowie-check src/ --review` for the screens behind it | Code, then your AI |
+| A screenshot, a sketch or a written idea | `npx flowie-check flow.png --review` | Your AI |
+
+Code checks any page it can open, the same way every time. Behind a sign-in, or before anything is built, your AI reads the source, the screenshot or the idea instead. FLOWIE says when the page it read is a sign-in page, so a pass is never mistaken for a pass on the whole app.
+
 It prints what it found and saves a report page to `.flowie/`, with every problem and a suggested fix. Each run says what changed since the last one. An error fails the run; a warning is shown and fails it only with `--strict`.
 
 ![FLOWIE in a terminal: each problem on one line with where it is, and the verdict last](docs/terminal.png)
 
-Needs Node 20 or later, and Chrome or Chromium for built sites and live pages. Nothing is clicked. A built site is served on your machine only, and the browser is kept off the internet.
+Needs Node 20 or later, and Chrome, Edge, Brave or Chromium for built sites and live pages. Nothing is clicked. A built site is served on your machine only, and the browser is kept off the internet.
+
+No account and no tracking. FLOWIE contacts only the pages you name, and the AI tool you name when you ask for a review. Reports and run history stay in `.flowie/` on your machine.
 
 ## On every push
 
@@ -135,6 +148,8 @@ Paste the review script from [`scripts/versions/`](scripts/versions/) into ChatG
 
 ---
 
-The `flowie-check` program is licensed [Apache 2.0](LICENSE); the review script in [`scripts/versions/`](scripts/versions/) is licensed [CC BY 4.0](scripts/versions/LICENSE). Both ask that you credit the author: see [`NOTICE`](NOTICE). Feedback welcome.
+The `flowie-check` program is licensed [Apache 2.0](LICENSE); the review script in [`scripts/versions/`](scripts/versions/) is licensed [CC BY 4.0](scripts/versions/LICENSE). Both ask that you credit the author: see [`NOTICE`](NOTICE).
+
+Something flagged that's fine, or a problem it missed? [Open an issue](https://github.com/LinzLos/FLOWIE/issues/new/choose). Real misses help shape new rules and regression cases.
 
 The review applies Shneiderman's Eight Golden Rules (Shneiderman and Plaisant, *Designing the User Interface*) and the 13 principles of display design (Wickens, Lee, Liu and Gordon-Becker, *An Introduction to Human Factors Engineering*). FLOWIE's rules and method are original.

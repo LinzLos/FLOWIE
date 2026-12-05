@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { checkFile } from '../dist/checks/run.js'
 import { conform } from '../dist/report/conform.js'
 import { RULES } from '../dist/report/rules.js'
 
@@ -91,4 +92,13 @@ test('validate: 0 when every report follows the contract, 1 when one breaks it, 
   assert.equal(mixed.stdout.match(/^ {2}[✓✗] /gm).length, 2)
 
   assert.equal(validate('CHANGELOG.md').status, 2)
+})
+
+test('sign_in, when present, is a list of pages', () => {
+  const page = 'test/pages/sign-in.html'
+  const report = checkFile(page, page, '2026-01-01T09:00:00+00:00')
+  assert.deepEqual(conform(report).problems, [])
+  assert.deepEqual(conform({ ...report, sign_in: 'sign-in.html' }).problems, [
+    'sign_in "sign-in.html" is not a list of pages',
+  ])
 })

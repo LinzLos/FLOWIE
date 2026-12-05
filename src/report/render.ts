@@ -4,7 +4,15 @@ import { conform } from './conform.js'
 import { COPY, SOURCES, type Source } from './copy.js'
 import { RULES, holdsFor, titleFor } from './rules.js'
 import type { Finding, Report, RuleResult, Severity } from './types.js'
-import { codeRan, foundBy, isWarning, modelRan, nothingChecked, nowChanged } from './verdict.js'
+import {
+  codeRan,
+  foundBy,
+  isWarning,
+  modelRan,
+  nothingChecked,
+  nowChanged,
+  onlySignIn,
+} from './verdict.js'
 
 /** Lists longer than this show the first few and a "Show all" button. */
 const LIST_LIMIT = 10
@@ -364,8 +372,8 @@ function aiSection(report: Report, facts: Finding[], review: Finding[]): string 
             ${numbered(waiting)}
           </div>
           <div class="report-line">
-            <span>${COPY.toRun}</span>
-            <code class="report-code">${escapeHtml(COPY.reviewCommand(report.target))}</code>
+            <span>${onlySignIn(report) ? COPY.signInHint : COPY.toRun}</span>
+            <code class="report-code">${escapeHtml(onlySignIn(report) ? COPY.signInCommand : COPY.reviewCommand(report.target))}</code>
           </div>`
     return section(COPY.sectionAi, `<span class="tag">${COPY.tagNotRun}</span>`, descAi, [
       group(true, COPY.groupAiRules, waiting.length, body, 'muted'),
@@ -496,6 +504,10 @@ export function renderReport(report: Report): string {
     // Nothing looked at is not the same as nothing wrong.
     const unchecked = report.unchecked?.length ?? 0
     verdict = unchecked ? COPY.nothingOnSome(unchecked, pages.length, source) : COPY.nothingToCheck
+    tone = 'info'
+  } else if (onlySignIn(report)) {
+    // A clean sign-in page says nothing about the app behind it, so the headline says what it covers.
+    verdict = COPY.verdictSignInOnly
     tone = 'info'
   } else {
     verdict = COPY.noProblems

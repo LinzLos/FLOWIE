@@ -1,6 +1,6 @@
 {
   "name": "flowie-check",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "FLOWIE: checks that the parts of a web page agree with each other.",
   "type": "module",
   "bin": {
@@ -50,5 +50,23 @@
   },
   "dependencies": {
     "parse5": "8.1.1"
-  }
+  },
+  "bugs": {
+    "url": "https://github.com/LinzLos/FLOWIE/issues"
+  },
+  "keywords": [
+    "ux",
+    "ui",
+    "usability",
+    "navigation",
+    "information-architecture",
+    "human-factors",
+    "lint",
+    "linter",
+    "cli",
+    "ci",
+    "ai-agents",
+    "llm",
+    "prototype"
+  ]
 }

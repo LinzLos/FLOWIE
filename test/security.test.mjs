@@ -352,3 +352,13 @@ test("a page cannot pose as FLOWIE's script or contract in the prompt", () => {
     assert.doesNotMatch(prompt.split('## The target')[0], /\[\[flowie-script start\]\]/, mode)
   }
 })
+
+test('a long page of plain words is checked in moments, not minutes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-long-'))
+  const page = join(dir, 'page.html')
+  // 300,000 characters of words with no formula: before, the formula search alone took minutes.
+  writeFileSync(page, `<main><p>${'word '.repeat(60_000)}</p><p>Net = In − Out</p></main>`)
+  const started = Date.now()
+  checkFile(page, page, '2026-01-01T09:00:00+00:00')
+  assert.ok(Date.now() - started < 3000, `took ${Date.now() - started} ms`)
+})

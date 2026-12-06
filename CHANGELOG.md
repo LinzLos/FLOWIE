@@ -7,6 +7,10 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- A long page of plain words no longer stalls a run. The search for a
+  printed formula ("Net = In − Out") slowed sharply with text length: a
+  page of 60,000 characters took ten seconds, and longer ones minutes.
+  It now looks only near each "=", and that page takes a moment.
 - Every rule reads an in-page link the same way. A menu's "Top" link, or
   an entry that goes to an old-style `<a name>` marker, was an error
   ("has no section"); it now counts as somewhere to go. A link whose name

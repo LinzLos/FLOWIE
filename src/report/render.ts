@@ -183,10 +183,14 @@ const NO_MARKS: Marks = { added: new Set(), changed: new Set() }
 /** Findings gathered under their rule, worst rule first, then the rule with the most. */
 function byRule(findings: Finding[]): [string, Finding[]][] {
   const groups = new Map<string, Finding[]>()
+  // Added in place and compared one by one, so a page with many thousands of findings stays quick.
   for (const finding of findings) {
-    groups.set(finding.invariant, [...(groups.get(finding.invariant) ?? []), finding])
+    const list = groups.get(finding.invariant)
+    if (list) list.push(finding)
+    else groups.set(finding.invariant, [finding])
   }
-  const worst = (list: Finding[]) => Math.max(...list.map((finding) => RANK[finding.severity] ?? 0))
+  const worst = (list: Finding[]) =>
+    list.reduce((most, finding) => Math.max(most, RANK[finding.severity] ?? 0), 0)
   return [...groups.entries()].sort(([, a], [, b]) => worst(b) - worst(a) || b.length - a.length)
 }
 

@@ -246,9 +246,9 @@ function checkPages(
     const results = pages.map((page, index) => {
       const outcome = check(page, groups[index]!)
       if (outcome.result.status !== 'nothing-to-check') looked.add(page)
-      found.push(
-        ...outcome.findings.map((finding) => (many ? onPage(finding, page.name) : finding)),
-      )
+      // One at a time: spreading a very long list into one call overflows the stack.
+      for (const finding of outcome.findings)
+        found.push(many ? onPage(finding, page.name) : finding)
       return { page, result: outcome.result }
     })
     checks.push(combine(rule.name, results, many))

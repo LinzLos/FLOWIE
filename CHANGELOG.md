@@ -7,6 +7,9 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- A page with a huge number of problems fails, instead of crashing. Above
+  about 120,000 findings the run ended with an error (exit 2) instead of
+  failing (exit 1). 200,000 broken links now fail in about 3 seconds.
 - A command FLOWIE suggests works when copied. The report page joined
   several files with a comma (`a.html, b.html --review`); every suggested
   command dropped `--out`, so `verify` and `--answer` could not find the

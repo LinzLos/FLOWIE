@@ -168,7 +168,9 @@ export function compare(previous: Report, current: Report): Since {
   const before = new Map<string, Finding[]>()
   for (const finding of comparable(previous)) {
     const key = keyOf(previous, finding)
-    before.set(key, [...(before.get(key) ?? []), finding])
+    const same = before.get(key)
+    if (same) same.push(finding)
+    else before.set(key, [finding])
   }
 
   const added: string[] = []

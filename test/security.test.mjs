@@ -362,3 +362,15 @@ test('a long page of plain words is checked in moments, not minutes', () => {
   checkFile(page, page, '2026-01-01T09:00:00+00:00')
   assert.ok(Date.now() - started < 3000, `took ${Date.now() - started} ms`)
 })
+
+test('a page with a huge number of problems fails, never crashes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-many-'))
+  const page = join(dir, 'page.html')
+  writeFileSync(page, `<main>${'<a href="#">x</a>'.repeat(150_000)}</main>`)
+  const run = spawnSync('node', ['dist/cli.js', page, '--out', join(dir, 'out')], {
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+  })
+  assert.equal(run.status, 1, run.stderr)
+  assert.match(run.stdout, /✗ Failed: code found 150000 errors/)
+})

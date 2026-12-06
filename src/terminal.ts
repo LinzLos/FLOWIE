@@ -107,7 +107,7 @@ function listed(findings: Finding[], report: Report, byCode: boolean): string[] 
     }
   })
   // The places line up in one column when every problem and its place fit on a line.
-  const column = Math.max(...rows.map((row) => row.length), 0)
+  const column = rows.reduce((most, row) => Math.max(most, row.length), 0)
   const together = rows.every((row) => column + 2 + row.place.length <= room)
 
   const lines: string[] = []
@@ -157,7 +157,7 @@ function codeSection(report: Report, findings: Finding[], ai: boolean): string[]
       ? COPY.nothingToCheck
       : COPY.noProblems
   const lines = [`  ${bold(COPY.sectionCode)} · ${found.toLowerCase()} · ${COPY.codeDecides}`]
-  lines.push(...listed(findings, report, true))
+  for (const line of listed(findings, report, true)) lines.push(line)
 
   const checks = report.checks ?? []
   // A rule whose code findings are all warnings is "failed" in the report's own terms; here it is said plainly.
@@ -211,7 +211,7 @@ function aiSection(report: Report, summary: Summary): string[] {
     report.findings.length - report.findings.filter((f) => f.kind === 'deterministic').length
   const found = facts.length ? COPY.problems(facts.length) : COPY.noProblems
   const lines = [`  ${bold(COPY.sectionAi)} · ${found.toLowerCase()} · ${COPY.aiNeverDecides}`]
-  lines.push(...listed(facts, report, false))
+  for (const line of listed(facts, report, false)) lines.push(line)
   if (opinions) lines.push(`  ${faint('◦')} ${COPY.opinionsInReport(opinions)}`)
   lines.push(`    ${faint(oneLine(COPY.aiBy(summary.ran)))}`)
   return lines
@@ -330,8 +330,9 @@ export function terminalSummary(report: Report, summary: Summary): string {
     `  ${bold('FLOWIE')} · ${what}${pages.length > 1 ? ` · ${pages.length} pages` : ''}`,
     '',
   ]
-  if (code) lines.push(...codeSection(report, codeFindings, ai), '')
-  if (ai) lines.push(...aiSection(report, summary), '')
+  // Line by line: a very long list spread into one call overflows the stack.
+  if (code) for (const line of [...codeSection(report, codeFindings, ai), '']) lines.push(line)
+  if (ai) for (const line of [...aiSection(report, summary), '']) lines.push(line)
   for (const note of summary.notes ?? []) lines.push(`  ${note}`, '')
 
   const waiting = (report.checks ?? []).filter((result) => result.status === 'not-checked').length

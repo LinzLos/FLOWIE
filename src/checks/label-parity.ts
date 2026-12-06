@@ -50,6 +50,11 @@ export type Match = { kind: 'same' } | { kind: 'partial'; extra: string[] } | { 
  */
 export function compareLabel(label: string, heading: string): Match {
   const [a, b] = [words(label), words(heading)]
+  // A label and a heading made only of symbols ("★", "→") have no words to compare, so their symbols are compared.
+  if (a.length === 0 && b.length === 0) {
+    const bare = (text: string) => text.replace(/\s+/g, '')
+    return bare(label) === bare(heading) ? { kind: 'same' } : { kind: 'different' }
+  }
   if (a.length === b.length && placeIn(a, b) === 0) return { kind: 'same' }
   const [outer, inner] = a.length > b.length ? [a, b] : [b, a]
   const at = placeIn(outer, inner)

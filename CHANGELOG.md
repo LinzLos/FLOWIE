@@ -7,6 +7,9 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- A "★" link that opens a "★" heading matches. Labels and headings made
+  only of symbols have no words to compare, and were reported as
+  different; their symbols are now compared.
 - A page with a huge number of problems fails, instead of crashing. Above
   about 120,000 findings the run ended with an error (exit 2) instead of
   failing (exit 1). 200,000 broken links now fail in about 3 seconds.

@@ -303,3 +303,11 @@ test('every rule reads an in-page link the same way: "#top", <a name> markers an
     ['control-has-effect: "your email" link points to "#email", which is not on this page.'],
   )
 })
+
+test('a label and a heading made only of symbols are compared by their symbols', async () => {
+  const { compareLabel } = await import('../dist/checks/label-parity.js')
+  assert.deepEqual(compareLabel('★', '★'), { kind: 'same' })
+  assert.deepEqual(compareLabel('★', ' ★ '), { kind: 'same' })
+  assert.deepEqual(compareLabel('★', '→'), { kind: 'different' })
+  assert.deepEqual(compareLabel('★', 'Favourites'), { kind: 'different' }, 'a symbol is not a word')
+})

@@ -1,7 +1,7 @@
 // Tests the command's own words, outside any check: --version, and how a mistake is shown.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -27,4 +27,26 @@ test('a mistake is set apart and indented like every other message, and checks n
     verify.stderr,
     /^\n {2}No earlier AI review of test\/pages\/clean\.html is saved here/,
   )
+})
+
+test('a run that checked nothing on one page never says "Passed", warnings or not', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-cli-'))
+  const empty = join(dir, 'empty.html')
+  writeFileSync(empty, '<p>Just words.</p>')
+  const result = run('test/pages/close-label.html', empty, '--out', join(dir, 'out'))
+  assert.equal(result.status, 2, 'one page had nothing to check')
+  assert.doesNotMatch(result.stdout, /Passed/)
+  assert.match(result.stdout, /– /)
+  const page = readFileSync(join(dir, 'out', 'report.html'), 'utf8')
+  assert.match(page, /Nothing to check on 1 of 2/)
+
+  const allowed = run(
+    'test/pages/close-label.html',
+    empty,
+    '--allow-empty',
+    '--out',
+    join(dir, 'out2'),
+  )
+  assert.equal(allowed.status, 0)
+  assert.match(allowed.stdout, /Passed with 1 warning/)
 })

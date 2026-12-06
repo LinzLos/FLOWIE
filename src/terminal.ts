@@ -222,12 +222,11 @@ function verdict(report: Report, found: Finding[], summary: Summary): string {
   const errors = found.length - warnings
   if (errors) return `${red('✗')} ${bold(COPY.verdictFailed(errors, warnings))}`
   if (warnings && summary.strict) return `${red('✗')} ${bold(COPY.verdictStrict(warnings))}`
-  if (warnings) return `${yellow('!')} ${bold(COPY.verdictPassedWarnings(warnings))}`
+  // Nothing checked (on any page of several) is not a pass, warnings or not: the words match exit code 2.
   const allowEmpty = Boolean(summary.allowEmpty)
-  if (nothingChecked(report))
-    return allowEmpty
-      ? `${green('✓')} ${COPY.verdictEmptyAllowed}`
-      : `${yellow('–')} ${bold(COPY.notAPass)}`
+  if (nothingChecked(report) && !allowEmpty) return `${yellow('–')} ${bold(COPY.notAPass)}`
+  if (warnings) return `${yellow('!')} ${bold(COPY.verdictPassedWarnings(warnings))}`
+  if (nothingChecked(report)) return `${green('✓')} ${COPY.verdictEmptyAllowed}`
   if (onlySignIn(report)) return `${yellow('!')} ${bold(COPY.verdictSignInOnly)}`
   return `${green('✓')} ${bold(COPY.verdictPassed)}`
 }

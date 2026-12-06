@@ -490,7 +490,7 @@ export function renderReport(report: Report): string {
     // Both ran. Code decides pass or fail; an AI problem on its own is a warning, never a fail.
     verdict = COPY.bothVerdict(errors, warnings, aiFacts.length)
     tone = failed ? 'danger' : warnings || aiFacts.length ? 'warn' : 'success'
-  } else if (facts.length) {
+  } else if (facts.length && (failed || !nothingChecked(report))) {
     tone = failed ? 'danger' : 'warn'
     verdict = manyPages
       ? COPY.problemsOnPages(
@@ -501,7 +501,7 @@ export function renderReport(report: Report): string {
         )
       : COPY.codeFound(errors, warnings)
   } else if (nothingChecked(report)) {
-    // Nothing looked at is not the same as nothing wrong.
+    // Nothing looked at is not the same as nothing wrong, and warnings elsewhere do not make it a pass.
     const unchecked = report.unchecked?.length ?? 0
     verdict = unchecked ? COPY.nothingOnSome(unchecked, pages.length, source) : COPY.nothingToCheck
     tone = 'info'

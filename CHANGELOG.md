@@ -7,6 +7,10 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- A run that checked nothing on one of its pages no longer says "Passed
+  with 1 warning" while exiting 2. The terminal and the report page now
+  say nothing was checked there, matching the exit code; with
+  `--allow-empty` the run passes and says so.
 - A named page of a built site is that page, never the home page in its
   place. `dist/ /about` found only `about/index.html`; a site that writes
   `about.html` (Next.js does by default) got its home page checked under

@@ -7,6 +7,11 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- A command FLOWIE suggests works when copied. The report page joined
+  several files with a comma (`a.html, b.html --review`); every suggested
+  command dropped `--out`, so `verify` and `--answer` could not find the
+  earlier run, and `--lens`. Each now names every page as typed, keeps
+  both flags, and quotes a path with a space in it.
 - A design file's address (Figma) is kept as typed. It was read as a file
   path and became `https:/www.figma.com/…` in the prompt, the report and
   the history.

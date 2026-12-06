@@ -356,7 +356,19 @@ function codeSection(report: Report, facts: Finding[], pages: string[]): string 
 }
 
 /** Everything a model reviewed, or which rules are waiting for it when it was not run. */
-function aiSection(report: Report, facts: Finding[], review: Finding[]): string {
+/**
+ * The command that adds a review, for a report page made without one from its run (`flowie-check
+ * report`): the target as the report names it, unless it names several places, which no command takes.
+ */
+const reviewFor = (report: Report) =>
+  COPY.reviewCommand(report.target.includes(', ') ? COPY.yourPages : report.target)
+
+function aiSection(
+  report: Report,
+  facts: Finding[],
+  review: Finding[],
+  command = reviewFor(report),
+): string {
   const descAi = COPY.descAi(sourceOf(report))
   const modelRun = modelRan(report)
   if (!modelRun) {
@@ -373,7 +385,7 @@ function aiSection(report: Report, facts: Finding[], review: Finding[]): string 
           </div>
           <div class="report-line">
             <span>${onlySignIn(report) ? COPY.signInHint : COPY.toRun}</span>
-            <code class="report-code">${escapeHtml(onlySignIn(report) ? COPY.signInCommand : COPY.reviewCommand(report.target))}</code>
+            <code class="report-code">${escapeHtml(onlySignIn(report) ? COPY.signInCommand : command)}</code>
           </div>`
     return section(COPY.sectionAi, `<span class="tag">${COPY.tagNotRun}</span>`, descAi, [
       group(true, COPY.groupAiRules, waiting.length, body, 'muted'),
@@ -469,7 +481,8 @@ function sinceLine(report: Report): string {
   return `    <p class="report-since">${escapeHtml(text + checker)}</p>\n`
 }
 
-export function renderReport(report: Report): string {
+/** `review` is the command that adds a review to this run, as the person can copy it. */
+export function renderReport(report: Report, options: { review?: string } = {}): string {
   const deterministic = report.findings.filter((finding) => finding.kind === 'deterministic')
   const facts = deterministic.filter((finding) => foundBy(report, finding) === 'code')
   const aiFacts = deterministic.filter((finding) => foundBy(report, finding) === 'model')
@@ -561,7 +574,7 @@ ${css}
 ${sinceLine(report)}
     ${codeSection(report, facts, pages)}
 
-    ${aiSection(report, aiFacts, review)}
+    ${aiSection(report, aiFacts, review, options.review)}
 
     <p class="report-credit">${COPY.creditReport} <a href="${COPY.repoUrl}">${COPY.repoLabel}</a> · ${COPY.creditBuilt} <a href="${COPY.tinyWireUrl}">${COPY.tinyWire}</a></p>
     <div class="separator"></div>

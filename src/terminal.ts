@@ -19,6 +19,8 @@ export interface Summary {
   reportPath: string
   /** The targets as the person typed them, for the command that adds the AI review. */
   typed: string
+  /** That command in full, with the flags it keeps (--out, --lens), when the run built it. */
+  review?: string
   /** Lines about the AI review that are not in the report: no agent set, the agent failed, its answer was turned away. */
   notes?: string[]
   /** True when the person asked for a review, so the line suggesting one is left out. */
@@ -335,7 +337,11 @@ export function terminalSummary(report: Report, summary: Summary): string {
   const waiting = (report.checks ?? []).filter((result) => result.status === 'not-checked').length
   // On a sign-in page the hint above already says where an AI review helps: the source, not this page.
   if (waiting && !ai && !summary.asked && !report.sign_in?.length)
-    lines.push(`  ${COPY.terminalWaiting(waiting)}`, `    ${COPY.reviewCommand(summary.typed)}`, '')
+    lines.push(
+      `  ${COPY.terminalWaiting(waiting)}`,
+      `    ${summary.review ?? COPY.reviewCommand(summary.typed)}`,
+      '',
+    )
 
   lines.push(
     `  ${verdict(report, codeFindings, summary)}`,

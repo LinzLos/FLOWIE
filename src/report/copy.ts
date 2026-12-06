@@ -122,6 +122,7 @@ export const COPY = {
       'The AI review was not run, so these rules were not checked:',
     ),
   toRun: 'To run the AI review:',
+  yourPages: '<the pages you checked>',
   reviewCommand: (target: string) =>
     ['npx flowie-check', target, '--review'].filter(Boolean).join(' '),
   terminalWaiting: (count: number) =>

@@ -118,10 +118,10 @@ test('with no agent named, the prompt is saved to paste, and the answer can be h
   // The note on naming an AI comes first, before the code checks, and names no AI tool.
   const note = first.text.indexOf('AI review: FLOWIE needs an AI to ask')
   assert.ok(note >= 0 && note < first.text.indexOf('FLOWIE ·'), first.text)
-  assert.match(first.text, /--review --agent '<command>'/)
+  assert.match(first.text, /--review --out \S+ --agent '<command>'/)
   assert.match(first.text, /export FLOWIE_AGENT='<command>'/)
   assert.match(first.text, /review-prompt\.md/)
-  assert.match(first.text, /--review --answer <file>/)
+  assert.match(first.text, /--review --out \S+ --answer <file>/)
   assert.match(first.text, /The code checks run either way\./)
   assert.doesNotMatch(first.text, /claude|codex|cursor|gemini/i)
   // At the end, only a short reminder.
@@ -147,7 +147,7 @@ test('run by an AI agent with no AI named, FLOWIE tells the agent to answer the 
   assert.equal(report.engine, 'code')
   assert.match(text, /AI review: you're running FLOWIE inside an AI agent/)
   assert.match(text, /1\. Read +\S*review-prompt\.md/)
-  assert.match(text, /3\. Run +npx flowie-check \S+ --review --answer <file>/)
+  assert.match(text, /3\. Run +npx flowie-check \S+ --review --out \S+ --answer <file>/)
   assert.doesNotMatch(text, /FLOWIE needs an AI to ask/)
 })
 
@@ -394,4 +394,20 @@ test('a design file address is kept as it was typed, never read as a path', () =
   const prompt = readFileSync(join(out, 'review-prompt.md'), 'utf8')
   assert.match(prompt, /"target": "https:\/\/www\.figma\.com\/design\/abc\/Flow"/)
   assert.doesNotMatch(prompt, /https:\/www\./)
+})
+
+test('a suggested command works when copied: every page named, and --out and --lens kept', () => {
+  const out = join(folder(), 'my reports')
+  const two = run(out, CLEAN, FAILING)
+  const wanted = `npx flowie-check ${CLEAN} ${FAILING} --review --out '${out}'`
+  assert.ok(two.text.includes(wanted), two.text)
+  const page = readFileSync(join(out, 'report.html'), 'utf8')
+  assert.ok(
+    page.includes(wanted.replaceAll("'", '&#39;')),
+    'the report page gives the same command',
+  )
+  assert.doesNotMatch(page, /\.html, test/)
+
+  const review = run(out, CLEAN, '--review', '--lens', 'a11y')
+  assert.match(review.text, /--review --out '[^']+' --lens a11y --answer <file>/)
 })

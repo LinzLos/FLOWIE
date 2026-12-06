@@ -89,6 +89,24 @@ Exit codes:
 const command = (verb: string, target: string) =>
   ['npx flowie-check', verb, target].filter(Boolean).join(' ')
 
+/** A word as a shell reads it: one with a space or a shell character in it is quoted. */
+const shellWord = (word: string) =>
+  /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`
+
+/**
+ * The flags a suggested command keeps, so it works when copied: the output folder (verify finds the
+ * earlier review there), and the lens of a review.
+ */
+const carried = (args: Args, lens: boolean) => {
+  const out = args.values.get('--out')
+  const chosen = args.values.get('--lens')
+  return [
+    ...(out ? ['--out', shellWord(out)] : []),
+    ...(lens && chosen ? ['--lens', shellWord(chosen)] : []),
+  ].join(' ')
+}
+const withFlags = (...parts: string[]) => parts.filter(Boolean).join(' ')
+
 /** Exit code for "FLOWIE did not check anything", kept apart from 1, "a check failed". */
 const NOT_CHECKED = 2
 
@@ -256,7 +274,9 @@ async function answerTo(
 
 async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): Promise<number> {
   const target = classify(typed)
-  const said = args.found ? '' : typed.join(' ')
+  const said = args.found ? '' : typed.map(shellWord).join(' ')
+  // The command that adds a review to this run, as it can be copied: what was typed, and the flags it keeps.
+  const review = withFlags(COPY.reviewCommand(said), carried(args, true))
   if (!target.code && !mode) throw new Error(COPY.needsReview(typed.join(', ')))
   const lens = args.values.get('--lens') ?? 'all'
   if (!LENSES.includes(lens)) throw new Error(`--lens is one of: ${LENSES.slice(1).join(', ')}.`)
@@ -288,7 +308,8 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
     } else {
       const envelope = { target: name, targetType: target.type, lens, date }
       const ask: Ask = { mode, typed, ...envelope, ...contentOf(target, loaded), code, earlier }
-      const again = mode === 'verify' ? command('verify', said) : COPY.reviewCommand(said)
+      const again =
+        mode === 'verify' ? withFlags(command('verify', said), carried(args, true)) : review
       const answer = await answerTo(mode, ask, args, folder, again, Boolean(code))
       notes.push(...answer.notes)
       ran = answer.ran
@@ -323,7 +344,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
   if (previous) report.since = compare(previous, report)
   saveRun(folder, report)
   writeSafely(join(folder, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
-  writeSafely(join(folder, 'report.html'), renderReport(report))
+  writeSafely(join(folder, 'report.html'), renderReport(report, { review }))
 
   const allowEmpty = args.flags.has('--allow-empty')
   const strict = args.flags.has('--strict')
@@ -331,6 +352,7 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
     terminalSummary(report, {
       reportPath: shown(join(folder, 'report.html')),
       typed: said,
+      review,
       notes,
       asked: Boolean(mode),
       ran,
@@ -368,7 +390,10 @@ async function map(typed: string[], args: Args): Promise<number> {
     ask,
     args,
     folder,
-    command('map', args.found ? '' : typed.join(' ')),
+    withFlags(
+      command('map', args.found ? '' : typed.map(shellWord).join(' ')),
+      carried(args, false),
+    ),
     false,
   )
   if (answer.text === undefined) {

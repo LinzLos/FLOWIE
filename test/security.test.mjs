@@ -311,3 +311,20 @@ test('a verify whose earlier finding no longer follows the contract never hides 
   assert.equal(reviewed.ok, false, 'the AI half is turned away, so the code report stands')
   assert.match(reviewed.problems.join(' '), /a-rule-since-renamed/)
 })
+
+test('page text cannot start a line of its own in the terminal or a build log', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-oneline-'))
+  const page = join(dir, 'page.html')
+  // A line break and a bidirectional override hidden in a link's address and label.
+  writeFileSync(
+    page,
+    '<nav><a href="#x\n::warning::injected by page" aria-label="Help‮">Help</a></nav>',
+  )
+  const run = spawnSync('node', ['dist/cli.js', page, '--out', join(dir, 'out')], {
+    encoding: 'utf8',
+  })
+  assert.equal(run.status, 1, 'the link that goes nowhere is still found')
+  assert.doesNotMatch(run.stdout, /^::/m, 'no line starts with a build-log command')
+  assert.match(run.stdout, /#x ::warning::injected by page/, 'the text is shown, on one line')
+  assert.doesNotMatch(run.stdout, /‮/)
+})

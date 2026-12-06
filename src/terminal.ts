@@ -2,6 +2,7 @@
 import { basename } from 'node:path'
 import { COPY } from './report/copy.js'
 import { RULES, titleFor } from './report/rules.js'
+import { oneLine } from './untrusted.js'
 import type { Finding, Report } from './report/types.js'
 import {
   codeRan,
@@ -91,7 +92,8 @@ function listed(findings: Finding[], report: Report, byCode: boolean): string[] 
     return mine.some(warning) && !mine.every(warning)
   }
   const rows = findings.map((finding) => {
-    const text = firstSentence(finding.defect)
+    // A finding's words and place come from the page, so each is printed as part of one line.
+    const text = firstSentence(oneLine(finding.defect))
     const said = warning(finding) && mixed(finding.invariant)
     return {
       finding,
@@ -99,7 +101,7 @@ function listed(findings: Finding[], report: Report, byCode: boolean): string[] 
       shown: said ? `${text} ${yellow(COPY.warningMark)}` : text,
       // How wide the row looks, without the colour codes.
       length: text.length + (said ? COPY.warningMark.length + 1 : 0),
-      place: placeOf(finding, report),
+      place: oneLine(placeOf(finding, report)),
     }
   })
   // The places line up in one column when every problem and its place fit on a line.
@@ -184,7 +186,7 @@ function codeSection(report: Report, findings: Finding[], ai: boolean): string[]
     )
   // An empty read says what it read, so the reason is on screen and not only in the report.
   if (empty && report.coverage)
-    lines.push(...wrap(report.coverage, width() - 4).map((line) => `    ${line}`))
+    lines.push(...wrap(oneLine(report.coverage), width() - 4).map((line) => `    ${line}`))
   if (report.since)
     lines.push(
       `    ${COPY.sinceShort(report.since.fixed.length, report.since.added.length, nowChanged(report), report.since.still)}`,
@@ -209,7 +211,7 @@ function aiSection(report: Report, summary: Summary): string[] {
   const lines = [`  ${bold(COPY.sectionAi)} · ${found.toLowerCase()} · ${COPY.aiNeverDecides}`]
   lines.push(...listed(facts, report, false))
   if (opinions) lines.push(`  ${faint('◦')} ${COPY.opinionsInReport(opinions)}`)
-  lines.push(`    ${faint(COPY.aiBy(summary.ran))}`)
+  lines.push(`    ${faint(oneLine(COPY.aiBy(summary.ran)))}`)
   return lines
 }
 
@@ -321,7 +323,7 @@ export function terminalSummary(report: Report, summary: Summary): string {
     (finding) => finding.kind === 'deterministic' && foundBy(report, finding) === 'code',
   )
   const pages = report.pages ?? []
-  const what = report.target.replace(/^https?:\/\//, '')
+  const what = oneLine(report.target).replace(/^https?:\/\//, '')
   const lines = [
     '',
     `  ${bold('FLOWIE')} · ${what}${pages.length > 1 ? ` · ${pages.length} pages` : ''}`,

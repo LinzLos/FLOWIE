@@ -27,7 +27,10 @@ Read-only by construction. No model is involved.
   as HTML, so a target cannot inject markup or script into its own report.
 - **The terminal** never receives a control character from a page, an
   agent's answer or a saved file, so none of them can erase lines, fake a
-  verdict or reach the clipboard.
+  verdict or reach the clipboard. Text from a page is printed as part of
+  one line: a line break or a bidirectional control hidden in it is
+  removed, so a page cannot start a line of its own (in a build log, a
+  line like `::warning::` is a command) or reorder what is shown.
 
 ## The AI review (`--review`, `verify`, `map`)
 

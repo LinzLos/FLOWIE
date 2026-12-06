@@ -5,6 +5,14 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
+## Unreleased
+
+- Page text can no longer start a line of its own in the terminal or a
+  build log. A line break hidden in a link's address or label printed as
+  a new line, which in GitHub Actions can be a command such as
+  `::warning::`. Page text is now printed on one line, without line
+  breaks or bidirectional controls.
+
 ## flowie-check [0.1.2] — 2026-12-05
 
 - A sign-in page is said plainly. When the page read asks for a password,

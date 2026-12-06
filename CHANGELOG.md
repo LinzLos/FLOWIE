@@ -7,6 +7,15 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- A named page of a built site is that page, never the home page in its
+  place. `dist/ /about` found only `about/index.html`; a site that writes
+  `about.html` (Next.js does by default) got its home page checked under
+  the name /about, and a false pass. Pages are now found the way hosts
+  find them: the file, the folder's index.html, the same name with
+  `.html`, and only then the app's index.html, which the run then says.
+  A named page that isn't there is said, and nothing is checked. A folder
+  page asked for without its "/" (`/settings`) is visited with it, so its
+  own links and styles load.
 - An AI answer with a number or a list where words belong is turned away
   by the contract check, as the contract says. It used to crash the
   summary and end with exit 2, even on a page the code checks passed.

@@ -1,5 +1,5 @@
 // Runs the code checks on one or more pages, from files or live URLs, and returns one FLOWIE report. No model is used and nothing is written.
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import { controlHasEffect } from './control-has-effect.js'
 import { countParity } from './count-parity.js'
@@ -9,7 +9,7 @@ import { indexedOrder } from './indexed-order.js'
 import { labelParity } from './label-parity.js'
 import { operandOrder } from './operand-order.js'
 import { readUrl } from '../page/browser.js'
-import { serveFolder } from '../page/serve.js'
+import { find, serveFolder } from '../page/serve.js'
 import { parsePage, type Page } from '../page/read.js'
 import { RULES } from '../report/rules.js'
 import type { Finding, Report, RuleResult, Severity } from '../report/types.js'
@@ -115,14 +115,22 @@ export async function loadUrls(typed: string[]): Promise<Loaded> {
  * read as a visitor would see it, with no server for the developer to start.
  */
 export async function loadBuilt(folder: string, routes: string[]): Promise<Loaded> {
-  const site = await serveFolder(folder)
   const target = tidy(folder)
+  // Each page is found first, the way the server will find it: a page that is not there is said, not read.
+  const root = realpathSync(folder)
+  const found = routes.map((route) => find(root, new URL(route, 'http://flowie.invalid').pathname))
+  const missing = routes.filter((_, index) => !found[index])
+  if (missing.length) throw new Error(WORDS.noSuchPage(target, missing))
+  const site = await serveFolder(folder)
   try {
     const pages: Page[] = []
-    for (const route of routes) {
+    for (const [index, route] of routes.entries()) {
       // One page is named with its folder, "dist/". Several are named by their path, as pages of one site are.
       const name = routes.length > 1 ? route : `${target}${route}`
-      pages.push(await readUrl(`${site.origin}${route}`, { name, offline: true }))
+      const page = await readUrl(`${site.origin}${route}`, { name, offline: true })
+      const how = found[index]
+      if (how && 'app' in how && how.app) page.app = true
+      pages.push(page)
     }
     return { pages, target, type: 'folder', routes }
   } finally {
@@ -166,6 +174,8 @@ function coverageOf(pages: Page[], groups: Group[][], empty: Page[]): string {
   if (pages.length > 1 && empty.length) parts.push(WORDS.nothingOn(empty.map((page) => page.name)))
   const signIn = pages.filter(asksForPassword).length
   if (signIn) parts.push(WORDS.signIn(signIn, pages.length))
+  const app = pages.filter((page) => page.app)
+  if (app.length) parts.push(WORDS.servedByApp(app.map((page) => page.name)))
   const scripted = pages.filter(builtByScript)
   if (scripted.length)
     parts.push(pages.length === 1 ? WORDS.builtByScript : WORDS.builtByScriptMany(scripted.length))

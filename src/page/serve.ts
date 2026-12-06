@@ -38,12 +38,18 @@ function refuse(response: ServerResponse, status: number, words: string): void {
 }
 
 /**
- * The file a request is for, or nothing. The real path of whatever is found must sit inside the real
- * path of the folder, so neither "../" nor a link that points elsewhere can reach outside it.
- * A folder answers with its index.html. Any other address with no file ending is a page of the app,
- * so it gets the app's index.html, as a host does for a single-page app.
+ * What a request is for: a file, a folder to visit with its "/" (so the page's own relative links load
+ * from the right place), or nothing. The real path of whatever is found must sit inside the real path of
+ * the folder, so neither "../" nor a link that points elsewhere can reach outside it.
+ *
+ * Pages are found the way hosts find them: the file itself; a folder's index.html; the same name with
+ * ".html" ("/about" is about.html, as a static export writes it). Only when none of those exists is an
+ * address with no file ending a page of the app, answered with the app's index.html, as a host does for
+ * a single-page app; `app` says so, so a run can say which page it really read.
  */
-function fileFor(root: string, pathname: string): string | undefined {
+export type Found = { file: string; app?: boolean } | { redirect: string } | undefined
+
+export function find(root: string, pathname: string): Found {
   let decoded: string
   try {
     decoded = decodeURIComponent(pathname)
@@ -56,14 +62,27 @@ function fileFor(root: string, pathname: string): string | undefined {
     const real = realpathSync(path)
     return real === root || real.startsWith(root + sep) ? real : undefined
   }
+  const file = (path: string) => {
+    const real = inside(path)
+    return real && statSync(real).isFile() ? real : undefined
+  }
   const asked = inside(join(root, decoded))
-  if (asked && statSync(asked).isFile()) return asked
+  if (asked && statSync(asked).isFile()) return { file: asked }
   if (asked && statSync(asked).isDirectory()) {
-    const index = inside(join(asked, 'index.html'))
-    if (index && statSync(index).isFile()) return index
+    const index = file(join(asked, 'index.html'))
+    if (index && !decoded.endsWith('/')) return { redirect: `${pathname}/` }
+    if (index) return { file: index }
+  }
+  const trimmed = decoded.replace(/\/+$/, '')
+  if (trimmed && extname(trimmed) === '') {
+    const named = file(join(root, `${trimmed}.html`))
+    if (named) return { file: named }
   }
   // A page of the app, not a file: only when nothing with a file ending was asked for.
-  if (extname(decoded) === '') return inside(join(root, 'index.html'))
+  if (extname(decoded) === '') {
+    const app = file(join(root, 'index.html'))
+    return app ? { file: app, app: decoded !== '/' } : undefined
+  }
   return undefined
 }
 
@@ -76,8 +95,14 @@ export function serveFolder(folder: string): Promise<Served> {
     if (request.method !== 'GET' && request.method !== 'HEAD')
       return refuse(response, 405, 'Reads only.')
     if (request.headers.host !== host) return refuse(response, 403, 'Not for this address.')
-    const file = fileFor(root, new URL(request.url ?? '/', `http://${host}`).pathname)
-    if (!file) return refuse(response, 404, 'Nothing here.')
+    const url = new URL(request.url ?? '/', `http://${host}`)
+    const found = find(root, url.pathname)
+    if (!found) return refuse(response, 404, 'Nothing here.')
+    if ('redirect' in found) {
+      response.writeHead(301, { location: `${found.redirect}${url.search}` })
+      return response.end()
+    }
+    const file = found.file
     response.writeHead(200, {
       'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
       'cache-control': 'no-store',

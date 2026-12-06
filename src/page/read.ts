@@ -23,6 +23,8 @@ export interface Page {
   byId: Map<string, El>
   /** The HTML as it was read, kept so the AI review can be handed the same thing code checked. */
   html: string
+  /** A page of a built site with no file of its own: the app's index.html was read, as a host serves it. */
+  app?: boolean
 }
 
 type Node = DefaultTreeAdapterTypes.ChildNode

@@ -5,6 +5,7 @@ import { join, relative, resolve } from 'node:path'
 import { checkLoaded, loadBuilt, loadFiles, loadUrls, type Loaded } from './checks/run.js'
 import { writeSafely } from './files.js'
 import { compare, previousReview, previousRun, saveRun } from './history.js'
+import { WORDS } from './checks/words.js'
 import { COPY } from './report/copy.js'
 import { conform } from './report/conform.js'
 import { allReports, readReport } from './report/read.js'
@@ -259,6 +260,9 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
 
   let report: Report | undefined = code
   const notes: string[] = []
+  // A page of a built site with no file of its own is said in the terminal too, not only in the report.
+  const app = (loaded?.pages ?? []).filter((page) => page.app).map((page) => page.name)
+  if (app.length) notes.push(WORDS.servedByApp(app))
   let ran: { agent: string; seconds: number } | undefined
   let nothingToVerify = false
   let unnamed = false

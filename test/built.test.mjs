@@ -1,14 +1,22 @@
 // Tests checking a built site from its folder: the private server hands out only that folder's files to this machine, and a page built by a script is read offline and checked. The browser tests are skipped on a machine with no browser.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { loadBuilt } from '../dist/checks/run.js'
 import { findBrowser } from '../dist/page/browser.js'
-import { serveFolder } from '../dist/page/serve.js'
+import { find, serveFolder } from '../dist/page/serve.js'
 
 const SITE = 'test/built'
 
@@ -154,4 +162,54 @@ test('since last run compares a page of a built site only with runs of that page
   // /settings again, after a run of both pages: its problem is still open, not fixed and new.
   const again = run('/settings').since
   assert.deepEqual([again.fixed.length, again.added.length, again.still], [0, 0, 1])
+})
+
+/** A built site the way a static export writes it: about.html for /about, team/index.html for /team. */
+function exported() {
+  const site = mkdtempSync(join(tmpdir(), 'flowie-export-'))
+  mkdirSync(join(site, 'team'))
+  writeFileSync(join(site, 'index.html'), '<nav><a href="#a">A</a></nav><h2 id="a">A</h2>')
+  writeFileSync(
+    join(site, 'about.html'),
+    '<nav><a href="#people">Team</a><a href="#jobs">Jobs</a></nav><h2 id="people">People</h2>',
+  )
+  writeFileSync(join(site, 'team', 'index.html'), '<nav><a href="#x">Missing</a></nav>')
+  return site
+}
+
+test('a page is found the way a host finds it, and the app stands in only when nothing else is there', () => {
+  // The server works on the folder's real path; a temporary folder on macOS sits behind a link.
+  const site = realpathSync(exported())
+  const root = find(site, '/').file
+  assert.equal(find(site, '/about').file, join(site, 'about.html'), '/about is about.html')
+  assert.deepEqual(find(site, '/team'), { redirect: '/team/' }, 'a folder is visited with its "/"')
+  assert.equal(find(site, '/team/').file, join(site, 'team', 'index.html'))
+  assert.deepEqual(find(site, '/settings'), { file: root, app: true }, 'an app page says so')
+  assert.equal(find(site, '/typo.html'), undefined, 'a file that is not there is not the app')
+})
+
+test('a named page of a built site is the page itself, never the home page in its place', async (t) => {
+  if (!findBrowser()) return t.skip('no browser on this machine')
+  const site = exported()
+  const out = mkdtempSync(join(tmpdir(), 'flowie-export-out-'))
+  const about = spawnSync('node', ['dist/cli.js', site, '/about', '--out', out], {
+    encoding: 'utf8',
+  })
+  assert.equal(about.status, 1, 'about.html has a wrong label and a missing section')
+  assert.match(about.stdout, /Link "Team" opens "People"/)
+
+  const app = spawnSync('node', ['dist/cli.js', site, '/settings', '--out', out], {
+    encoding: 'utf8',
+  })
+  assert.match(app.stdout, /has no file of its own, so the app's index.html was read/)
+})
+
+test('a named page that is not in the built folder is said, and nothing is checked', () => {
+  const site = exported()
+  const out = mkdtempSync(join(tmpdir(), 'flowie-export-out-'))
+  const run = spawnSync('node', ['dist/cli.js', site, '/typo.html', '--out', out], {
+    encoding: 'utf8',
+  })
+  assert.equal(run.status, 2)
+  assert.match(run.stderr, /answers \/typo\.html, so nothing was checked/)
 })

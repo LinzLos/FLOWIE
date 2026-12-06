@@ -1,6 +1,6 @@
 // count-parity as code: every entry in a menu or tab strip must have a section to open, and a section that sits among the ones a menu lists must have an entry too.
 import type { Check } from './run.js'
-import { headingOf, type Group } from './groups.js'
+import { headingOf, inPageId, type Group } from './groups.js'
 import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 import type { El, Page } from '../page/read.js'
@@ -10,8 +10,8 @@ import type { Checked } from '../report/types.js'
 function linkedIds(groups: Group[], page: Page): Set<string> {
   const ids = new Set(groups.flatMap((group) => group.entries.map((entry) => entry.targetId)))
   for (const el of page.all) {
-    const href = el.attrs.href
-    if (el.tag === 'a' && href?.startsWith('#') && href.length > 1) ids.add(href.slice(1))
+    const id = el.tag === 'a' ? inPageId(el.attrs.href) : undefined
+    if (id !== undefined) ids.add(id)
   }
   return ids
 }
@@ -53,7 +53,8 @@ export const countParity: Check = (page, groups) => {
   let missingCount = 0
   for (const group of groups) {
     const found = new Set(group.entries.filter((entry) => entry.target).map((e) => e.targetId))
-    const missing = group.entries.filter((entry) => !entry.target)
+    // "#top" or an <a name> marker is somewhere to go, not a section the menu is missing.
+    const missing = group.entries.filter((entry) => !entry.target && !entry.place)
     entries += group.entries.length
     sections += found.size
     missingCount += missing.length

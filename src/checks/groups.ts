@@ -9,6 +9,8 @@ export interface Entry {
   targetId: string
   /** The element with that id, when the page has one. */
   target?: El
+  /** True when the entry goes to a place that is not a section: "#top", or an old-style <a name> marker. */
+  place?: boolean
 }
 
 export interface Group {
@@ -43,16 +45,32 @@ const wordsOf = (text: string) => (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?
  */
 export const isRoute = (href: string) => /^#(\/|!|:~:)/.test(href)
 
+/**
+ * Where an in-page link points: the name after "#", decoded ("#caf%C3%A9" is "café"), or nothing when the
+ * address is not a place on this page ("#" alone, an app route such as "#/settings", or another page).
+ * Every rule reads a link this one way, so no two rules disagree about where it goes.
+ */
+export function inPageId(href: string | undefined): string | undefined {
+  const address = href?.trim()
+  if (!address?.startsWith('#') || address.length < 2 || isRoute(address)) return undefined
+  try {
+    return decodeURIComponent(address.slice(1))
+  } catch {
+    return address.slice(1)
+  }
+}
+
+/**
+ * A place a link can go that is not a section: "#top", which a browser scrolls to on any page, or an
+ * old-style <a name="..."> marker, which a browser scrolls to as it does to an id.
+ */
+export const isPlace = (id: string, page: Page) =>
+  id.toLowerCase() === 'top' || page.all.some((el) => el.tag === 'a' && el.attrs.name === id)
+
 /** The id an element points at inside this page: a "#billing" link, or a tab that names its panel. */
 function targetIdOf(el: El): string | undefined {
-  const href = el.attrs.href
-  if (el.tag === 'a' && href && href.startsWith('#') && href.length > 1 && !isRoute(href)) {
-    try {
-      return decodeURIComponent(href.slice(1))
-    } catch {
-      return href.slice(1)
-    }
-  }
+  const id = el.tag === 'a' ? inPageId(el.attrs.href) : undefined
+  if (id !== undefined) return id
   if (el.attrs.role === 'tab' && el.attrs['aria-controls']) return el.attrs['aria-controls']
   return undefined
 }
@@ -108,11 +126,13 @@ export function findGroups(page: Page): Group[] {
       el,
       entries: members.map((member) => {
         const targetId = targetIdOf(member)!
+        const target = page.byId.get(targetId)
         return {
           label: member.text || member.attrs['aria-label']?.trim() || '',
           el: member,
           targetId,
-          target: page.byId.get(targetId),
+          target,
+          ...(!target && isPlace(targetId, page) ? { place: true } : {}),
         }
       }),
     })

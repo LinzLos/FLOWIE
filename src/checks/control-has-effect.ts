@@ -1,6 +1,6 @@
 // The part of control-has-effect code can prove without clicking: every link has somewhere to go.
 import type { El } from '../page/read.js'
-import { isRoute } from './groups.js'
+import { inPageId, isPlace } from './groups.js'
 import type { Check } from './run.js'
 import { keyFor } from './key.js'
 import { WORDS } from './words.js'
@@ -16,18 +16,9 @@ const scripted = (el: El) =>
 const labelOf = (el: El) =>
   el.text || el.attrs['aria-label']?.trim() || el.attrs.title?.trim() || ''
 
-function decoded(text: string): string {
-  try {
-    return decodeURIComponent(text)
-  } catch {
-    return text
-  }
-}
-
 export const controlHasEffect: Check = (page, groups) => {
   // A menu entry with no section is count-parity's finding; it is not reported twice.
   const inGroup = new Set(groups.flatMap((group) => group.entries.map((entry) => entry.el)))
-  const named = new Set(page.all.map((el) => el.attrs.name).filter(Boolean))
   // An <a> with no address and no words is an old-style place marker, not a link.
   const links = page.all.filter(
     (el) => el.tag === 'a' && !scripted(el) && (el.attrs.href !== undefined || labelOf(el)),
@@ -60,10 +51,9 @@ export const controlHasEffect: Check = (page, groups) => {
       )
       continue
     }
-    if (!href.startsWith('#') || isRoute(href) || inGroup.has(el)) continue
-    const id = decoded(href.slice(1))
-    // "#top" scrolls to the top of any page, with or without something named "top".
-    if (id.toLowerCase() === 'top' || page.byId.has(id) || named.has(id)) continue
+    const id = inPageId(href)
+    if (id === undefined || inGroup.has(el)) continue
+    if (page.byId.has(id) || isPlace(id, page)) continue
     findings.push(
       finding(
         WORDS.links.noPlace(label, href),

@@ -282,3 +282,24 @@ test('a page with no password field is never called a sign-in', () => {
   const page = 'test/pages/clean.html'
   assert.equal(checkFile(page, page, WHEN).sign_in, undefined)
 })
+
+test('every rule reads an in-page link the same way: "#top", <a name> markers and encoded names', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-links-'))
+  const page = join(dir, 'page.html')
+  writeFileSync(
+    page,
+    `<nav><a href="#top">Top</a><a href="#help">Help</a><a href="#caf%C3%A9">Café</a></nav>
+     <a name="help"></a><h2>Help</h2>
+     <section id="café"><h2>Café</h2></section>
+     <p><a href="#caf%C3%A9">the café</a> and <a href="#email">your email</a></p>
+     <form><input name="email"></form>`,
+  )
+  const findings = checkFile(page, page, WHEN).findings.map((f) => `${f.invariant}: ${f.defect}`)
+  // The menu's "Top" and marker links go somewhere, and the encoded link finds its section.
+  assert.ok(!findings.some((f) => f.startsWith('count-parity')), findings.join('\n'))
+  // A form field's name is not a place a link can go: a browser scrolls only to an id or an <a name>.
+  assert.deepEqual(
+    findings.filter((f) => f.startsWith('control-has-effect')),
+    ['control-has-effect: "your email" link points to "#email", which is not on this page.'],
+  )
+})

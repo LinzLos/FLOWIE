@@ -7,6 +7,12 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- Every rule reads an in-page link the same way. A menu's "Top" link, or
+  an entry that goes to an old-style `<a name>` marker, was an error
+  ("has no section"); it now counts as somewhere to go. A link whose name
+  is encoded (`#caf%C3%A9`) finds its section. A link to a form field's
+  name (`#email` with only `<input name="email">`) is now reported, as a
+  browser does not scroll there.
 - A run that checked nothing on one of its pages no longer says "Passed
   with 1 warning" while exiting 2. The terminal and the report page now
   say nothing was checked there, matching the exit code; with

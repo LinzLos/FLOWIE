@@ -386,3 +386,12 @@ test('verify asks about the latest review, never one dated in the future', async
   writeFileSync(join(out, 'runs', name.replace('.json', '-2.json')), JSON.stringify(future))
   assert.equal(previousReview(out, real.target, real.pages).timestamp, real.timestamp)
 })
+
+test('a design file address is kept as it was typed, never read as a path', () => {
+  const out = folder()
+  const address = 'https://www.figma.com/design/abc/Flow'
+  run(out, address, '--review')
+  const prompt = readFileSync(join(out, 'review-prompt.md'), 'utf8')
+  assert.match(prompt, /"target": "https:\/\/www\.figma\.com\/design\/abc\/Flow"/)
+  assert.doesNotMatch(prompt, /https:\/www\./)
+})

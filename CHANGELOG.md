@@ -7,6 +7,9 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- A design file's address (Figma) is kept as typed. It was read as a file
+  path and became `https:/www.figma.com/…` in the prompt, the report and
+  the history.
 - `verify` asks about the latest review, never one dated in the future (a
   clock set wrong, or a file put there), as the run history already did.
 - Run history keeps the last 50 runs of each page, instead of every run

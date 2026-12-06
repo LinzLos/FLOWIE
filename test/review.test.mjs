@@ -58,7 +58,7 @@ test('a review joins the code checks in one report, and the report follows the c
 test("the agent's progress is saved, never shown, unless it fails", () => {
   const out = folder()
   const good = run(out, FAILING, '--review', '--agent', agent('good'))
-  assert.doesNotMatch(good.text, /STAND-IN NOISE|flowie-script start/)
+  assert.doesNotMatch(good.text, /STAND-IN NOISE|flowie-script [0-9a-f]{64} start/)
   assert.match(good.text, /Waiting for your agent… done in \d+s\./)
   assert.match(
     good.text,

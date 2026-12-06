@@ -56,9 +56,11 @@ answer.
    findings that quote it (code's, and the earlier ones a verify asks
    about). The markers carry the full fingerprint of everything quoted,
    which no page can hold inside itself, so nothing inside can close them
-   early. Text in a
-   target that is aimed at an AI is reported as a finding
-   (`candidate:prompt-injection-surface`), not followed.
+   early. FLOWIE's own script and contract sit between markers that carry
+   the same fingerprint, and the instructions name them by it, so a page
+   cannot pose as the script either. Text in a target that is aimed at an
+   AI is reported as a finding (`candidate:prompt-injection-surface`), not
+   followed.
 3. **The answer is checked by code before it is shown.** An answer that does
    not follow the report contract is turned away whole. What an agent finds is
    labelled as coming from a model and can never change the exit code, so an

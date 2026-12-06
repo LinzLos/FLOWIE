@@ -7,6 +7,10 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- A page can no longer pose as FLOWIE's own review script in the AI
+  prompt. The markers around the script and the report contract were
+  fixed text a page could copy; they now carry the same fingerprint as
+  the page's markers, which no page can hold.
 - Page text can no longer start a line of its own in the terminal or a
   build log. A line break hidden in a link's address or label printed as
   a new line, which in GitHub Actions can be a command such as

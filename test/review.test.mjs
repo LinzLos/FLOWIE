@@ -1,7 +1,7 @@
 // Tests the AI review switch end to end with a stand-in agent (test/agents/stand-in.mjs), so no model is used: review, verify and map, an answer that fails the contract, no agent set, and an answer pasted back.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -374,4 +374,15 @@ test('when a page is too long to send whole, the person is told, as the agent is
     /too long to send to the AI whole, so it saw only the first 150,000 characters/,
   )
   assert.match(readFileSync(join(out, 'review-prompt.md'), 'utf8'), /each part is cut short/)
+})
+
+test('verify asks about the latest review, never one dated in the future', async () => {
+  const { previousReview } = await import('../dist/history.js')
+  const out = folder()
+  run(out, FAILING, '--review', '--agent', agent('good'))
+  const [name] = readdirSync(join(out, 'runs'))
+  const real = JSON.parse(readFileSync(join(out, 'runs', name), 'utf8'))
+  const future = { ...real, timestamp: '2099-01-01T09:00:00+00:00' }
+  writeFileSync(join(out, 'runs', name.replace('.json', '-2.json')), JSON.stringify(future))
+  assert.equal(previousReview(out, real.target, real.pages).timestamp, real.timestamp)
 })

@@ -7,6 +7,8 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- `verify` asks about the latest review, never one dated in the future (a
+  clock set wrong, or a file put there), as the run history already did.
 - Run history keeps the last 50 runs of each page, instead of every run
   for good (a cached `.flowie/` in CI grew with every push, and every run
   read all of it). Each run reads only its own page's runs. A saved run

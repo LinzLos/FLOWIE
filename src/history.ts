@@ -132,9 +132,14 @@ export function previousReview(
   target: string,
   pages?: string[],
 ): Report | undefined {
+  // A run dated after now cannot be the one before this run: a clock set wrong, or a file put there.
+  const now = Date.now()
   return latest(
     savedRuns(folder, target).filter(
-      (run) => run.engine !== 'code' && (!pages || !run.pages || overlap(run, { pages } as Report)),
+      (run) =>
+        run.engine !== 'code' &&
+        timeOf(run) <= now &&
+        (!pages || !run.pages || overlap(run, { pages } as Report)),
     ),
   )
 }

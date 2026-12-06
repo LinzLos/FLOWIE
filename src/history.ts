@@ -1,6 +1,6 @@
 // Keeps every run of the code checks in the output folder and compares a run with the one before it on the same target: what was fixed, what is new, what is still open.
 import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { realFolder, writeSafely } from './files.js'
 import { conform } from './report/conform.js'
@@ -12,6 +12,28 @@ const RUNS = 'runs'
 
 /** A saved run is a few kilobytes. A file far bigger than that is not one of FLOWIE's. */
 const RUN_LIMIT = 5 * 1024 * 1024
+
+/**
+ * How many runs of each target are kept. Enough to look back a long way; without a limit the folder grows
+ * with every run, and every run reads it all (in CI, a cached folder grows for good).
+ */
+export const KEEP = 50
+
+/** A short mark for a target, in the name of each of its saved runs, so its runs are found without reading the others. */
+const markOf = (target: string) => createHash('sha256').update(target).digest('hex').slice(0, 8)
+
+/** The names of a target's saved runs, oldest first. Two runs in one second keep the order they were saved in. */
+function runNames(folder: string, target: string): string[] {
+  const mark = markOf(target)
+  const ours = new RegExp(`^[0-9A-Za-z-]+-${mark}(-[0-9]+)?\\.json$`)
+  try {
+    return readdirSync(join(folder, RUNS))
+      .filter((name) => ours.test(name))
+      .sort()
+  } catch {
+    return []
+  }
+}
 
 /**
  * A finding's identity between runs: its page, its rule and what it is about (the tab and the section
@@ -52,11 +74,17 @@ export function saveRun(folder: string, report: Report): void {
   realFolder(folder)
   realFolder(join(folder, RUNS))
   const stamp = report.timestamp.replace(/[^0-9A-Za-z]+/g, '-')
-  const mark = createHash('sha256').update(report.target).digest('hex').slice(0, 8)
+  const mark = markOf(report.target)
   let name = `${stamp}-${mark}.json`
   for (let again = 2; existsSync(join(folder, RUNS, name)); again++)
     name = `${stamp}-${mark}-${again}.json`
   writeSafely(join(folder, RUNS, name), `${JSON.stringify(report, null, 2)}\n`)
+  // The oldest runs of this target go once there are more than KEEP. Only FLOWIE's own plain files.
+  const names = runNames(folder, report.target)
+  for (const old of names.slice(0, Math.max(0, names.length - KEEP))) {
+    const path = join(folder, RUNS, old)
+    if (lstatSync(path).isFile()) rmSync(path)
+  }
 }
 
 /**
@@ -65,17 +93,9 @@ export function saveRun(folder: string, report: Report): void {
  * the contract is skipped, never treated as a run.
  */
 function savedRuns(folder: string, target: string): Report[] {
-  let names: string[]
-  try {
-    // Sorted, so when two saved runs share a moment the one saved later wins, every time.
-    names = readdirSync(join(folder, RUNS))
-      .filter((name) => name.endsWith('.json'))
-      .sort()
-  } catch {
-    return []
-  }
   const runs: Report[] = []
-  for (const name of names) {
+  // Sorted, so when two saved runs share a moment the one saved later wins, every time.
+  for (const name of runNames(folder, target)) {
     try {
       const path = join(folder, RUNS, name)
       const file = lstatSync(path)

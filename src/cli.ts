@@ -47,8 +47,8 @@ With nothing named, it checks the home page of the built site in dist/,
 build/ or out/, whichever it finds first, and so do --review, verify and
 map. Several pages give one report with a row for each. No model is used, and
 the same page gives the same findings every time. It writes report.json and
-report.html to .flowie/ (or the folder --out names), keeps every run under
-runs/ there, and says what changed since the last run of the same page.
+report.html to .flowie/ (or the folder --out names), keeps the last 50 runs
+of each page under runs/ there, and says what changed since the last run.
 
 AI review (only when you ask). --review adds a review by your own AI agent to
 the same report, in its own section. An agent can also read what code cannot:

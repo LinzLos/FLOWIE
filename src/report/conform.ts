@@ -49,10 +49,21 @@ function readText(path: string): string | undefined {
   }
 }
 
+/** Each script version's rule names, read once per run: history checks many saved runs of one version. */
+const libraries = new Map<string, Set<string>>()
+
 /** The rule names a script version defines, read from the script itself; the tool's own list if the script cannot be read. */
 export function library(scriptVersion: unknown): Set<string> {
-  const paths: string[] = []
   const version = String(scriptVersion ?? '')
+  const known = libraries.get(version)
+  if (known) return known
+  const names = readLibrary(version)
+  libraries.set(version, names)
+  return names
+}
+
+function readLibrary(version: string): Set<string> {
+  const paths: string[] = []
   if (/^[0-9]+(\.[0-9]+)*$/.test(version))
     paths.push(`scripts/versions/v${version}/flowie_v${version}.xml`)
   try {
@@ -116,12 +127,7 @@ export function conform(input: unknown): Conformance {
     problems.push(`lens ${show(report.lens)} is not in the contract's list`)
   if (typeof report.timestamp !== 'string' || !ISO_8601.test(report.timestamp))
     problems.push(`timestamp ${show(report.timestamp)} is not ISO 8601`)
-  const signIn = report.sign_in
-  if (
-    signIn !== undefined &&
-    !(Array.isArray(signIn) && signIn.every((page) => typeof page === 'string'))
-  )
-    problems.push(`sign_in ${show(signIn)} is not a list of pages`)
+  problems.push(...codeFields(report))
 
   let findings: Json[] = []
   if (Array.isArray(report.findings)) {
@@ -214,6 +220,54 @@ export function conform(input: unknown): Conformance {
   else if ('coverage' in report && !String(note ?? '').trim())
     problems.push('coverage note is empty')
   return { problems, warnings }
+}
+
+const isText = (value: unknown): value is string => typeof value === 'string'
+const isTextList = (value: unknown) => Array.isArray(value) && value.every(isText)
+
+/**
+ * The shape of the fields code writes (contracts 1.2 and 1.3). A saved run that someone edited, or that
+ * was damaged, is turned away here, so it is never read back as a run and cannot end a later one.
+ */
+function codeFields(report: Json): string[] {
+  const problems: string[] = []
+  for (const key of ['pages', 'unchecked', 'sign_in'])
+    if (key in report && !isTextList(report[key]))
+      problems.push(`${key} ${show(report[key])} is not a list of pages`)
+  for (const entry of Array.isArray(report.checks) ? report.checks : []) {
+    if (!isObject(entry)) continue
+    if ('summary' in entry && !isText(entry.summary))
+      problems.push(`checks: ${show(entry.rule)} has a summary that is not text`)
+    const items = entry.checked
+    const fine = (item: unknown) =>
+      isObject(item) &&
+      isText(item.what) &&
+      isText(item.where) &&
+      (!('detail' in item) || isText(item.detail))
+    if ('checked' in entry && !(Array.isArray(items) && items.every(fine)))
+      problems.push(`checks: ${show(entry.rule)} has a 'checked' list that is not what and where`)
+  }
+  if ('since' in report) {
+    const since = report.since
+    const fixed = (item: unknown) =>
+      isObject(item) &&
+      isText(item.invariant) &&
+      isText(item.defect) &&
+      isText(item.location) &&
+      (!('page' in item) || isText(item.page))
+    const fine =
+      isObject(since) &&
+      isText(since.previous) &&
+      Array.isArray(since.fixed) &&
+      since.fixed.every(fixed) &&
+      isTextList(since.added) &&
+      typeof since.still === 'number' &&
+      (!('changed' in since) || isTextList(since.changed)) &&
+      (!('checker' in since) ||
+        (isObject(since.checker) && isText(since.checker.from) && isText(since.checker.to)))
+    if (!fine) problems.push("'since' does not have the contract's shape")
+  }
+  return problems
 }
 
 /** Contract 1.2, section 5a: each rule's status has to agree with the findings code found. */

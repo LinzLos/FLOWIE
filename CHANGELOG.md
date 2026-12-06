@@ -7,6 +7,10 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- Run history keeps the last 50 runs of each page, instead of every run
+  for good (a cached `.flowie/` in CI grew with every push, and every run
+  read all of it). Each run reads only its own page's runs. A saved run
+  that was edited or damaged is skipped: it could end a later run.
 - A page too long to send to the AI whole is cut, and both the AI and you
   are told. Above 150,000 characters the review used to tell the AI to
   "open it yourself", which the read-only commands FLOWIE suggests cannot

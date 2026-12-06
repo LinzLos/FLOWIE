@@ -147,6 +147,11 @@ export function conform(input: unknown): Conformance {
       problems.push(`${id}: kind ${show(kind)} is neither deterministic nor judgment`)
     if (typeof finding.verified !== 'boolean')
       problems.push(`${id}: 'verified' is not true or false`)
+    // Every other field is words. A number or a list where words belong is turned away here, so an
+    // agent's answer can never break the code that shows it (and so never end a run code passed).
+    for (const key of [...FINDING, ...FINDING_OPTIONAL])
+      if (key !== 'verified' && key in finding && typeof finding[key] !== 'string')
+        problems.push(`${id}: '${key}' is not text`)
     if ('source' in finding && !SOURCES.has(String(finding.source)))
       warnings.push(`${id}: source ${show(finding.source)} is not in the contract's list`)
     // Only code decides pass or fail, so a report no code ran in cannot claim a finding came from code.
@@ -201,8 +206,12 @@ export function conform(input: unknown): Conformance {
     const section = report[key]
     if (key in report && (!Array.isArray(section) || section.length === 0))
       problems.push(`'${key}' is empty`)
+    else if (Array.isArray(section) && !section.every((line) => typeof line === 'string'))
+      problems.push(`'${key}' holds a line that is not text`)
   }
-  if ('coverage' in report && !String(report.coverage ?? '').trim())
+  const note: unknown = report.coverage
+  if ('coverage' in report && typeof note !== 'string') problems.push('coverage note is not text')
+  else if ('coverage' in report && !String(note ?? '').trim())
     problems.push('coverage note is empty')
   return { problems, warnings }
 }

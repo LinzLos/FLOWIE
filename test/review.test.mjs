@@ -339,3 +339,20 @@ test('after an agent stops, one blank line comes before the results, not two', (
   const { text } = run(folder(), FAILING, '--review', '--agent', agent('silent'))
   assert.match(text, /Waiting for your agent… stopped\.\n\n {2}FLOWIE · /)
 })
+
+test('an answer with a number where words belong is turned away, and the code result stands', () => {
+  const out = folder()
+  const first = run(out, CLEAN, '--review')
+  assert.equal(first.status, 0)
+  const prompt = readFileSync(join(out, 'review-prompt.md'), 'utf8')
+  const said = spawnSync('node', ['test/agents/stand-in.mjs'], { input: prompt, encoding: 'utf8' })
+  const answer = findReport(said.stdout)
+  answer.findings[0].defect = 5
+  answer.verified_clean = [7]
+  const file = join(out, 'bad.json')
+  writeFileSync(file, JSON.stringify(answer))
+  const second = run(out, CLEAN, '--review', '--answer', file)
+  assert.equal(second.status, 0, 'code found nothing, so the run passes whatever the agent wrote')
+  assert.match(second.text, /'defect' is not text/)
+  assert.match(second.text, /'verified_clean' holds a line that is not text/)
+})

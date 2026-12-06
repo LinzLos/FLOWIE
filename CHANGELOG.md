@@ -7,6 +7,9 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- An AI answer with a number or a list where words belong is turned away
+  by the contract check, as the contract says. It used to crash the
+  summary and end with exit 2, even on a page the code checks passed.
 - A page can no longer pose as FLOWIE's own review script in the AI
   prompt. The markers around the script and the report contract were
   fixed text a page could copy; they now carry the same fingerprint as

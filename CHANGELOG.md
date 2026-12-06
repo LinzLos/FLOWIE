@@ -7,6 +7,11 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- A page too long to send to the AI whole is cut, and both the AI and you
+  are told. Above 150,000 characters the review used to tell the AI to
+  "open it yourself", which the read-only commands FLOWIE suggests cannot
+  do. Scripts and styles are left out first, then the page is cut; the
+  code checks still read all of it.
 - A long page of plain words no longer stalls a run. The search for a
   printed formula ("Net = In − Out") slowed sharply with text length: a
   page of 60,000 characters took ten seconds, and longer ones minutes.

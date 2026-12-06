@@ -16,7 +16,14 @@ import { foundBy, isWarning, nothingChecked } from './report/verdict.js'
 import { askAgent, lastLines } from './review/agent.js'
 import { insideAgent } from './review/inside-agent.js'
 import { takeReview } from './review/merge.js'
-import { MAP_HEADINGS, buildPrompt, type Ask, type Content, type Mode } from './review/prompt.js'
+import {
+  EMBED_LIMIT,
+  MAP_HEADINGS,
+  buildPrompt,
+  type Ask,
+  type Content,
+  type Mode,
+} from './review/prompt.js'
 import { BUILT_FOLDERS, classify, findBuilt, tidy, type Target } from './target.js'
 import { noAiNote, terminalSummary, waitingScreen } from './terminal.js'
 import { withoutControls } from './untrusted.js'
@@ -211,18 +218,20 @@ async function answerTo(
 }> {
   const prompt = buildPrompt(ask)
   const promptPath = join(folder, `${mode}-prompt.md`)
+  // A target too long to send whole is cut. The person is told, as the agent is.
+  const cut = prompt.cut ? [COPY.promptCut(EMBED_LIMIT)] : []
   const answerPath = join(folder, `${mode}-answer.md`)
   writeSafely(promptPath, prompt.text)
 
   const saved = args.values.get('--answer')
-  if (saved) return { text: readFileSync(saved, 'utf8'), answerPath: resolve(saved), notes: [] }
+  if (saved) return { text: readFileSync(saved, 'utf8'), answerPath: resolve(saved), notes: cut }
 
   // No AI named: say so now, before the code checks print, and a one-line reminder at the end.
   const agent = args.values.get('--agent') ?? process.env.FLOWIE_AGENT
   if (!agent) {
     const promptAt = shown(promptPath)
     console.log(noAiNote({ mode, promptPath: promptAt, again, code, inside: insideAgent() }))
-    return { answerPath, notes: [COPY.notRun(COPY.aiLabel(mode))], unnamed: true }
+    return { answerPath, notes: [COPY.notRun(COPY.aiLabel(mode)), ...cut], unnamed: true }
   }
 
   // The cost is said before the agent is asked. What the agent prints as it works is saved, not shown.
@@ -238,11 +247,11 @@ async function answerTo(
     const last = lastLines(answer.log)
     const said = last.length ? [COPY.agentLastLines, ...last.map((line) => `  ${line}`)] : []
     const failed = [COPY.reviewFailed(answer.why), ...said, COPY.agentLog(shown(logPath))]
-    return { answerPath, notes: [failed.join('\n  ')] }
+    return { answerPath, notes: [failed.join('\n  '), ...cut] }
   }
   waiting.end(COPY.doneIn(answer.seconds))
   writeSafely(answerPath, answer.text)
-  return { text: answer.text, answerPath, notes: [], ran: { agent, seconds: answer.seconds } }
+  return { text: answer.text, answerPath, notes: cut, ran: { agent, seconds: answer.seconds } }
 }
 
 async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): Promise<number> {

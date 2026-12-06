@@ -274,9 +274,16 @@ test('the prompt is the same every time, names no vendor, and says what code fou
   const own = prompt.text.slice(0, prompt.text.indexOf('## The script'))
   assert.doesNotMatch(own, /claude|anthropic|openai|codex|chatgpt|gpt|gemini|copilot|cursor/i)
 
-  const big = buildPrompt({ ...ask, content: [{ name: 'big.html', text: 'x'.repeat(200_000) }] })
-  assert.equal(big.embedded, false, 'a target too big to send is named, not included')
-  assert.match(big.text, /Open it yourself, without changing anything/)
+  // Too long to send whole: cut, and said to the agent. Never "open it yourself", which a no-tools agent cannot.
+  const long = `<main>${'<p>words</p><script>x()</script>'.repeat(10_000)}<p>last</p></main>`
+  const big = buildPrompt({ ...ask, content: [{ name: 'big.html', text: long }] })
+  assert.ok(big.embedded && big.cut)
+  assert.ok(big.text.length < 160_000 + prompt.text.length, 'cut near the limit')
+  assert.doesNotMatch(big.text, /Open it yourself/)
+  assert.doesNotMatch(big.text, /<script>x\(\)/, 'scripts go first, before anything is cut')
+  assert.match(big.text, /too long to send whole, so each part is cut short/)
+  const small = buildPrompt({ ...ask, content: [{ name: 's.html', text: '<p>short</p>' }] })
+  assert.equal(small.cut, false)
 })
 
 test('the review flags belong to a review', () => {
@@ -355,4 +362,16 @@ test('an answer with a number where words belong is turned away, and the code re
   assert.equal(second.status, 0, 'code found nothing, so the run passes whatever the agent wrote')
   assert.match(second.text, /'defect' is not text/)
   assert.match(second.text, /'verified_clean' holds a line that is not text/)
+})
+
+test('when a page is too long to send whole, the person is told, as the agent is', () => {
+  const out = folder()
+  const page = join(out, 'long.html')
+  writeFileSync(page, `<main>${'<p>A sentence of words.</p>'.repeat(8_000)}</main>`)
+  const { text } = run(out, page, '--review')
+  assert.match(
+    text,
+    /too long to send to the AI whole, so it saw only the first 150,000 characters/,
+  )
+  assert.match(readFileSync(join(out, 'review-prompt.md'), 'utf8'), /each part is cut short/)
 })

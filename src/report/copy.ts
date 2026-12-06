@@ -132,6 +132,8 @@ export const COPY = {
   // What the terminal says about the AI review.
   sending: (tokens: number, command: string) =>
     `Asking your agent: ${command} · about ${Math.max(1, Math.round(tokens / 1000))}k tokens, billed by your agent`,
+  promptCut: (limit: number) =>
+    `The page was too long to send to the AI whole, so it saw only the first ${limit.toLocaleString('en-US')} characters, without scripts and styles. The code checks read all of it.`,
   waiting: 'Waiting for your agent…',
   // Shown under the counter while the agent works, one every 10 seconds, so a long wait does not look stuck.
   waitingLines: [

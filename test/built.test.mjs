@@ -230,3 +230,17 @@ test('with nothing named and two built sites, it names both and checks neither, 
     assert.match(run.stdout, /Nothing was checked/)
   }
 })
+
+test('every browser the "no browser" message names is looked for on every system', async () => {
+  const { USUAL, noBrowser } = await import('../dist/page/browser.js')
+  const said = noBrowser()
+  for (const [system, paths] of Object.entries(USUAL))
+    for (const name of ['Chrome', 'Chromium', 'Edge', 'Brave']) {
+      assert.ok(said.includes(name), name)
+      const look = name === 'Edge' ? /edge/i : name === 'Brave' ? /brave/i : new RegExp(name, 'i')
+      assert.ok(
+        paths.some((path) => look.test(path)),
+        `${name} is not looked for on ${system}`,
+      )
+    }
+})

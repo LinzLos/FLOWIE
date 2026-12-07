@@ -338,7 +338,7 @@ async function addReview(run: Run): Promise<Reviewed> {
   const envelope = { target: name, targetType: target.type, lens, date }
   const ask: Ask = { mode, typed, ...envelope, ...contentOf(target, loaded), code, earlier }
   const again =
-    mode === 'verify' ? withFlags(command('verify', run.said), carried(args, true)) : run.review
+    mode === 'verify' ? withFlags(command('verify', run.said), carried(args, false)) : run.review
   const answer = await answerTo(mode, ask, args, folder, again, Boolean(code))
   notes.push(...answer.notes)
   if (answer.text !== undefined) {
@@ -527,9 +527,12 @@ async function main(argv: string[]): Promise<number> {
     if (!rest.length) throw new Error('Give validate one or more saved reports.')
     return validate(rest)
   }
-  if (asksAgent) return first === 'map' ? map(rest, args) : check(rest, args, 'verify')
   const review = args.flags.has('--review')
-  for (const flag of ['--agent', '--answer', '--lens'])
+  // A lens narrows a review. verify asks only about earlier findings and map draws no findings, so neither has one.
+  if (args.values.has('--lens') && (!review || asksAgent))
+    throw new Error('--lens goes with --review.')
+  if (asksAgent) return first === 'map' ? map(rest, args) : check(rest, args, 'verify')
+  for (const flag of ['--agent', '--answer'])
     if (args.values.has(flag) && !review)
       throw new Error(`${flag} goes with --review, verify or map.`)
   return check(args.words, args, review ? 'review' : undefined)

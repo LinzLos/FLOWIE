@@ -128,3 +128,17 @@ test('a problem FLOWIE did not expect says so, says nothing was checked, and say
     'Give it the saved report to turn into a page.',
   )
 })
+
+test('--lens goes with --review only: verify and map have no lens to use', () => {
+  for (const verb of ['verify', 'map']) {
+    const result = run(verb, PAGE, '--lens', 'a11y')
+    assert.equal(result.status, 2, verb)
+    assert.match(result.stderr, /--lens goes with --review\./, verb)
+  }
+  assert.match(run(PAGE, '--lens', 'a11y').stderr, /--lens goes with --review\./)
+  assert.match(
+    run('verify', PAGE, '--review', '--lens', 'a11y').stderr,
+    /--lens goes with --review\./,
+  )
+  assert.match(run(PAGE, '--agent', 'x').stderr, /--agent goes with --review, verify or map\./)
+})

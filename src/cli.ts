@@ -149,6 +149,8 @@ function parse(args: string[]): Args {
   }
   const parsed: Args = { words: read.positionals, values: new Map(), flags: new Set() }
   for (const [name, value] of Object.entries(read.values)) {
+    // "--out=" is a value left out, not the folder the command ran in.
+    if (typeof value === 'string' && !value.trim()) throw new Error(`--${name} needs a value.`)
     if (typeof value === 'string') parsed.values.set(`--${name}`, value)
     else if (value) parsed.flags.add(`--${name}`)
   }

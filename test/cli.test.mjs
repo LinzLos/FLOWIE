@@ -1,10 +1,12 @@
 // Tests the command's own words, outside any check: --version, and how a mistake is shown.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { test } from 'node:test'
+
+const PAGE = 'test/pages/clean.html'
 
 const run = (...args) => spawnSync('node', ['dist/cli.js', ...args], { encoding: 'utf8' })
 
@@ -78,4 +80,18 @@ test('options are read the usual ways, and a missing value is said plainly', () 
     '\n  --out needs a value.\n\n',
   )
   assert.equal(run('-x').stderr, '\n  Unknown option -x. Run flowie-check --help.\n\n')
+})
+
+test('an option given an empty value is a mistake, so nothing is written where the command ran', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-cli-'))
+  for (const option of ['--out=', '--agent=', '--answer=', '--lens=']) {
+    const extra = option === '--out=' ? [] : ['--review']
+    const run = spawnSync('node', [resolve('dist/cli.js'), resolve(PAGE), option, ...extra], {
+      cwd: folder,
+      encoding: 'utf8',
+    })
+    assert.equal(run.status, 2, option)
+    assert.match(run.stderr, new RegExp(`${option.slice(0, -1)} needs a value`), option)
+  }
+  assert.deepEqual(readdirSync(folder), [])
 })

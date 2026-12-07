@@ -1,4 +1,4 @@
-// Checks a report against REPORT-CONTRACT.md (1.0 to 1.2): the envelope, each finding's fields, that a finding's kind follows from its name, worst-first order, the totals, and that each rule's status agrees with the findings. The one checker: the AI review's answer, the report page and `flowie-check validate` all use it.
+// Checks a report against REPORT-CONTRACT.md (1.0 to 1.3): the envelope, each finding's fields, that a finding's kind follows from its name, worst-first order, the totals, and that each rule's status agrees with the findings. The one checker: the AI review's answer, the report page and `flowie-check validate` all use it.
 import { readFileSync } from 'node:fs'
 import { RULES } from './rules.js'
 
@@ -14,7 +14,7 @@ const ENVELOPE = [
   ...['lens', 'timestamp', 'invariant_failures', 'counts'],
 ]
 const BODY = ['findings', 'contract', 'verified_clean', 'coverage']
-/** Where the optional 1.2 fields sit among the others. */
+/** Where the optional 1.2 and 1.3 fields sit among the others. */
 const ORDER = [
   ...ENVELOPE.slice(0, 7),
   ...['engine', 'tool_version'],

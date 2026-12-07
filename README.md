@@ -72,7 +72,7 @@ It prints what it found and saves a report page to `.flowie/`, with every proble
 
 Needs Node 20 or later, and Chrome, Edge, Brave or Chromium for built sites and live pages. Nothing is clicked. A built site is served on your machine only, and the browser is kept off the internet.
 
-No account and no tracking. FLOWIE contacts only the pages you name, and the AI tool you name when you ask for a review. Reports and run history stay in `.flowie/` on your machine.
+No account and no tracking: FLOWIE sends nothing about you or your project anywhere. An HTML file or a built site is read on your machine. A live page you name is opened as a browser opens it, so it loads whatever that page loads. Only the AI review, when you ask for it, goes to the AI tool you name. Reports and run history stay in `.flowie/` on your machine.
 
 ## On every push
 

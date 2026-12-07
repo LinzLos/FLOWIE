@@ -94,7 +94,9 @@ answer.
 
 - **Written consent first.** Before running any agent over client code or
   designs, confirm the client permits third-party AI processing of their
-  material. The code checks need no such consent: nothing is sent anywhere.
+  material. The code checks need no such consent: FLOWIE sends the
+  client's material nowhere. (A live URL is opened in a browser, so it
+  loads what that page loads, from wherever the page asks.)
 - **Read-only stays read-only.** Never loosen an agent's permissions for a
   client target.
 - **Keep client reports out of the repo** if the repo is public or shared.

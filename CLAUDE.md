@@ -33,8 +33,9 @@ AI tools change fast, so the commands FLOWIE names go stale. Check them at every
 
 1. `scripts/check_parity.sh` and `npm run check` pass.
 2. **AI tool commands.** Run each tool's own `--help` and confirm the read-only command still works as
-   written in all three places: the README ("Add your AI agent's review"), `operator/SECURITY.md`, and
-   the `--help` text in `src/cli.ts`. Update the "checked … in <month>" line in the README and SECURITY.md.
+   written in both places: the README ("Add your AI agent's review") and `operator/SECURITY.md`. (The
+   `--help` text in `src/cli.ts` names no tool; it links to the README, so check that link still works.)
+   Update the "checked … in <month>" line in the README and SECURITY.md.
 3. **Agent detection.** In each AI tool, run `env` and see which set `AI_AGENT` (or `AGENT`). Update the
    dated note in `src/review/inside-agent.ts`.
 4. **CHANGELOG.** Turn `## Unreleased` into `## flowie-check [x.y.z] — <date>`, and set the same version

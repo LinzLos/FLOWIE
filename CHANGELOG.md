@@ -7,6 +7,11 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- The docs promise only what FLOWIE does. The README said FLOWIE contacts
+  only the pages you name; a live page loads whatever it loads, as in any
+  browser, so the README now says that, and that a file or a built site
+  is read on your machine. The no-AI note names `~/.bashrc` as well as
+  `~/.zshrc`.
 - When `FLOWIE_BROWSER` points at a path with no browser, FLOWIE says so
   and names the path. It used to say no browser was found and suggest
   installing one.

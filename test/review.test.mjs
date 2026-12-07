@@ -119,7 +119,7 @@ test('with no agent named, the prompt is saved to paste, and the answer can be h
   const note = first.text.indexOf('AI review: FLOWIE needs an AI to ask')
   assert.ok(note >= 0 && note < first.text.indexOf('FLOWIE ·'), first.text)
   assert.match(first.text, /--review --out \S+ --agent '<command>'/)
-  assert.match(first.text, /export FLOWIE_AGENT='<command>'/)
+  assert.match(first.text, /export FLOWIE_AGENT='<command>' {2}to ~\/\.zshrc \(or ~\/\.bashrc\)/)
   assert.match(first.text, /review-prompt\.md/)
   assert.match(first.text, /--review --out \S+ --answer <file>/)
   assert.match(first.text, /The code checks run either way\./)

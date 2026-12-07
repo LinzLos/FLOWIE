@@ -157,7 +157,7 @@ export const COPY = {
   ],
   thisRun: 'This run only',
   everyRun: 'Every run',
-  everyRunHow: (line: string) => `add  ${line}  to ~/.zshrc`,
+  everyRunHow: (line: string) => `add  ${line}  to ~/.zshrc (or ~/.bashrc)`,
   whichCommand: 'Which command? Examples for common AI tools:',
   examplesLink: 'github.com/LinzLos/FLOWIE#add-your-ai-agents-review',
   noAiAtAll: 'No AI in your terminal? Paste the saved prompt into any AI chat:',

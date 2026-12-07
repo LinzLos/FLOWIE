@@ -113,7 +113,6 @@ const withFlags = (...parts: string[]) => parts.filter(Boolean).join(' ')
 /** Exit code for "FLOWIE did not check anything", kept apart from 1, "a check failed". */
 const NOT_CHECKED = 2
 
-/** Flags that take a value, and flags that stand alone. Anything else is a mistake worth stopping for. */
 /** The options, read by Node's own parser. Anything else is a mistake worth stopping for. */
 const OPTIONS = {
   out: { type: 'string' },

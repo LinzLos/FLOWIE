@@ -13,12 +13,13 @@ export interface Target {
   built?: { folder: string; routes: string[] }
 }
 
+/** A live address, not a path. */
+const isUrl = (item: string) => /^https?:\/\//i.test(item)
+
 /**
  * A path as FLOWIE names it: from the folder the command ran in when the file is inside it, in full
  * when it is not. The same file typed two ways gets one name.
  */
-const isUrl = (item: string) => /^https?:\/\//i.test(item)
-
 export function tidy(path: string): string {
   // An address is not a path: "https://www.figma.com/..." stays as it was typed.
   if (isUrl(path)) return path

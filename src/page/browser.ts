@@ -58,10 +58,7 @@ export function findBrowser(): string | undefined {
 /** How locations name a live page: the address without "http://" or a trailing slash. */
 const nameOf = (url: URL) => `${url.host}${url.pathname.replace(/\/$/, '')}${url.search}`
 
-/**
- * Reads `address` with a fresh, empty browser profile, so no saved sign-in or cookie of the person's is used.
- * The browser gets a fixed five seconds of page time to finish building the page, then prints what it built.
- */
+/** How a page is read. */
 export interface Reading {
   /** How the page is named in the report, when not by its address. */
   name?: string
@@ -81,6 +78,10 @@ const OFFLINE = [
   '--disable-sync',
 ]
 
+/**
+ * Reads `address` with a fresh, empty browser profile, so no saved sign-in or cookie of the person's is used.
+ * The browser gets a fixed five seconds of page time to finish building the page, then prints what it built.
+ */
 export async function readUrl(address: string, reading: Reading = {}): Promise<Page> {
   const url = new URL(address)
   if (url.protocol !== 'http:' && url.protocol !== 'https:')

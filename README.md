@@ -132,6 +132,8 @@ No AI in your terminal? FLOWIE saves the prompt so you can paste it into any AI 
 
 Running FLOWIE from inside an AI agent? If the agent says so (it sets `AI_AGENT`), FLOWIE tells it to answer the prompt itself.
 
+To focus a review on one question, add a lens: `--lens navigator` (can people tell where they are, where they can go, and how to get back?), `--lens friction` (what does the task cost in steps, decisions and waiting?) or `--lens a11y` (does it hold up for keyboard, screen-reader, low-vision and motor-impaired use?).
+
 Two more questions you can ask your agent:
 - `npx flowie-check map` asks for the screens and the ways between them.
 - `npx flowie-check verify` asks: are the problems from the last review fixed?

@@ -390,3 +390,19 @@ test('text inside a hidden element is not part of a label', () => {
     ['medium Tab "Billing" opens "Payments".'],
   )
 })
+
+test("an icon's title is not part of a label, and text drawn in a chart still counts", () => {
+  assert.deepEqual(
+    labelFindings(`<nav><a href="#a"><svg><title>User icon</title><desc>A person</desc></svg>Profile</a><a href="#b">Billing</a></nav>
+<section id="a"><h2>Profile</h2></section><section id="b"><h2>Billing</h2></section>`),
+    [],
+  )
+  // A chart's legend drawn as SVG text is on screen, so the order rule still reads it.
+  const { page } = pageFrom(
+    `<section><h2>Inflow vs. Outflow</h2><svg><text>Outflow</text><text>Inflow</text></svg></section>`,
+  )
+  assert.deepEqual(
+    checkFile(page, page, WHEN).findings.map((finding) => finding.invariant),
+    ['enumeration-order'],
+  )
+})

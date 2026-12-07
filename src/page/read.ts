@@ -37,8 +37,11 @@ const clean = (text: string) => withoutControls(text).replace(/\s+/g, ' ').trim(
 export const HEADING_LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']
 export const HEADINGS = new Set(HEADING_LEVELS)
 
-/** Text a reader would never see is left out of an element's text. */
-const UNSEEN = new Set(['script', 'style', 'template', 'noscript'])
+/**
+ * Text a reader would never see is left out of an element's text. An icon's <title> and <desc> are read
+ * aloud or shown on hover, never on the page; text an SVG draws (<text>, a chart's legend) is on the page and counts.
+ */
+const UNSEEN = new Set(['script', 'style', 'template', 'noscript', 'title', 'desc'])
 
 /**
  * Tags that only style words. Text runs straight through them, so "Pric<em>ing</em>" reads "Pricing".

@@ -47,7 +47,7 @@ test('a review joins the code checks in one report, and the report follows the c
   assert.match(text, /AI review · 1 problem · never decides pass or fail/)
   assert.match(text, /◦ 2 opinions and candidates, in the report/)
   assert.match(text, /By node test\/agents\/stand-in\.mjs good in \d+s · answer checked by code/)
-  assert.match(text, /✗ Failed: code found 2 errors\n  Report: (open|start|xdg-open) /)
+  assert.match(text, /✗ Failed: code found 2 errors\n {2}Report: (open|start|xdg-open) /)
   assert.match(readFileSync(join(out, 'report.html'), 'utf8'), /Answer checked by code/)
   assert.ok(existsSync(join(out, 'review-prompt.md')) && existsSync(join(out, 'review-answer.md')))
 
@@ -293,7 +293,9 @@ test('the review flags belong to a review', () => {
 
 test('the terminal is plain in a log, coloured on request, and NO_COLOR wins', () => {
   const plain = run(folder(), FAILING)
-  assert.doesNotMatch(plain.text, /\u001b\[/)
+  // The terminal's colour codes start with the escape character.
+  const ESC = '\u001b['
+  assert.ok(!plain.text.includes(ESC))
   const env = (extra) => {
     const done = spawnSync('node', ['dist/cli.js', FAILING, '--out', folder()], {
       encoding: 'utf8',
@@ -301,10 +303,10 @@ test('the terminal is plain in a log, coloured on request, and NO_COLOR wins', (
     })
     return done.stdout
   }
-  assert.match(env({ FORCE_COLOR: '1' }), /\u001b\[1;31m✗/)
+  assert.ok(env({ FORCE_COLOR: '1' }).includes(`${ESC}1;31m✗`))
   // Places are what a person needs to find the problem, so they are never faint.
   assert.match(env({ FORCE_COLOR: '1' }), / {2}"Billing" tab · line 13\n/)
-  assert.doesNotMatch(env({ FORCE_COLOR: '1', NO_COLOR: '1' }), /\u001b\[/)
+  assert.ok(!env({ FORCE_COLOR: '1', NO_COLOR: '1' }).includes(ESC))
 })
 
 test('each problem is one short line with its place, and the verdict is last', () => {

@@ -189,6 +189,9 @@ export const COPY = {
   verdictFailed: (errors: number, warnings: number) =>
     `Failed: code found ${plural(errors, '1 error', `${errors} errors`)}${warnings ? ` and ${plural(warnings, '1 warning', `${warnings} warnings`)}` : ''}`,
   verdictPassed: 'Passed: code found no problems',
+  codePassed: 'Code passed',
+  aiToReview: (count: number, passes: boolean) =>
+    `${plural(count, '1 AI finding', `${count} AI findings`)} to review${passes ? (count === 1 ? " (it doesn't block the merge)" : " (they don't block the merge)") : ''}`,
   // A sign-in page: what is behind it was not read, so the pass is named for what it covers.
   verdictSignInOnly: 'Passed, but only a sign-in page was read',
   signInNotice: (signIn: number, pages: number) =>

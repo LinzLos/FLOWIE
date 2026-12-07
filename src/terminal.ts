@@ -234,20 +234,34 @@ function aiSection(report: Report, summary: Summary): string[] {
   return lines
 }
 
-/** The last line: did the run pass? Only what code found decides it, and a warning only with --strict. */
-function verdict(report: Report, found: Finding[], summary: Summary): string {
-  if (!codeRan(report)) return `${faint('◦')} ${COPY.verdictAiOnly}`
+/** What code decided, and whether the run passes. */
+function codeVerdict(report: Report, found: Finding[], summary: Summary): [string, boolean] {
   const warnings = found.filter(isWarning).length
   const errors = found.length - warnings
-  if (errors) return `${red('✗')} ${bold(COPY.verdictFailed(errors, warnings))}`
-  if (warnings && summary.strict) return `${red('✗')} ${bold(COPY.verdictStrict(warnings))}`
+  if (errors) return [`${red('✗')} ${bold(COPY.verdictFailed(errors, warnings))}`, false]
+  if (warnings && summary.strict)
+    return [`${red('✗')} ${bold(COPY.verdictStrict(warnings))}`, false]
   // Nothing checked (on any page of several) is not a pass, warnings or not: the words match exit code 2.
   const allowEmpty = Boolean(summary.allowEmpty)
-  if (nothingChecked(report) && !allowEmpty) return `${yellow('–')} ${bold(COPY.notAPass)}`
-  if (warnings) return `${yellow('!')} ${bold(COPY.verdictPassedWarnings(warnings))}`
-  if (nothingChecked(report)) return `${green('✓')} ${COPY.verdictEmptyAllowed}`
-  if (onlySignIn(report)) return `${yellow('!')} ${bold(COPY.verdictSignInOnly)}`
-  return `${green('✓')} ${bold(COPY.verdictPassed)}`
+  if (nothingChecked(report) && !allowEmpty) return [`${yellow('–')} ${bold(COPY.notAPass)}`, false]
+  if (warnings) return [`${yellow('!')} ${bold(COPY.verdictPassedWarnings(warnings))}`, true]
+  if (nothingChecked(report)) return [`${green('✓')} ${COPY.verdictEmptyAllowed}`, true]
+  if (onlySignIn(report)) return [`${yellow('!')} ${bold(COPY.verdictSignInOnly)}`, true]
+  return [`${green('✓')} ${bold(COPY.verdictPassed)}`, true]
+}
+
+/**
+ * The last line: did the run pass? Only what code found decides it, and a warning only with --strict.
+ * What an AI found is named after it, so a pass is never read as "nothing left to look at".
+ */
+function verdict(report: Report, found: Finding[], summary: Summary): string {
+  if (!codeRan(report)) return `${faint('◦')} ${COPY.verdictAiOnly}`
+  const [line, passes] = codeVerdict(report, found, summary)
+  const ai = report.findings.filter((finding) => foundBy(report, finding) === 'model').length
+  if (!ai) return line
+  const plain = !found.length && line.endsWith(bold(COPY.verdictPassed))
+  const said = plain ? `${green('✓')} ${bold(COPY.codePassed)}` : line
+  return `${said} · ${COPY.aiToReview(ai, passes)}`
 }
 
 export interface NoAi {

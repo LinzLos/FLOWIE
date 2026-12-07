@@ -5,68 +5,20 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
-## Unreleased
+## flowie-check [0.1.3] — 2026-12-06
 
-- A test keeps the README's "On every push" snippet and the CI job that
-  proves it in step (actions and versions, the cache key, the commands).
-  CI runs once per pull request and once for `main`, not twice per push.
-- The report page says what it may load and run (a Content Security
-  Policy): nothing from the internet, and only its own script, named by
-  its fingerprint. A second wall behind showing every word from a page as
-  text.
-- Options are read by Node's own parser, so `--out=folder` works as well
-  as `--out folder`. Mistakes are said in the same words as before.
-- The docs promise only what FLOWIE does. The README said FLOWIE contacts
-  only the pages you name; a live page loads whatever it loads, as in any
-  browser, so the README now says that, and that a file or a built site
-  is read on your machine. The no-AI note names `~/.bashrc` as well as
-  `~/.zshrc`.
-- When `FLOWIE_BROWSER` points at a path with no browser, FLOWIE says so
-  and names the path. It used to say no browser was found and suggest
-  installing one.
-- A breadcrumb's current-page item written as a link with no address is
-  now a warning with its own words ("Breadcrumb "Settings" marks the
-  current page, but is a link with no address"), not an error. The page
-  works; the fix is to show it as plain text. `--strict` still fails it.
-- A "★" link that opens a "★" heading matches. Labels and headings made
-  only of symbols have no words to compare, and were reported as
-  different; their symbols are now compared.
-- A page with a huge number of problems fails, instead of crashing. Above
-  about 120,000 findings the run ended with an error (exit 2) instead of
-  failing (exit 1). 200,000 broken links now fail in about 3 seconds.
-- A command FLOWIE suggests works when copied. The report page joined
-  several files with a comma (`a.html, b.html --review`); every suggested
-  command dropped `--out`, so `verify` and `--answer` could not find the
-  earlier run, and `--lens`. Each now names every page as typed, keeps
-  both flags, and quotes a path with a space in it.
-- A design file's address (Figma) is kept as typed. It was read as a file
-  path and became `https:/www.figma.com/…` in the prompt, the report and
-  the history.
-- `verify` asks about the latest review, never one dated in the future (a
-  clock set wrong, or a file put there), as the run history already did.
-- Run history keeps the last 50 runs of each page, instead of every run
-  for good (a cached `.flowie/` in CI grew with every push, and every run
-  read all of it). Each run reads only its own page's runs. A saved run
-  that was edited or damaged is skipped: it could end a later run.
-- A page too long to send to the AI whole is cut, and both the AI and you
-  are told. Above 150,000 characters the review used to tell the AI to
-  "open it yourself", which the read-only commands FLOWIE suggests cannot
-  do. Scripts and styles are left out first, then the page is cut; the
-  code checks still read all of it.
-- A long page of plain words no longer stalls a run. The search for a
-  printed formula ("Net = In − Out") slowed sharply with text length: a
-  page of 60,000 characters took ten seconds, and longer ones minutes.
-  It now looks only near each "=", and that page takes a moment.
-- Every rule reads an in-page link the same way. A menu's "Top" link, or
-  an entry that goes to an old-style `<a name>` marker, was an error
-  ("has no section"); it now counts as somewhere to go. A link whose name
-  is encoded (`#caf%C3%A9`) finds its section. A link to a form field's
-  name (`#email` with only `<input name="email">`) is now reported, as a
-  browser does not scroll there.
-- A run that checked nothing on one of its pages no longer says "Passed
-  with 1 warning" while exiting 2. The terminal and the report page now
-  say nothing was checked there, matching the exit code; with
-  `--allow-empty` the run passes and says so.
+- Page text can no longer start a line of its own in the terminal or a
+  build log. A line break hidden in a link's address or label printed as
+  a new line, which in GitHub Actions can be a command such as
+  `::warning::`. Page text is now printed on one line, without line
+  breaks or bidirectional controls.
+- A page can no longer pose as FLOWIE's own review script in the AI
+  prompt. The markers around the script and the report contract were
+  fixed text a page could copy; they now carry the same fingerprint as
+  the page's markers, which no page can hold.
+- An AI answer with a number or a list where words belong is turned away
+  by the contract check, as the contract says. It used to crash the
+  summary and end with exit 2, even on a page the code checks passed.
 - A named page of a built site is that page, never the home page in its
   place. `dist/ /about` found only `about/index.html`; a site that writes
   `about.html` (Next.js does by default) got its home page checked under
@@ -76,18 +28,66 @@ tagged `flowie-check-v…`.
   A named page that isn't there is said, and nothing is checked. A folder
   page asked for without its "/" (`/settings`) is visited with it, so its
   own links and styles load.
-- An AI answer with a number or a list where words belong is turned away
-  by the contract check, as the contract says. It used to crash the
-  summary and end with exit 2, even on a page the code checks passed.
-- A page can no longer pose as FLOWIE's own review script in the AI
-  prompt. The markers around the script and the report contract were
-  fixed text a page could copy; they now carry the same fingerprint as
-  the page's markers, which no page can hold.
-- Page text can no longer start a line of its own in the terminal or a
-  build log. A line break hidden in a link's address or label printed as
-  a new line, which in GitHub Actions can be a command such as
-  `::warning::`. Page text is now printed on one line, without line
-  breaks or bidirectional controls.
+- A run that checked nothing on one of its pages no longer says "Passed
+  with 1 warning" while exiting 2. The terminal and the report page now
+  say nothing was checked there, matching the exit code; with
+  `--allow-empty` the run passes and says so.
+- Every rule reads an in-page link the same way. A menu's "Top" link, or
+  an entry that goes to an old-style `<a name>` marker, was an error
+  ("has no section"); it now counts as somewhere to go. A link whose name
+  is encoded (`#caf%C3%A9`) finds its section. A link to a form field's
+  name (`#email` with only `<input name="email">`) is now reported, as a
+  browser does not scroll there.
+- A long page of plain words no longer stalls a run. The search for a
+  printed formula ("Net = In − Out") slowed sharply with text length: a
+  page of 60,000 characters took ten seconds, and longer ones minutes.
+  It now looks only near each "=", and that page takes a moment.
+- A page too long to send to the AI whole is cut, and both the AI and you
+  are told. Above 150,000 characters the review used to tell the AI to
+  "open it yourself", which the read-only commands FLOWIE suggests cannot
+  do. Scripts and styles are left out first, then the page is cut; the
+  code checks still read all of it.
+- Run history keeps the last 50 runs of each page, instead of every run
+  for good (a cached `.flowie/` in CI grew with every push, and every run
+  read all of it). Each run reads only its own page's runs. A saved run
+  that was edited or damaged is skipped: it could end a later run.
+- `verify` asks about the latest review, never one dated in the future (a
+  clock set wrong, or a file put there), as the run history already did.
+- A design file's address (Figma) is kept as typed. It was read as a file
+  path and became `https:/www.figma.com/…` in the prompt, the report and
+  the history.
+- A command FLOWIE suggests works when copied. The report page joined
+  several files with a comma (`a.html, b.html --review`); every suggested
+  command dropped `--out`, so `verify` and `--answer` could not find the
+  earlier run, and `--lens`. Each now names every page as typed, keeps
+  both flags, and quotes a path with a space in it.
+- A page with a huge number of problems fails, instead of crashing. Above
+  about 120,000 findings the run ended with an error (exit 2) instead of
+  failing (exit 1). 200,000 broken links now fail in about 3 seconds.
+- A "★" link that opens a "★" heading matches. Labels and headings made
+  only of symbols have no words to compare, and were reported as
+  different; their symbols are now compared.
+- A breadcrumb's current-page item written as a link with no address is
+  now a warning with its own words ("Breadcrumb "Settings" marks the
+  current page, but is a link with no address"), not an error. The page
+  works; the fix is to show it as plain text. `--strict` still fails it.
+- When `FLOWIE_BROWSER` points at a path with no browser, FLOWIE says so
+  and names the path. It used to say no browser was found and suggest
+  installing one.
+- The docs promise only what FLOWIE does. The README said FLOWIE contacts
+  only the pages you name; a live page loads whatever it loads, as in any
+  browser, so the README now says that, and that a file or a built site
+  is read on your machine. The no-AI note names `~/.bashrc` as well as
+  `~/.zshrc`.
+- Options are read by Node's own parser, so `--out=folder` works as well
+  as `--out folder`. Mistakes are said in the same words as before.
+- The report page says what it may load and run (a Content Security
+  Policy): nothing from the internet, and only its own script, named by
+  its fingerprint. A second wall behind showing every word from a page as
+  text.
+- A test keeps the README's "On every push" snippet and the CI job that
+  proves it in step (actions and versions, the cache key, the commands).
+  CI runs once per pull request and once for `main`, not twice per push.
 
 ## flowie-check [0.1.2] — 2026-12-05
 

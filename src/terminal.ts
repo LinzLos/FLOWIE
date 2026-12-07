@@ -68,9 +68,26 @@ function wrap(text: string, room: number): string[] {
   return line ? [...lines, line] : lines
 }
 
-/** The first sentence of a finding, without its full stop. The rest is in the report. */
-const firstSentence = (text: string) =>
-  (/^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text).replace(/\.$/, '')
+/**
+ * The first sentence of a finding, without its full stop. The rest is in the report. A full stop inside
+ * quoted page text ("Inflow vs. Outflow", "1. Profile") is part of the quote, not the end of the sentence.
+ */
+function firstSentence(text: string): string {
+  let quoted = false
+  for (let at = 0; at < text.length; at++) {
+    const char = text[at]!
+    if (char === '"') quoted = !quoted
+    else if (char === '“') quoted = true
+    else if (char === '”') quoted = false
+    else if (
+      !quoted &&
+      '.!?'.includes(char) &&
+      (at + 1 === text.length || /\s/.test(text[at + 1]!))
+    )
+      return text.slice(0, char === '.' ? at : at + 1)
+  }
+  return text.replace(/\.$/, '')
+}
 
 /** Where a finding is, as short as it can be: a one-page run does not repeat the page's name. */
 function placeOf(finding: Finding, report: Report): string {

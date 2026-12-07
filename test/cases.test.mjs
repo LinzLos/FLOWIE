@@ -347,3 +347,24 @@ test('the report page allows its own script only, by fingerprint, and loads noth
   assert.ok(policy.includes(`'sha256-${hash}'`), 'the one script allowed is the page’s own')
   assert.doesNotMatch(html, /https:\/\/fonts\.(googleapis|gstatic)\.com/)
 })
+
+/** A test page made from HTML, in a folder of its own. */
+function pageFrom(html, name = 'page.html') {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-test-'))
+  const page = join(folder, name)
+  writeFileSync(page, `<!doctype html><html><body>${html}</body></html>`)
+  return { folder, page }
+}
+
+test('the terminal never cuts a problem at a full stop inside quoted page text', () => {
+  const { folder, page } = pageFrom(
+    `<section><h2>Inflow vs. Outflow</h2><div><span>Outflow</span><span>Inflow</span></div></section>
+<nav><a href="#a">Profile</a><a href="#b">Billing</a></nav>
+<section id="a"><h2>1. Profile page</h2></section><section id="b"><h2>Billing</h2></section>`,
+  )
+  const { stdout } = spawnSync('node', ['dist/cli.js', page, '--out', folder], {
+    encoding: 'utf8',
+  })
+  assert.match(stdout, /"Inflow vs\. Outflow" shows them as Outflow, Inflow/)
+  assert.match(stdout, /Link "Profile" opens "1\. Profile page"/)
+})

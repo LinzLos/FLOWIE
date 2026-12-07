@@ -50,10 +50,20 @@ const STYLING = new Set([
   ...['abbr', 'cite', 'q', 'dfn', 'samp', 'wbr', 'bdi', 'bdo', 'ins', 'del', 'font', 'tt'],
 ])
 
+/** An element with the hidden attribute: nobody sees it until a script shows it. */
+const hidden = (node: Node) => 'attrs' in node && node.attrs.some((attr) => attr.name === 'hidden')
+
+/**
+ * The text a reader sees in `node`. A hidden part inside it ("Billing<span hidden> (new)</span>") is left
+ * out. A hidden element keeps its own text, so a tab panel hidden until its tab is chosen still has a heading.
+ */
 function rawText(node: Node): string {
   if (node.nodeName === '#text') return (node as DefaultTreeAdapterTypes.TextNode).value
   if (!('childNodes' in node) || UNSEEN.has(node.nodeName)) return ''
-  const inner = node.childNodes.map(rawText).join('')
+  const inner = node.childNodes
+    .filter((child) => !hidden(child))
+    .map(rawText)
+    .join('')
   return STYLING.has(node.nodeName) ? inner : ` ${inner} `
 }
 

@@ -368,3 +368,25 @@ test('the terminal never cuts a problem at a full stop inside quoted page text',
   assert.match(stdout, /"Inflow vs\. Outflow" shows them as Outflow, Inflow/)
   assert.match(stdout, /Link "Profile" opens "1\. Profile page"/)
 })
+
+/** The label-parity findings on a page made from HTML, as "severity defect". */
+const labelFindings = (html) => {
+  const { page } = pageFrom(html)
+  return checkFile(page, page, WHEN)
+    .findings.filter((finding) => finding.invariant === 'label-parity')
+    .map((finding) => `${finding.severity} ${finding.defect}`)
+}
+
+test('text inside a hidden element is not part of a label', () => {
+  assert.deepEqual(
+    labelFindings(`<nav><a href="#a">Profile</a><a href="#b">Billing<span hidden> (new)</span></a></nav>
+<section id="a"><h2>Profile</h2></section><section id="b"><h2>Billing</h2></section>`),
+    [],
+  )
+  // A tab panel hidden until its tab is chosen still has its heading.
+  assert.deepEqual(
+    labelFindings(`<div role="tablist"><a role="tab" aria-controls="p1" href="#p1">Profile</a><a role="tab" aria-controls="p2" href="#p2">Billing</a></div>
+<div id="p1" role="tabpanel"><h2>Profile</h2></div><div id="p2" role="tabpanel" hidden><h2>Payments</h2></div>`),
+    ['medium Tab "Billing" opens "Payments".'],
+  )
+})

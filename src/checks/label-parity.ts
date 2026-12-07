@@ -1,6 +1,6 @@
 // label-parity as code: the words on a tab or menu link must be the words of the section it opens: its heading, or the short label shown above the heading. Different words fail; the same words plus more are a warning.
 import { headingOf, type Group } from './groups.js'
-import { descendants, type El } from '../page/read.js'
+import { HEADINGS, descendants, type El } from '../page/read.js'
 import type { Check } from './run.js'
 import { keyFor } from './key.js'
 import { WORDS } from './words.js'
@@ -9,7 +9,6 @@ import type { Checked } from '../report/types.js'
 /** The words of a label or heading as written, with punctuation and spacing dropped. "Don't" stays one word. */
 const words = (text: string) => text.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) ?? []
 
-const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
 /** A label sitting above a heading is a few words long. */
 const LABEL_WORDS = 6
 

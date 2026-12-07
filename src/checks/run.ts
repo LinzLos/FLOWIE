@@ -10,9 +10,10 @@ import { labelParity } from './label-parity.js'
 import { operandOrder } from './operand-order.js'
 import { readUrl } from '../page/browser.js'
 import { find, serveFolder } from '../page/serve.js'
-import { parsePage, type Page } from '../page/read.js'
+import { HEADINGS, parsePage, type Page } from '../page/read.js'
 import { RULES } from '../report/rules.js'
-import type { Finding, Report, RuleResult, Severity } from '../report/types.js'
+import type { Finding, Report, RuleResult } from '../report/types.js'
+import { RANK } from '../report/verdict.js'
 import { CONTRACT_VERSION, scriptVersion, toolVersion } from '../report/versions.js'
 import { tidy } from '../target.js'
 import { WORDS } from './words.js'
@@ -35,8 +36,6 @@ const CHECKS: Record<string, Check> = {
 
 /** The rules code checks, for the rules page. */
 export const codeChecks = (name: string) => name in CHECKS
-
-const RANK: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1 }
 
 /** The folder every path shares, so a run of several files has one short name: "examples/pages". */
 function commonFolder(paths: string[]): string {
@@ -153,8 +152,6 @@ export function checkFile(path: string, target: string, date: string): Report {
   return checkLoaded({ ...loadFiles([path]), target }, date)
 }
 
-const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
-
 /** A file with no content of its own and a script: the one thing code can prove about an empty read. */
 const builtByScript = (page: Page) =>
   page.kind === 'file' &&
@@ -258,7 +255,7 @@ function checkPages(
   const unchecked = pages.filter((page) => !looked.has(page))
   const signIn = pages.filter(asksForPassword).map((page) => page.name)
   const findings = [...found]
-    .sort((a, b) => RANK[b.severity] - RANK[a.severity])
+    .sort((a, b) => (RANK[b.severity] ?? 0) - (RANK[a.severity] ?? 0))
     .map((finding, index) => ({ id: `F${index + 1}`, ...finding }))
   const counts = { critical: 0, high: 0, medium: 0, low: 0 }
   for (const finding of findings) counts[finding.severity] += 1

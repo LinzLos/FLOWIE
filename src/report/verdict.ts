@@ -15,6 +15,9 @@ export function onlySignIn(report: Report): boolean {
   return signIn > 0 && signIn >= Math.max(report.pages?.length ?? 0, 1)
 }
 
+/** Severities from worst to least, as numbers: findings are listed worst first everywhere. */
+export const RANK: Readonly<Record<string, number>> = { critical: 4, high: 3, medium: 2, low: 1 }
+
 /**
  * A warning: a problem the code checks found that is reported, listed and tracked until fixed, but
  * does not fail the build unless the run asks for that (--strict). It is a finding of severity low.

@@ -1,6 +1,6 @@
 // Builds the one prompt an AI agent is handed for a review, a verify or a map: the instructions, the FLOWIE script, the report contract and the target. Every sentence an agent reads is in this file, and none of it names a vendor.
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { packageText } from '../package.js'
 import { RULES } from '../report/rules.js'
 import type { Finding, Report } from '../report/types.js'
 import { foundBy } from '../report/verdict.js'
@@ -52,7 +52,7 @@ export const EMBED_LIMIT = 150_000
 /** The headings a map comes back under, in order. */
 export const MAP_HEADINGS = ['Screens', 'Routes', 'Ways in', 'Ways out', 'Dead ends', 'Not reached']
 
-const root = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
+const root = packageText
 
 interface Manifest {
   current_version: string

@@ -1,12 +1,11 @@
 // enumeration-order as code: a heading that names two or more things ("Inflow vs. Outflow") must be followed by those things in the order it names them.
-import type { El, Page } from '../page/read.js'
+import { HEADING_LEVELS, HEADINGS, type El, type Page } from '../page/read.js'
 import { labelsIn, plain } from './labels.js'
 import type { Check } from './run.js'
 import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 import type { Checked } from '../report/types.js'
 
-const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']
 /** The words that join the items of a list in a heading. Anything else between two names ("by", "for") is not a list. */
 const JOINERS = new Set(['vs', 'vs.', 'versus', 'and', '&', ',', ', and', '/', 'or'])
 
@@ -15,10 +14,10 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** Everything a heading sits above: what follows it inside its own box, up to the next heading of the same or a higher level. */
 function below(heading: El): El[] {
   const siblings = heading.parent?.children ?? []
-  const level = HEADINGS.indexOf(heading.tag)
+  const level = HEADING_LEVELS.indexOf(heading.tag)
   const rest: El[] = []
   for (const sibling of siblings.slice(siblings.indexOf(heading) + 1)) {
-    const other = HEADINGS.indexOf(sibling.tag)
+    const other = HEADING_LEVELS.indexOf(sibling.tag)
     if (other !== -1 && other <= level) break
     rest.push(sibling)
   }
@@ -76,7 +75,7 @@ function listed(heading: El, page: Page): Named[] {
 export const enumerationOrder: Check = (page) => {
   const findings = []
   const checked: Checked[] = []
-  for (const heading of page.all.filter((el) => HEADINGS.includes(el.tag))) {
+  for (const heading of page.all.filter((el) => HEADINGS.has(el.tag))) {
     const names = listed(heading, page)
     if (names.length === 0) continue
     const shown = [...names].sort((a, b) => a.place - b.place)

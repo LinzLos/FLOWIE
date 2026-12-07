@@ -1,9 +1,9 @@
 // Turns a FLOWIE report into one self-contained HTML page, built with Tiny Wire.
-import { readFileSync } from 'node:fs'
+import { packageBytes, packageText } from '../package.js'
 import { conform } from './conform.js'
 import { COPY, SOURCES, type Source } from './copy.js'
 import { RULES, holdsFor, titleFor } from './rules.js'
-import type { Finding, Report, RuleResult, Severity } from './types.js'
+import type { Finding, Report, RuleResult } from './types.js'
 import {
   codeRan,
   foundBy,
@@ -12,16 +12,13 @@ import {
   nothingChecked,
   nowChanged,
   onlySignIn,
+  RANK,
 } from './verdict.js'
 
 /** Lists longer than this show the first few and a "Show all" button. */
 const LIST_LIMIT = 10
 
-const RANK: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1 }
-
-function asset(path: string): string {
-  return readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
-}
+const asset = packageText
 
 /**
  * The report's fonts, carried inside it so that opening a report never reaches the internet.
@@ -35,7 +32,7 @@ export const FONTS = [
 
 function fontFaces(): string {
   return FONTS.map(({ family, file, weight }) => {
-    const data = readFileSync(new URL(`../../assets/fonts/${file}`, import.meta.url))
+    const data = packageBytes(`assets/fonts/${file}`)
     return `@font-face { font-family: '${family}'; font-style: normal; font-weight: ${weight}; font-display: swap; src: url(data:font/woff2;base64,${data.toString('base64')}) format('woff2'); }`
   }).join('\n')
 }

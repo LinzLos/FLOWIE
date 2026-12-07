@@ -2,6 +2,7 @@
 import { conform } from '../report/conform.js'
 import { findReport } from '../report/read.js'
 import type { Finding, Report, Severity } from '../report/types.js'
+import { RANK } from '../report/verdict.js'
 import { CONTRACT_VERSION, scriptVersion, toolVersion } from '../report/versions.js'
 
 export type Reviewed =
@@ -17,7 +18,6 @@ export interface Envelope {
 /** An answer bigger than this is turned away unread. A report is a few kilobytes; this leaves room for an agent that repeats the prompt. */
 const ANSWER_LIMIT = 4 * 1024 * 1024
 
-const RANK: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1 }
 const worstFirst = <T extends { severity: string }>(list: T[]) =>
   [...list].sort((a, b) => (RANK[b.severity] ?? 0) - (RANK[a.severity] ?? 0))
 

@@ -1,5 +1,5 @@
 // Finds the menus and tab strips on a page whose entries point at a part of the same page, whether the page marks them as menus or writes them as a plain list or row of links. The rules compare each entry with what it points at.
-import { descendants, type El, type Page } from '../page/read.js'
+import { HEADINGS, descendants, type El, type Page } from '../page/read.js'
 
 export interface Entry {
   /** The words on the link or tab. */
@@ -21,7 +21,6 @@ export interface Group {
   entries: Entry[]
 }
 
-const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
 const hasWord = (el: El, word: RegExp) => word.test(el.attrs.class ?? '')
 
 /** A menu or tab strip the page marks as one. */

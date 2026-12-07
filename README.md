@@ -142,6 +142,8 @@ Two more questions you can ask your agent:
 
 Every rule, with an example and what it can't catch: [RULES.md](RULES.md).
 
+What happens in a run, how pages are read, and what stays on your machine: [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
+
 How each version of the script scores on known failures: [the regression cases](cases/).
 
 ## No install

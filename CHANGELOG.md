@@ -7,6 +7,10 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- A breadcrumb's current-page item written as a link with no address is
+  now a warning with its own words ("Breadcrumb "Settings" marks the
+  current page, but is a link with no address"), not an error. The page
+  works; the fix is to show it as plain text. `--strict` still fails it.
 - A "★" link that opens a "★" heading matches. Labels and headings made
   only of symbols have no words to compare, and were reported as
   different; their symbols are now compared.

@@ -146,6 +146,13 @@ export const WORDS = {
       'Even when a script handles the click, it has no address to open in a new tab, copy or share.',
     noAddressFix:
       'if it takes the reader somewhere, give it that address; if it does something on the page, make it a button (the anchor-is-valid lint rule).',
+    // A breadcrumb or menu item for the page you are on, written as a link with no address.
+    currentPage: (label: string, breadcrumb: boolean) =>
+      `${breadcrumb ? `Breadcrumb "${label}"` : WORDS.links.name(label)} marks the current page, but is a link with no address.`,
+    currentPageConsequence:
+      'The page works, but a screen reader announces it as a link, and it does nothing when chosen.',
+    currentPageFix:
+      'show the current page as plain text (a span with aria-current="page"), not a link.',
     noPlace: (label: string, href: string) =>
       `${WORDS.links.name(label)} points to "${href}", which is not on this page.`,
     noPlaceConsequence: 'Clicking it goes nowhere.',

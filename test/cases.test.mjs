@@ -311,3 +311,26 @@ test('a label and a heading made only of symbols are compared by their symbols',
   assert.deepEqual(compareLabel('★', '→'), { kind: 'different' })
   assert.deepEqual(compareLabel('★', 'Favourites'), { kind: 'different' }, 'a symbol is not a word')
 })
+
+test('a current-page link with no address is a warning that says what it is', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-current-'))
+  const page = join(dir, 'page.html')
+  writeFileSync(
+    page,
+    `<nav aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a aria-current="page">Settings</a></li></ol></nav>
+     <nav><a href="/a" aria-current="page">Alpha</a><a aria-current="page">Beta</a></nav>`,
+  )
+  const found = checkFile(page, page, WHEN).findings.map((f) => `${f.severity} ${f.defect}`)
+  assert.deepEqual(found, [
+    'low Breadcrumb "Settings" marks the current page, but is a link with no address.',
+    'low "Beta" link marks the current page, but is a link with no address.',
+  ])
+  const run = spawnSync('node', ['dist/cli.js', page, '--out', join(dir, 'out')], {
+    encoding: 'utf8',
+  })
+  assert.equal(run.status, 0, 'a warning does not fail the run')
+  const strict = spawnSync('node', ['dist/cli.js', page, '--strict', '--out', join(dir, 'out')], {
+    encoding: 'utf8',
+  })
+  assert.equal(strict.status, 1, '--strict makes it fail')
+})

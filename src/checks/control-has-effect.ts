@@ -13,6 +13,19 @@ const ROLES = new Set(['button', 'tab', 'menuitem', 'switch', 'checkbox', 'optio
 const scripted = (el: El) =>
   ROLES.has(el.attrs.role ?? '') || Object.keys(el.attrs).some((name) => SCRIPTED.test(name))
 
+/** A link marked as the page the reader is on (aria-current, any value but "false"). */
+const current = (el: El) => {
+  const value = el.attrs['aria-current']?.trim().toLowerCase()
+  return value !== undefined && value !== 'false'
+}
+
+/** True inside a breadcrumb trail, as the page names it: its label or its class says "breadcrumb". */
+function inBreadcrumb(el: El): boolean {
+  for (let up = el.parent; up; up = up.parent)
+    if (/breadcrumb/i.test(`${up.attrs['aria-label'] ?? ''} ${up.attrs.class ?? ''}`)) return true
+  return false
+}
+
 const labelOf = (el: El) =>
   el.text || el.attrs['aria-label']?.trim() || el.attrs.title?.trim() || ''
 
@@ -29,10 +42,15 @@ export const controlHasEffect: Check = (page, groups) => {
     const href = el.attrs.href?.trim()
     const label = labelOf(el)
     // Fields in the order the report contract lists them.
-    const finding = (defect: string, consequence: string, fix: string) => ({
+    const finding = (
+      defect: string,
+      consequence: string,
+      fix: string,
+      severity: 'medium' | 'low' = 'medium',
+    ) => ({
       invariant: 'control-has-effect',
       kind: 'deterministic' as const,
-      severity: 'medium' as const,
+      severity,
       location: WORDS.where(WORDS.links.name(label), el, page),
       defect,
       consequence,
@@ -41,7 +59,20 @@ export const controlHasEffect: Check = (page, groups) => {
       fix,
       key: keyFor(label, href ?? ''),
     })
-    if (href === undefined || href === '' || href === '#' || /^javascript:/i.test(href)) {
+    const nowhere = href === undefined || href === '' || href === '#'
+    // The current page marked as such: a small slip, not a dead end, so a warning with its own words.
+    if (nowhere && current(el)) {
+      findings.push(
+        finding(
+          WORDS.links.currentPage(label, inBreadcrumb(el)),
+          WORDS.links.currentPageConsequence,
+          WORDS.links.currentPageFix,
+          'low',
+        ),
+      )
+      continue
+    }
+    if (nowhere || /^javascript:/i.test(href)) {
       findings.push(
         finding(
           WORDS.links.noAddress(label),

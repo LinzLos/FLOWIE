@@ -52,7 +52,7 @@ npx flowie-check https://yoursite.com/about     # a live page: use its whole add
 npx flowie-check page.html                      # an HTML file
 ```
 
-With nothing named, FLOWIE looks for your built site in `dist/`, `build/` or `out/`. Name the pages by the end of their address. Name none and it checks the home page.
+With nothing named, FLOWIE looks for your built site in `dist/`, `build/` or `out/`, and asks you to name one if it finds more than one. Name the pages by the end of their address. Name none and it checks the home page.
 
 ### What FLOWIE can read
 

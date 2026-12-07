@@ -25,7 +25,7 @@ import {
   type Content,
   type Mode,
 } from './review/prompt.js'
-import { BUILT_FOLDERS, classify, findBuilt, tidy, type Target } from './target.js'
+import { BUILT_FOLDERS, builtHere, classify, tidy, type Target } from './target.js'
 import { noAiNote, terminalSummary, waitingScreen } from './terminal.js'
 import { withoutControls } from './untrusted.js'
 
@@ -39,17 +39,18 @@ const USAGE = `Usage:
   flowie-check validate <saved-report>...
   flowie-check --version
 
-Code checks (the first form). Checks one or more pages with code: HTML files,
-or live URLs opened in a browser already on this machine (nothing is clicked).
-A built site's folder (dist/, build/) works too: FLOWIE serves it itself for
-the run, on this machine only and with the browser kept off the internet, so
-no server needs starting. Name the pages to check after it: dist/ /settings.
-With nothing named, it checks the home page of the built site in dist/,
-build/ or out/, whichever it finds first, and so do --review, verify and
-map. Several pages give one report with a row for each. No model is used, and
-the same page gives the same findings every time. It writes report.json and
-report.html to .flowie/ (or the folder --out names), keeps the last 50 runs
-of each page under runs/ there, and says what changed since the last run.
+Code checks (the first form). Checks one or more pages with code: HTML
+files, or live URLs opened in a browser already on this machine (nothing is
+clicked). A built site's folder (dist/, build/) works too: FLOWIE serves it
+itself for the run, on this machine only and with the browser kept off the
+internet, so no server needs starting. Name the pages to check after it:
+dist/ /settings. With nothing named, it checks the home page of the built
+site in dist/, build/ or out/ (if there is more than one, it asks which),
+and so do --review, verify and map. Several pages give one report with a row
+for each. No model is used, and the same page gives the same findings every
+time. It writes report.json and report.html to .flowie/ (or the folder --out
+names), keeps the last 50 runs of each page under runs/ there, and says what
+changed since the last run.
 
 AI review (only when you ask). --review adds a review by your own AI agent to
 the same report, in its own section. An agent can also read what code cannot:
@@ -499,13 +500,20 @@ async function main(argv: string[]): Promise<number> {
   const asksAgent = first === 'verify' || first === 'map'
   const named = asksAgent ? rest : args.words
   if (!named.length) {
-    const built = findBuilt()
-    if (!built) {
+    const built = builtHere()
+    if (built.length === 0) {
       console.log(`\n  ${COPY.noBuilt(BUILT_FOLDERS)}\n`)
       return NOT_CHECKED
     }
-    console.log(`\n  ${COPY.builtFound(built)}`)
-    named.push(built)
+    // Two built sites, one perhaps left over from an old build: FLOWIE asks which, rather than pass a stale one.
+    if (built.length > 1) {
+      console.log(
+        `\n  ${COPY.manyBuilt(built, command(asksAgent ? first! : '', `${built[0]}/`))}\n`,
+      )
+      return NOT_CHECKED
+    }
+    console.log(`\n  ${COPY.builtFound(built[0]!)}`)
+    named.push(built[0]!)
     args.found = true
   }
   if (first === 'report') {

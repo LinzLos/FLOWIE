@@ -213,3 +213,20 @@ test('a named page that is not in the built folder is said, and nothing is check
   assert.equal(run.status, 2)
   assert.match(run.stderr, /answers \/typo\.html, so nothing was checked/)
 })
+
+test('with nothing named and two built sites, it names both and checks neither, so a stale one never passes', () => {
+  const project = mkdtempSync(join(tmpdir(), 'flowie-project-'))
+  cpSync(SITE, join(project, 'dist'), { recursive: true })
+  cpSync(SITE, join(project, 'build'), { recursive: true })
+  for (const verb of [[], ['verify'], ['map']]) {
+    const run = spawnSync('node', [resolve('dist/cli.js'), ...verb], {
+      cwd: project,
+      encoding: 'utf8',
+    })
+    assert.equal(run.status, 2, verb.join(' '))
+    // The command it suggests keeps what was asked: verify and map stay verify and map.
+    const said = ['npx flowie-check', ...verb, 'dist/'].join(' ')
+    assert.ok(run.stdout.includes(`Found dist/ and build/. Name the one to check: ${said}`))
+    assert.match(run.stdout, /Nothing was checked/)
+  }
+})

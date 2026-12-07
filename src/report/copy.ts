@@ -220,6 +220,11 @@ export const COPY = {
   mapRejected: (missing: string[]) =>
     `The agent's answer is missing ${plural(missing.length, 'a heading', 'headings')} a map must have: ${missing.join(', ')}.`,
   builtFound: (folder: string) => `Checking the built site in ${folder}/`,
+  manyBuilt: (folders: string[], example: string) => {
+    const named = folders.map((folder) => `${folder}/`)
+    const list = `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`
+    return `Found ${list}. Name the one to check: ${example}\n  FLOWIE does not guess, since one may be left over from an older build. Nothing was checked.`
+  },
   noBuilt: (folders: string[]) =>
     `No built site in ${folders.map((folder) => `${folder}/`).join(', ')}. Build your site first, or name what to check: flowie-check page.html. All the ways: flowie-check --help`,
   linkedFolder: (folder: string) =>

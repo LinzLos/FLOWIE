@@ -12,7 +12,8 @@
     "vendor",
     "manifest.json",
     "NOTICE",
-    "scripts/versions",
+    "scripts/versions/LICENSE",
+    "scripts/versions/**/*.xml",
     "REPORT-CONTRACT.md"
   ],
   "engines": {

@@ -142,3 +142,19 @@ test('--lens goes with --review only: verify and map have no lens to use', () =>
   )
   assert.match(run(PAGE, '--agent', 'x').stderr, /--agent goes with --review, verify or map\./)
 })
+
+test('the package ships the review scripts the tool reads, and not the copies for pasting', () => {
+  const packed = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
+    encoding: 'utf8',
+    shell: process.platform === 'win32',
+  })
+  const files = JSON.parse(packed.stdout)[0].files.map((file) => file.path)
+  const scripts = files.filter((path) => path.startsWith('scripts/versions/'))
+  const { script } = JSON.parse(readFileSync('manifest.json', 'utf8'))
+  assert.ok(scripts.includes(script.xml), 'the current script')
+  assert.ok(scripts.includes('scripts/versions/LICENSE'), "the script's licence")
+  assert.deepEqual(
+    scripts.filter((path) => !path.endsWith('.xml') && !path.endsWith('LICENSE')),
+    [],
+  )
+})

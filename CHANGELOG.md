@@ -5,6 +5,12 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
+## Unreleased
+
+- flowie-check is published from GitHub Actions, after a person approves
+  the run, instead of from a laptop. npm shows where each version was
+  built (a provenance statement), and no npm token exists to leak.
+
 ## flowie-check [0.1.3] — 2026-12-06
 
 - Page text can no longer start a line of its own in the terminal or a

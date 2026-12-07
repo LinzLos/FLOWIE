@@ -41,6 +41,10 @@ AI tools change fast, so the commands FLOWIE names go stale. Check them at every
 4. **CHANGELOG.** Turn `## Unreleased` into `## flowie-check [x.y.z] — <date>`, and set the same version
    in `package.json`.
 5. `npm publish --dry-run` lists only what the tool needs.
-6. On Lindsay's say: merge to main (a merge commit), tag `flowie-check-vx.y.z`, push the tag.
-7. Lindsay publishes with `npm publish` (`npm login` first if it says 401 or 404).
+6. On Lindsay's say: merge to main (a merge commit). Then, as a separate step, confirm the pull request
+   is MERGED and `package.json` on main has the new version; only then tag the merge commit
+   `flowie-check-vx.y.z` and push the tag.
+7. The tag starts `.github/workflows/publish.yml`, which waits for Lindsay: she approves it in GitHub
+   (the run's "Review deployments"). It runs the checks again and publishes, with no npm login, and
+   with a provenance statement. If it fails, read its log.
 8. Cold run: `npx flowie-check@x.y.z` on a test page, from a fresh folder outside the repo.

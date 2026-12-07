@@ -406,3 +406,16 @@ test("an icon's title is not part of a label, and text drawn in a chart still co
     ['enumeration-order'],
   )
 })
+
+test('a number on one side only is not part of a label, but two different numbers still differ', () => {
+  assert.deepEqual(
+    labelFindings(`<nav><a href="#a">Profile</a><a href="#b">Inbox 3</a><a href="#c">Billing</a></nav>
+<section id="a"><h2>1. Profile</h2></section><section id="b"><h2>Inbox</h2></section><section id="c"><h2>Step 2: Billing</h2></section>`),
+    ['low Link "Billing" opens "Step 2: Billing", which adds "Step".'],
+  )
+  assert.deepEqual(
+    labelFindings(`<nav><a href="#a">Top 10</a><a href="#b">2024</a></nav>
+<section id="a"><h2>Top 5</h2></section><section id="b"><h2>2025</h2></section>`),
+    ['medium Link "Top 10" opens "Top 5".', 'medium Link "2024" opens "2025".'],
+  )
+})

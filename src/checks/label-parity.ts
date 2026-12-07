@@ -7,7 +7,10 @@ import { WORDS } from './words.js'
 import type { Checked } from '../report/types.js'
 
 /** The words of a label or heading as written, with punctuation and spacing dropped. "Don't" stays one word. */
-const words = (text: string) => text.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) ?? []
+const words = (text: string): string[] => text.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) ?? []
+
+/** A word that is only a number: "1", "2024". */
+const isNumber = (word: string) => /^\p{N}+$/u.test(word)
 
 /** A label sitting above a heading is a few words long. */
 const LABEL_WORDS = 6
@@ -48,11 +51,17 @@ export type Match = { kind: 'same' } | { kind: 'partial'; extra: string[] } | { 
  * Otherwise ("Billing" and "Payments"): different. Case and punctuation do not count.
  */
 export function compareLabel(label: string, heading: string): Match {
-  const [a, b] = [words(label), words(heading)]
+  let [a, b] = [words(label), words(heading)]
   // A label and a heading made only of symbols ("★", "→") have no words to compare, so their symbols are compared.
   if (a.length === 0 && b.length === 0) {
     const bare = (text: string) => text.replace(/\s+/g, '')
     return bare(label) === bare(heading) ? { kind: 'same' } : { kind: 'different' }
+  }
+  // A number on one side only is a step, a count or a badge, not part of the name: "1. Profile" is
+  // "Profile", and "Inbox 3" is "Inbox". When both sides have numbers they are compared: "Top 10" is not "Top 5".
+  if (!a.some(isNumber) || !b.some(isNumber)) {
+    a = a.filter((word) => !isNumber(word))
+    b = b.filter((word) => !isNumber(word))
   }
   if (a.length === b.length && placeIn(a, b) === 0) return { kind: 'same' }
   const [outer, inner] = a.length > b.length ? [a, b] : [b, a]

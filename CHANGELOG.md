@@ -7,6 +7,9 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- A test keeps the README's "On every push" snippet and the CI job that
+  proves it in step (actions and versions, the cache key, the commands).
+  CI runs once per pull request and once for `main`, not twice per push.
 - The report page says what it may load and run (a Content Security
   Policy): nothing from the internet, and only its own script, named by
   its fingerprint. A second wall behind showing every word from a page as

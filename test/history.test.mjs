@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { checkFile } from '../dist/checks/run.js'
-import { compare, previousRun, saveRun } from '../dist/history.js'
+import { KEEP, compare, previousRun, saveRun } from '../dist/history.js'
 import { renderReport } from '../dist/report/render.js'
 
 const BEFORE = readFileSync('cases/004-label-parity/input.html', 'utf8')
@@ -186,4 +186,33 @@ test('a menu order problem stays the same problem when an added entry moves the 
   assert.notDeepEqual(blamed(first), blamed(second), 'the blamed entry moved')
   const since = compare(previousRun(folder, second), second)
   assert.deepEqual([since.fixed.length, since.added.length, since.still], [0, 0, 1])
+})
+
+const WHEN = '2026-01-01T09:00:00+00:00'
+
+test('only the latest runs of each page are kept, so the folder does not grow for good', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-keep-'))
+  const page = 'test/pages/clean.html'
+  const other = checkFile('test/pages/close-label.html', 'test/pages/close-label.html', WHEN)
+  saveRun(folder, other)
+  for (let minute = 0; minute < KEEP + 5; minute++) {
+    const at = `2026-01-01T10:${String(minute).padStart(2, '0')}:00+00:00`
+    saveRun(folder, checkFile(page, page, at))
+  }
+  const names = readdirSync(join(folder, 'runs'))
+  assert.equal(names.length, KEEP + 1, "this page's latest runs, and the other page's one run")
+  const latest = checkFile(page, page, '2026-01-01T11:30:00+00:00')
+  assert.equal(previousRun(folder, latest).timestamp, `2026-01-01T10:${KEEP + 4}:00+00:00`)
+})
+
+test('a damaged saved run is skipped, never read as a run and never the end of one', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-damaged-'))
+  const page = 'test/pages/clean.html'
+  const first = checkFile(page, page, WHEN)
+  saveRun(folder, first)
+  const [name] = readdirSync(join(folder, 'runs'))
+  const path = join(folder, 'runs', name)
+  writeFileSync(path, JSON.stringify({ ...first, pages: 'x', since: { previous: 3 } }))
+  const later = checkFile(page, page, '2026-01-02T09:00:00+00:00')
+  assert.equal(previousRun(folder, later), undefined)
 })

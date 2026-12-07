@@ -23,6 +23,8 @@ export interface Page {
   byId: Map<string, El>
   /** The HTML as it was read, kept so the AI review can be handed the same thing code checked. */
   html: string
+  /** A page of a built site with no file of its own: the app's index.html was read, as a host serves it. */
+  app?: boolean
 }
 
 type Node = DefaultTreeAdapterTypes.ChildNode
@@ -30,6 +32,10 @@ type Parent = DefaultTreeAdapterTypes.ParentNode
 
 /** Runs of whitespace made one space, and no control characters a terminal would act on. */
 const clean = (text: string) => withoutControls(text).replace(/\s+/g, ' ').trim()
+
+/** The heading tags, from the top level down. */
+export const HEADING_LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']
+export const HEADINGS = new Set(HEADING_LEVELS)
 
 /** Text a reader would never see is left out of an element's text. */
 const UNSEEN = new Set(['script', 'style', 'template', 'noscript'])

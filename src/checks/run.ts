@@ -1,6 +1,7 @@
 // Runs the code checks on one or more pages, from files or live URLs, and returns one FLOWIE report. No model is used and nothing is written.
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
+import type { Check } from './check.js'
 import { controlHasEffect } from './control-has-effect.js'
 import { countParity } from './count-parity.js'
 import { enumerationOrder } from './enumeration-order.js'
@@ -9,19 +10,14 @@ import { indexedOrder } from './indexed-order.js'
 import { labelParity } from './label-parity.js'
 import { operandOrder } from './operand-order.js'
 import { readUrl } from '../page/browser.js'
-import { serveFolder } from '../page/serve.js'
-import { parsePage, type Page } from '../page/read.js'
+import { find, serveFolder } from '../page/serve.js'
+import { HEADINGS, parsePage, type Page } from '../page/read.js'
 import { RULES } from '../report/rules.js'
-import type { Finding, Report, RuleResult, Severity } from '../report/types.js'
+import type { Finding, Report, RuleResult } from '../report/types.js'
+import { RANK } from '../report/verdict.js'
 import { CONTRACT_VERSION, scriptVersion, toolVersion } from '../report/versions.js'
 import { tidy } from '../target.js'
 import { WORDS } from './words.js'
-
-export interface Outcome {
-  result: RuleResult
-  findings: Omit<Finding, 'id'>[]
-}
-export type Check = (page: Page, groups: Group[]) => Outcome
 
 /** The rules that run as code so far. Every other rule is reported as not checked. */
 const CHECKS: Record<string, Check> = {
@@ -35,8 +31,6 @@ const CHECKS: Record<string, Check> = {
 
 /** The rules code checks, for the rules page. */
 export const codeChecks = (name: string) => name in CHECKS
-
-const RANK: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1 }
 
 /** The folder every path shares, so a run of several files has one short name: "examples/pages". */
 function commonFolder(paths: string[]): string {
@@ -115,14 +109,22 @@ export async function loadUrls(typed: string[]): Promise<Loaded> {
  * read as a visitor would see it, with no server for the developer to start.
  */
 export async function loadBuilt(folder: string, routes: string[]): Promise<Loaded> {
-  const site = await serveFolder(folder)
   const target = tidy(folder)
+  // Each page is found first, the way the server will find it: a page that is not there is said, not read.
+  const root = realpathSync(folder)
+  const found = routes.map((route) => find(root, new URL(route, 'http://flowie.invalid').pathname))
+  const missing = routes.filter((_, index) => !found[index])
+  if (missing.length) throw new Error(WORDS.noSuchPage(target, missing))
+  const site = await serveFolder(folder)
   try {
     const pages: Page[] = []
-    for (const route of routes) {
+    for (const [index, route] of routes.entries()) {
       // One page is named with its folder, "dist/". Several are named by their path, as pages of one site are.
       const name = routes.length > 1 ? route : `${target}${route}`
-      pages.push(await readUrl(`${site.origin}${route}`, { name, offline: true }))
+      const page = await readUrl(`${site.origin}${route}`, { name, offline: true })
+      const how = found[index]
+      if (how && 'app' in how && how.app) page.app = true
+      pages.push(page)
     }
     return { pages, target, type: 'folder', routes }
   } finally {
@@ -145,8 +147,6 @@ export function checkFile(path: string, target: string, date: string): Report {
   return checkLoaded({ ...loadFiles([path]), target }, date)
 }
 
-const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
-
 /** A file with no content of its own and a script: the one thing code can prove about an empty read. */
 const builtByScript = (page: Page) =>
   page.kind === 'file' &&
@@ -166,6 +166,8 @@ function coverageOf(pages: Page[], groups: Group[][], empty: Page[]): string {
   if (pages.length > 1 && empty.length) parts.push(WORDS.nothingOn(empty.map((page) => page.name)))
   const signIn = pages.filter(asksForPassword).length
   if (signIn) parts.push(WORDS.signIn(signIn, pages.length))
+  const app = pages.filter((page) => page.app)
+  if (app.length) parts.push(WORDS.servedByApp(app.map((page) => page.name)))
   const scripted = pages.filter(builtByScript)
   if (scripted.length)
     parts.push(pages.length === 1 ? WORDS.builtByScript : WORDS.builtByScriptMany(scripted.length))
@@ -236,9 +238,9 @@ function checkPages(
     const results = pages.map((page, index) => {
       const outcome = check(page, groups[index]!)
       if (outcome.result.status !== 'nothing-to-check') looked.add(page)
-      found.push(
-        ...outcome.findings.map((finding) => (many ? onPage(finding, page.name) : finding)),
-      )
+      // One at a time: spreading a very long list into one call overflows the stack.
+      for (const finding of outcome.findings)
+        found.push(many ? onPage(finding, page.name) : finding)
       return { page, result: outcome.result }
     })
     checks.push(combine(rule.name, results, many))
@@ -248,7 +250,7 @@ function checkPages(
   const unchecked = pages.filter((page) => !looked.has(page))
   const signIn = pages.filter(asksForPassword).map((page) => page.name)
   const findings = [...found]
-    .sort((a, b) => RANK[b.severity] - RANK[a.severity])
+    .sort((a, b) => (RANK[b.severity] ?? 0) - (RANK[a.severity] ?? 0))
     .map((finding, index) => ({ id: `F${index + 1}`, ...finding }))
   const counts = { critical: 0, high: 0, medium: 0, low: 0 }
   for (const finding of findings) counts[finding.severity] += 1

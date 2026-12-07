@@ -17,12 +17,15 @@ export interface Target {
  * A path as FLOWIE names it: from the folder the command ran in when the file is inside it, in full
  * when it is not. The same file typed two ways gets one name.
  */
+const isUrl = (item: string) => /^https?:\/\//i.test(item)
+
 export function tidy(path: string): string {
+  // An address is not a path: "https://www.figma.com/..." stays as it was typed.
+  if (isUrl(path)) return path
   const inside = relative(process.cwd(), resolve(path))
   return inside.startsWith('..') ? resolve(path) : inside.split(sep).join('/') || '.'
 }
 
-const isUrl = (item: string) => /^https?:\/\//i.test(item)
 const IMAGE = /\.(png|jpe?g|webp|gif)$/i
 const WRITING = /\.(md|txt)$/i
 const HTML = /\.html?$/i

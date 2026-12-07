@@ -73,7 +73,7 @@ Code checks: every link has a working address.
 
 The AI review checks the whole rule: every control does something.
 
-Every problem code finds is an error.
+A link for the page you are on (aria-current), such as the last step of a breadcrumb, with no address is a warning: the page works, but it should be plain text. Any other link with nowhere to go is an error.
 
 Limits:
 

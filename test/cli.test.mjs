@@ -1,7 +1,7 @@
 // Tests the command's own words, outside any check: --version, and how a mistake is shown.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -27,4 +27,55 @@ test('a mistake is set apart and indented like every other message, and checks n
     verify.stderr,
     /^\n {2}No earlier AI review of test\/pages\/clean\.html is saved here/,
   )
+})
+
+test('a run that checked nothing on one page never says "Passed", warnings or not', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-cli-'))
+  const empty = join(dir, 'empty.html')
+  writeFileSync(empty, '<p>Just words.</p>')
+  const result = run('test/pages/close-label.html', empty, '--out', join(dir, 'out'))
+  assert.equal(result.status, 2, 'one page had nothing to check')
+  assert.doesNotMatch(result.stdout, /Passed/)
+  assert.match(result.stdout, /– /)
+  const page = readFileSync(join(dir, 'out', 'report.html'), 'utf8')
+  assert.match(page, /Nothing to check on 1 of 2/)
+
+  const allowed = run(
+    'test/pages/close-label.html',
+    empty,
+    '--allow-empty',
+    '--out',
+    join(dir, 'out2'),
+  )
+  assert.equal(allowed.status, 0)
+  assert.match(allowed.stdout, /Passed with 1 warning/)
+})
+
+test('a FLOWIE_BROWSER that points nowhere is named, not taken for no browser at all', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-cli-'))
+  const result = spawnSync('node', ['dist/cli.js', 'test/built', '--out', join(dir, 'o')], {
+    encoding: 'utf8',
+    env: { ...process.env, FLOWIE_BROWSER: '/nowhere/chrome' },
+  })
+  assert.equal(result.status, 2)
+  assert.match(
+    result.stderr,
+    /FLOWIE_BROWSER is set to \/nowhere\/chrome, and there is no browser there/,
+  )
+})
+
+test('options are read the usual ways, and a missing value is said plainly', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-cli-'))
+  const equals = run('test/pages/clean.html', `--out=${join(dir, 'o')}`)
+  assert.equal(equals.status, 0)
+  assert.ok(
+    readFileSync(join(dir, 'o', 'report.json'), 'utf8'),
+    '--out=folder works like --out folder',
+  )
+  assert.equal(run('test/pages/clean.html', '--out').stderr, '\n  --out needs a value.\n\n')
+  assert.equal(
+    run('test/pages/clean.html', '--out', '--review').stderr,
+    '\n  --out needs a value.\n\n',
+  )
+  assert.equal(run('-x').stderr, '\n  Unknown option -x. Run flowie-check --help.\n\n')
 })

@@ -2,6 +2,7 @@
 import { basename } from 'node:path'
 import { COPY } from './report/copy.js'
 import { RULES, titleFor } from './report/rules.js'
+import { oneLine } from './untrusted.js'
 import type { Finding, Report } from './report/types.js'
 import {
   codeRan,
@@ -18,6 +19,8 @@ export interface Summary {
   reportPath: string
   /** The targets as the person typed them, for the command that adds the AI review. */
   typed: string
+  /** That command in full, with the flags it keeps (--out, --lens), when the run built it. */
+  review?: string
   /** Lines about the AI review that are not in the report: no agent set, the agent failed, its answer was turned away. */
   notes?: string[]
   /** True when the person asked for a review, so the line suggesting one is left out. */
@@ -91,7 +94,8 @@ function listed(findings: Finding[], report: Report, byCode: boolean): string[] 
     return mine.some(warning) && !mine.every(warning)
   }
   const rows = findings.map((finding) => {
-    const text = firstSentence(finding.defect)
+    // A finding's words and place come from the page, so each is printed as part of one line.
+    const text = firstSentence(oneLine(finding.defect))
     const said = warning(finding) && mixed(finding.invariant)
     return {
       finding,
@@ -99,11 +103,11 @@ function listed(findings: Finding[], report: Report, byCode: boolean): string[] 
       shown: said ? `${text} ${yellow(COPY.warningMark)}` : text,
       // How wide the row looks, without the colour codes.
       length: text.length + (said ? COPY.warningMark.length + 1 : 0),
-      place: placeOf(finding, report),
+      place: oneLine(placeOf(finding, report)),
     }
   })
   // The places line up in one column when every problem and its place fit on a line.
-  const column = Math.max(...rows.map((row) => row.length), 0)
+  const column = rows.reduce((most, row) => Math.max(most, row.length), 0)
   const together = rows.every((row) => column + 2 + row.place.length <= room)
 
   const lines: string[] = []
@@ -153,7 +157,7 @@ function codeSection(report: Report, findings: Finding[], ai: boolean): string[]
       ? COPY.nothingToCheck
       : COPY.noProblems
   const lines = [`  ${bold(COPY.sectionCode)} · ${found.toLowerCase()} · ${COPY.codeDecides}`]
-  lines.push(...listed(findings, report, true))
+  for (const line of listed(findings, report, true)) lines.push(line)
 
   const checks = report.checks ?? []
   // A rule whose code findings are all warnings is "failed" in the report's own terms; here it is said plainly.
@@ -184,7 +188,7 @@ function codeSection(report: Report, findings: Finding[], ai: boolean): string[]
     )
   // An empty read says what it read, so the reason is on screen and not only in the report.
   if (empty && report.coverage)
-    lines.push(...wrap(report.coverage, width() - 4).map((line) => `    ${line}`))
+    lines.push(...wrap(oneLine(report.coverage), width() - 4).map((line) => `    ${line}`))
   if (report.since)
     lines.push(
       `    ${COPY.sinceShort(report.since.fixed.length, report.since.added.length, nowChanged(report), report.since.still)}`,
@@ -207,9 +211,9 @@ function aiSection(report: Report, summary: Summary): string[] {
     report.findings.length - report.findings.filter((f) => f.kind === 'deterministic').length
   const found = facts.length ? COPY.problems(facts.length) : COPY.noProblems
   const lines = [`  ${bold(COPY.sectionAi)} · ${found.toLowerCase()} · ${COPY.aiNeverDecides}`]
-  lines.push(...listed(facts, report, false))
+  for (const line of listed(facts, report, false)) lines.push(line)
   if (opinions) lines.push(`  ${faint('◦')} ${COPY.opinionsInReport(opinions)}`)
-  lines.push(`    ${faint(COPY.aiBy(summary.ran))}`)
+  lines.push(`    ${faint(oneLine(COPY.aiBy(summary.ran)))}`)
   return lines
 }
 
@@ -220,12 +224,11 @@ function verdict(report: Report, found: Finding[], summary: Summary): string {
   const errors = found.length - warnings
   if (errors) return `${red('✗')} ${bold(COPY.verdictFailed(errors, warnings))}`
   if (warnings && summary.strict) return `${red('✗')} ${bold(COPY.verdictStrict(warnings))}`
-  if (warnings) return `${yellow('!')} ${bold(COPY.verdictPassedWarnings(warnings))}`
+  // Nothing checked (on any page of several) is not a pass, warnings or not: the words match exit code 2.
   const allowEmpty = Boolean(summary.allowEmpty)
-  if (nothingChecked(report))
-    return allowEmpty
-      ? `${green('✓')} ${COPY.verdictEmptyAllowed}`
-      : `${yellow('–')} ${bold(COPY.notAPass)}`
+  if (nothingChecked(report) && !allowEmpty) return `${yellow('–')} ${bold(COPY.notAPass)}`
+  if (warnings) return `${yellow('!')} ${bold(COPY.verdictPassedWarnings(warnings))}`
+  if (nothingChecked(report)) return `${green('✓')} ${COPY.verdictEmptyAllowed}`
   if (onlySignIn(report)) return `${yellow('!')} ${bold(COPY.verdictSignInOnly)}`
   return `${green('✓')} ${bold(COPY.verdictPassed)}`
 }
@@ -321,20 +324,25 @@ export function terminalSummary(report: Report, summary: Summary): string {
     (finding) => finding.kind === 'deterministic' && foundBy(report, finding) === 'code',
   )
   const pages = report.pages ?? []
-  const what = report.target.replace(/^https?:\/\//, '')
+  const what = oneLine(report.target).replace(/^https?:\/\//, '')
   const lines = [
     '',
     `  ${bold('FLOWIE')} · ${what}${pages.length > 1 ? ` · ${pages.length} pages` : ''}`,
     '',
   ]
-  if (code) lines.push(...codeSection(report, codeFindings, ai), '')
-  if (ai) lines.push(...aiSection(report, summary), '')
+  // Line by line: a very long list spread into one call overflows the stack.
+  if (code) for (const line of [...codeSection(report, codeFindings, ai), '']) lines.push(line)
+  if (ai) for (const line of [...aiSection(report, summary), '']) lines.push(line)
   for (const note of summary.notes ?? []) lines.push(`  ${note}`, '')
 
   const waiting = (report.checks ?? []).filter((result) => result.status === 'not-checked').length
   // On a sign-in page the hint above already says where an AI review helps: the source, not this page.
   if (waiting && !ai && !summary.asked && !report.sign_in?.length)
-    lines.push(`  ${COPY.terminalWaiting(waiting)}`, `    ${COPY.reviewCommand(summary.typed)}`, '')
+    lines.push(
+      `  ${COPY.terminalWaiting(waiting)}`,
+      `    ${summary.review ?? COPY.reviewCommand(summary.typed)}`,
+      '',
+    )
 
   lines.push(
     `  ${verdict(report, codeFindings, summary)}`,

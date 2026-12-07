@@ -2,9 +2,11 @@
 // The flowie-check command: run the code checks on an HTML file or a live URL, or turn a saved FLOWIE report into the report page.
 import { readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
 import { checkLoaded, loadBuilt, loadFiles, loadUrls, type Loaded } from './checks/run.js'
 import { writeSafely } from './files.js'
 import { compare, previousReview, previousRun, saveRun } from './history.js'
+import { WORDS } from './checks/words.js'
 import { COPY } from './report/copy.js'
 import { conform } from './report/conform.js'
 import { allReports, readReport } from './report/read.js'
@@ -15,7 +17,14 @@ import { foundBy, isWarning, nothingChecked } from './report/verdict.js'
 import { askAgent, lastLines } from './review/agent.js'
 import { insideAgent } from './review/inside-agent.js'
 import { takeReview } from './review/merge.js'
-import { MAP_HEADINGS, buildPrompt, type Ask, type Content, type Mode } from './review/prompt.js'
+import {
+  EMBED_LIMIT,
+  MAP_HEADINGS,
+  buildPrompt,
+  type Ask,
+  type Content,
+  type Mode,
+} from './review/prompt.js'
 import { BUILT_FOLDERS, classify, findBuilt, tidy, type Target } from './target.js'
 import { noAiNote, terminalSummary, waitingScreen } from './terminal.js'
 import { withoutControls } from './untrusted.js'
@@ -39,8 +48,8 @@ With nothing named, it checks the home page of the built site in dist/,
 build/ or out/, whichever it finds first, and so do --review, verify and
 map. Several pages give one report with a row for each. No model is used, and
 the same page gives the same findings every time. It writes report.json and
-report.html to .flowie/ (or the folder --out names), keeps every run under
-runs/ there, and says what changed since the last run of the same page.
+report.html to .flowie/ (or the folder --out names), keeps the last 50 runs
+of each page under runs/ there, and says what changed since the last run.
 
 AI review (only when you ask). --review adds a review by your own AI agent to
 the same report, in its own section. An agent can also read what code cannot:
@@ -81,16 +90,43 @@ Exit codes:
 const command = (verb: string, target: string) =>
   ['npx flowie-check', verb, target].filter(Boolean).join(' ')
 
+/** A word as a shell reads it: one with a space or a shell character in it is quoted. */
+const shellWord = (word: string) =>
+  /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`
+
+/**
+ * The flags a suggested command keeps, so it works when copied: the output folder (verify finds the
+ * earlier review there), and the lens of a review.
+ */
+const carried = (args: Args, lens: boolean) => {
+  const out = args.values.get('--out')
+  const chosen = args.values.get('--lens')
+  return [
+    ...(out ? ['--out', shellWord(out)] : []),
+    ...(lens && chosen ? ['--lens', shellWord(chosen)] : []),
+  ].join(' ')
+}
+const withFlags = (...parts: string[]) => parts.filter(Boolean).join(' ')
+
 /** Exit code for "FLOWIE did not check anything", kept apart from 1, "a check failed". */
 const NOT_CHECKED = 2
 
 /** Flags that take a value, and flags that stand alone. Anything else is a mistake worth stopping for. */
-const WITH_VALUE = new Set(['--out', '--agent', '--answer', '--lens'])
-const ALONE = new Set(['--allow-empty', '--review', '--strict'])
+/** The options, read by Node's own parser. Anything else is a mistake worth stopping for. */
+const OPTIONS = {
+  out: { type: 'string' },
+  agent: { type: 'string' },
+  answer: { type: 'string' },
+  lens: { type: 'string' },
+  'allow-empty': { type: 'boolean' },
+  review: { type: 'boolean' },
+  strict: { type: 'boolean' },
+} as const
 const LENSES = ['all', 'navigator', 'friction', 'a11y']
 
 interface Args {
   words: string[]
+  /** Options with a value, by their name as typed: "--out". */
   values: Map<string, string>
   flags: Set<string>
   /** True when nothing was named and FLOWIE found the built site itself, so its hints leave the folder out too. */
@@ -98,16 +134,22 @@ interface Args {
 }
 
 function parse(args: string[]): Args {
-  const parsed: Args = { words: [], values: new Map(), flags: new Set() }
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i]!
-    if (WITH_VALUE.has(arg)) {
-      const value = args[++i]
-      if (value === undefined || value.startsWith('--')) throw new Error(`${arg} needs a value.`)
-      parsed.values.set(arg, value)
-    } else if (ALONE.has(arg)) parsed.flags.add(arg)
-    else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}. Run flowie-check --help.`)
-    else parsed.words.push(arg)
+  let read: ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>
+  try {
+    read = parseArgs({ args, options: OPTIONS, allowPositionals: true, strict: true })
+  } catch (error) {
+    // Node's own words name the option; FLOWIE says it the way it says everything else.
+    const code = (error as { code?: string }).code
+    const option = /'(--?[\w-]+)/.exec(String((error as Error).message))?.[1] ?? ''
+    if (code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION')
+      throw new Error(`Unknown option ${option}. Run flowie-check --help.`)
+    if (code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') throw new Error(`${option} needs a value.`)
+    throw error
+  }
+  const parsed: Args = { words: read.positionals, values: new Map(), flags: new Set() }
+  for (const [name, value] of Object.entries(read.values)) {
+    if (typeof value === 'string') parsed.values.set(`--${name}`, value)
+    else if (value) parsed.flags.add(`--${name}`)
   }
   return parsed
 }
@@ -210,18 +252,20 @@ async function answerTo(
 }> {
   const prompt = buildPrompt(ask)
   const promptPath = join(folder, `${mode}-prompt.md`)
+  // A target too long to send whole is cut. The person is told, as the agent is.
+  const cut = prompt.cut ? [COPY.promptCut(EMBED_LIMIT)] : []
   const answerPath = join(folder, `${mode}-answer.md`)
   writeSafely(promptPath, prompt.text)
 
   const saved = args.values.get('--answer')
-  if (saved) return { text: readFileSync(saved, 'utf8'), answerPath: resolve(saved), notes: [] }
+  if (saved) return { text: readFileSync(saved, 'utf8'), answerPath: resolve(saved), notes: cut }
 
   // No AI named: say so now, before the code checks print, and a one-line reminder at the end.
   const agent = args.values.get('--agent') ?? process.env.FLOWIE_AGENT
   if (!agent) {
     const promptAt = shown(promptPath)
     console.log(noAiNote({ mode, promptPath: promptAt, again, code, inside: insideAgent() }))
-    return { answerPath, notes: [COPY.notRun(COPY.aiLabel(mode))], unnamed: true }
+    return { answerPath, notes: [COPY.notRun(COPY.aiLabel(mode)), ...cut], unnamed: true }
   }
 
   // The cost is said before the agent is asked. What the agent prints as it works is saved, not shown.
@@ -237,16 +281,103 @@ async function answerTo(
     const last = lastLines(answer.log)
     const said = last.length ? [COPY.agentLastLines, ...last.map((line) => `  ${line}`)] : []
     const failed = [COPY.reviewFailed(answer.why), ...said, COPY.agentLog(shown(logPath))]
-    return { answerPath, notes: [failed.join('\n  ')] }
+    return { answerPath, notes: [failed.join('\n  '), ...cut] }
   }
   waiting.end(COPY.doneIn(answer.seconds))
   writeSafely(answerPath, answer.text)
-  return { text: answer.text, answerPath, notes: [], ran: { agent, seconds: answer.seconds } }
+  return { text: answer.text, answerPath, notes: cut, ran: { agent, seconds: answer.seconds } }
+}
+
+interface Run {
+  mode: 'review' | 'verify'
+  typed: string[]
+  target: Target
+  loaded?: Loaded
+  code?: Report
+  /** The target as reports name it. */
+  name: string
+  date: string
+  lens: string
+  folder: string
+  args: Args
+  /** The targets as typed, and the command that adds a review, for the commands FLOWIE suggests. */
+  said: string
+  review: string
+}
+
+interface Reviewed {
+  /** The joined report, or the code checks' own when no answer came back or it was turned away. */
+  report?: Report
+  notes: string[]
+  ran?: { agent: string; seconds: number }
+  nothingToVerify: boolean
+}
+
+/**
+ * The AI half of a run: ask the agent (or take a pasted answer), check its answer against the
+ * contract, and join it to the code checks' report. What the agent says never changes pass or fail.
+ */
+async function addReview(run: Run): Promise<Reviewed> {
+  const { mode, typed, target, loaded, code, name, date, lens, folder, args } = run
+  const notes: string[] = []
+  let report = code
+  let earlier: Finding[] | undefined
+  if (mode === 'verify') {
+    const last = previousReview(folder, name, code?.pages)
+    if (!last) throw new Error(COPY.noEarlierReview(name))
+    earlier = last.findings.filter((finding) => foundBy(last, finding) === 'model')
+    if (earlier.length === 0) {
+      const said = code ? [COPY.nothingToVerify, COPY.codeStands] : [COPY.nothingToVerify]
+      return { report, notes: said, nothingToVerify: true }
+    }
+  }
+  const envelope = { target: name, targetType: target.type, lens, date }
+  const ask: Ask = { mode, typed, ...envelope, ...contentOf(target, loaded), code, earlier }
+  const again =
+    mode === 'verify' ? withFlags(command('verify', run.said), carried(args, true)) : run.review
+  const answer = await answerTo(mode, ask, args, folder, again, Boolean(code))
+  notes.push(...answer.notes)
+  if (answer.text !== undefined) {
+    const reviewed = takeReview(answer.text, envelope, code, earlier)
+    if (reviewed.ok) {
+      report = reviewed.report
+      if (earlier)
+        notes.push(COPY.verified(earlier.length - reviewed.findings.length, earlier.length))
+    } else
+      notes.push(
+        [
+          COPY.reviewRejected(reviewed.problems.length),
+          ...reviewed.problems.slice(0, 10).map((problem) => `  - ${problem}`),
+          COPY.answerSaved(shown(answer.answerPath)),
+        ].join('\n  '),
+      )
+  }
+  if (code && report === code && notes.length && !answer.unnamed) notes.push(COPY.codeStands)
+  return { report, notes, ran: answer.ran, nothingToVerify: false }
+}
+
+/** Keeps the run: compared with the last run of the same target in the folder, saved to its history, and written out. */
+function keep(folder: string, report: Report, review: string): void {
+  const previous = previousRun(folder, report)
+  if (previous) report.since = compare(previous, report)
+  saveRun(folder, report)
+  writeSafely(join(folder, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
+  writeSafely(join(folder, 'report.html'), renderReport(report, { review }))
+}
+
+/** Only what code found decides pass or fail. What an agent found never does. */
+function exitCodeOf(report: Report, strict: boolean, allowEmpty: boolean): number {
+  const codeFound = report.findings.filter((finding) => foundBy(report, finding) === 'code')
+  if (codeFound.some((finding) => strict || !isWarning(finding))) return 1
+  if (nothingChecked(report) && !allowEmpty) return NOT_CHECKED
+  return 0
 }
 
 async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): Promise<number> {
   const target = classify(typed)
-  const said = args.found ? '' : typed.join(' ')
+  const said = args.found ? '' : typed.map(shellWord).join(' ')
+  // The command that adds a review to this run, as it can be copied: what was typed, and the flags it keeps.
+  const review = withFlags(COPY.reviewCommand(said), carried(args, true))
   if (!target.code && !mode) throw new Error(COPY.needsReview(typed.join(', ')))
   const lens = args.values.get('--lens') ?? 'all'
   if (!LENSES.includes(lens)) throw new Error(`--lens is one of: ${LENSES.slice(1).join(', ')}.`)
@@ -257,81 +388,50 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
   const code = loaded && checkLoaded(loaded, date)
   const name = code?.target ?? typed.map(tidy).join(', ')
 
-  let report: Report | undefined = code
-  const notes: string[] = []
-  let ran: { agent: string; seconds: number } | undefined
-  let nothingToVerify = false
-  let unnamed = false
-  if (mode) {
-    let earlier: Finding[] | undefined
-    if (mode === 'verify') {
-      const last = previousReview(folder, name, code?.pages)
-      if (!last) throw new Error(COPY.noEarlierReview(name))
-      earlier = last.findings.filter((finding) => foundBy(last, finding) === 'model')
-    }
-    if (earlier?.length === 0) {
-      nothingToVerify = true
-      notes.push(COPY.nothingToVerify)
-    } else {
-      const envelope = { target: name, targetType: target.type, lens, date }
-      const ask: Ask = { mode, typed, ...envelope, ...contentOf(target, loaded), code, earlier }
-      const again = mode === 'verify' ? command('verify', said) : COPY.reviewCommand(said)
-      const answer = await answerTo(mode, ask, args, folder, again, Boolean(code))
-      notes.push(...answer.notes)
-      ran = answer.ran
-      unnamed = Boolean(answer.unnamed)
-      if (answer.text !== undefined) {
-        const reviewed = takeReview(answer.text, envelope, code, earlier)
-        if (reviewed.ok) {
-          report = reviewed.report
-          if (earlier)
-            notes.push(COPY.verified(earlier.length - reviewed.findings.length, earlier.length))
-        } else
-          notes.push(
-            [
-              COPY.reviewRejected(reviewed.problems.length),
-              ...reviewed.problems.slice(0, 10).map((problem) => `  - ${problem}`),
-              COPY.answerSaved(shown(answer.answerPath)),
-            ].join('\n  '),
-          )
-      }
-    }
-    if (code && report === code && notes.length && !unnamed) notes.push(COPY.codeStands)
-  }
+  // A page of a built site with no file of its own is said in the terminal too, not only in the report.
+  const app = (loaded?.pages ?? []).filter((page) => page.app).map((page) => page.name)
+  const notes = app.length ? [WORDS.servedByApp(app)] : []
+  const reviewed: Reviewed = mode
+    ? await addReview({
+        mode,
+        typed,
+        target,
+        loaded,
+        code,
+        name,
+        date,
+        lens,
+        folder,
+        args,
+        said,
+        review,
+      })
+    : { report: code, notes: [], nothingToVerify: false }
+  notes.push(...reviewed.notes)
+  const report = reviewed.report
 
   // Only an agent can read this target, and no review came back: nothing was checked.
   if (!report) {
     console.log(`\n  ${notes.join('\n\n  ')}\n`)
-    return nothingToVerify ? 0 : NOT_CHECKED
+    return reviewed.nothingToVerify ? 0 : NOT_CHECKED
   }
 
-  // Compared with the last run of this target kept in the same folder, when there is one.
-  const previous = previousRun(folder, report)
-  if (previous) report.since = compare(previous, report)
-  saveRun(folder, report)
-  writeSafely(join(folder, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
-  writeSafely(join(folder, 'report.html'), renderReport(report))
-
+  keep(folder, report, review)
   const allowEmpty = args.flags.has('--allow-empty')
   const strict = args.flags.has('--strict')
   console.log(
     terminalSummary(report, {
       reportPath: shown(join(folder, 'report.html')),
       typed: said,
+      review,
       notes,
       asked: Boolean(mode),
-      ran,
+      ran: reviewed.ran,
       allowEmpty,
       strict,
     }),
   )
-
-  // Only what code found decides pass or fail. What an agent found never does.
-  const whole = report
-  const codeFound = whole.findings.filter((finding) => foundBy(whole, finding) === 'code')
-  if (codeFound.some((finding) => strict || !isWarning(finding))) return 1
-  if (nothingChecked(report) && !allowEmpty) return NOT_CHECKED
-  return 0
+  return exitCodeOf(report, strict, allowEmpty)
 }
 
 /** The shape of a system, from an agent: saved as Markdown, not a report, because it holds no findings. */
@@ -355,7 +455,10 @@ async function map(typed: string[], args: Args): Promise<number> {
     ask,
     args,
     folder,
-    command('map', args.found ? '' : typed.join(' ')),
+    withFlags(
+      command('map', args.found ? '' : typed.map(shellWord).join(' ')),
+      carried(args, false),
+    ),
     false,
   )
   if (answer.text === undefined) {

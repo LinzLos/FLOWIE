@@ -1,7 +1,7 @@
 // Tests the AI review switch end to end with a stand-in agent (test/agents/stand-in.mjs), so no model is used: review, verify and map, an answer that fails the contract, no agent set, and an answer pasted back.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -47,7 +47,7 @@ test('a review joins the code checks in one report, and the report follows the c
   assert.match(text, /AI review · 1 problem · never decides pass or fail/)
   assert.match(text, /◦ 2 opinions and candidates, in the report/)
   assert.match(text, /By node test\/agents\/stand-in\.mjs good in \d+s · answer checked by code/)
-  assert.match(text, /✗ Failed: code found 2 errors\n  Report: (open|start|xdg-open) /)
+  assert.match(text, /✗ Failed: code found 2 errors\n {2}Report: (open|start|xdg-open) /)
   assert.match(readFileSync(join(out, 'report.html'), 'utf8'), /Answer checked by code/)
   assert.ok(existsSync(join(out, 'review-prompt.md')) && existsSync(join(out, 'review-answer.md')))
 
@@ -58,7 +58,7 @@ test('a review joins the code checks in one report, and the report follows the c
 test("the agent's progress is saved, never shown, unless it fails", () => {
   const out = folder()
   const good = run(out, FAILING, '--review', '--agent', agent('good'))
-  assert.doesNotMatch(good.text, /STAND-IN NOISE|flowie-script start/)
+  assert.doesNotMatch(good.text, /STAND-IN NOISE|flowie-script [0-9a-f]{64} start/)
   assert.match(good.text, /Waiting for your agent… done in \d+s\./)
   assert.match(
     good.text,
@@ -118,10 +118,10 @@ test('with no agent named, the prompt is saved to paste, and the answer can be h
   // The note on naming an AI comes first, before the code checks, and names no AI tool.
   const note = first.text.indexOf('AI review: FLOWIE needs an AI to ask')
   assert.ok(note >= 0 && note < first.text.indexOf('FLOWIE ·'), first.text)
-  assert.match(first.text, /--review --agent '<command>'/)
-  assert.match(first.text, /export FLOWIE_AGENT='<command>'/)
+  assert.match(first.text, /--review --out \S+ --agent '<command>'/)
+  assert.match(first.text, /export FLOWIE_AGENT='<command>' {2}to ~\/\.zshrc \(or ~\/\.bashrc\)/)
   assert.match(first.text, /review-prompt\.md/)
-  assert.match(first.text, /--review --answer <file>/)
+  assert.match(first.text, /--review --out \S+ --answer <file>/)
   assert.match(first.text, /The code checks run either way\./)
   assert.doesNotMatch(first.text, /claude|codex|cursor|gemini/i)
   // At the end, only a short reminder.
@@ -147,7 +147,7 @@ test('run by an AI agent with no AI named, FLOWIE tells the agent to answer the 
   assert.equal(report.engine, 'code')
   assert.match(text, /AI review: you're running FLOWIE inside an AI agent/)
   assert.match(text, /1\. Read +\S*review-prompt\.md/)
-  assert.match(text, /3\. Run +npx flowie-check \S+ --review --answer <file>/)
+  assert.match(text, /3\. Run +npx flowie-check \S+ --review --out \S+ --answer <file>/)
   assert.doesNotMatch(text, /FLOWIE needs an AI to ask/)
 })
 
@@ -274,9 +274,16 @@ test('the prompt is the same every time, names no vendor, and says what code fou
   const own = prompt.text.slice(0, prompt.text.indexOf('## The script'))
   assert.doesNotMatch(own, /claude|anthropic|openai|codex|chatgpt|gpt|gemini|copilot|cursor/i)
 
-  const big = buildPrompt({ ...ask, content: [{ name: 'big.html', text: 'x'.repeat(200_000) }] })
-  assert.equal(big.embedded, false, 'a target too big to send is named, not included')
-  assert.match(big.text, /Open it yourself, without changing anything/)
+  // Too long to send whole: cut, and said to the agent. Never "open it yourself", which a no-tools agent cannot.
+  const long = `<main>${'<p>words</p><script>x()</script>'.repeat(10_000)}<p>last</p></main>`
+  const big = buildPrompt({ ...ask, content: [{ name: 'big.html', text: long }] })
+  assert.ok(big.embedded && big.cut)
+  assert.ok(big.text.length < 160_000 + prompt.text.length, 'cut near the limit')
+  assert.doesNotMatch(big.text, /Open it yourself/)
+  assert.doesNotMatch(big.text, /<script>x\(\)/, 'scripts go first, before anything is cut')
+  assert.match(big.text, /too long to send whole, so each part is cut short/)
+  const small = buildPrompt({ ...ask, content: [{ name: 's.html', text: '<p>short</p>' }] })
+  assert.equal(small.cut, false)
 })
 
 test('the review flags belong to a review', () => {
@@ -286,7 +293,9 @@ test('the review flags belong to a review', () => {
 
 test('the terminal is plain in a log, coloured on request, and NO_COLOR wins', () => {
   const plain = run(folder(), FAILING)
-  assert.doesNotMatch(plain.text, /\u001b\[/)
+  // The terminal's colour codes start with the escape character.
+  const ESC = '\u001b['
+  assert.ok(!plain.text.includes(ESC))
   const env = (extra) => {
     const done = spawnSync('node', ['dist/cli.js', FAILING, '--out', folder()], {
       encoding: 'utf8',
@@ -294,10 +303,10 @@ test('the terminal is plain in a log, coloured on request, and NO_COLOR wins', (
     })
     return done.stdout
   }
-  assert.match(env({ FORCE_COLOR: '1' }), /\u001b\[1;31m✗/)
+  assert.ok(env({ FORCE_COLOR: '1' }).includes(`${ESC}1;31m✗`))
   // Places are what a person needs to find the problem, so they are never faint.
   assert.match(env({ FORCE_COLOR: '1' }), / {2}"Billing" tab · line 13\n/)
-  assert.doesNotMatch(env({ FORCE_COLOR: '1', NO_COLOR: '1' }), /\u001b\[/)
+  assert.ok(!env({ FORCE_COLOR: '1', NO_COLOR: '1' }).includes(ESC))
 })
 
 test('each problem is one short line with its place, and the verdict is last', () => {
@@ -338,4 +347,69 @@ test('while the agent works, the counter goes up and the line under it changes e
 test('after an agent stops, one blank line comes before the results, not two', () => {
   const { text } = run(folder(), FAILING, '--review', '--agent', agent('silent'))
   assert.match(text, /Waiting for your agent… stopped\.\n\n {2}FLOWIE · /)
+})
+
+test('an answer with a number where words belong is turned away, and the code result stands', () => {
+  const out = folder()
+  const first = run(out, CLEAN, '--review')
+  assert.equal(first.status, 0)
+  const prompt = readFileSync(join(out, 'review-prompt.md'), 'utf8')
+  const said = spawnSync('node', ['test/agents/stand-in.mjs'], { input: prompt, encoding: 'utf8' })
+  const answer = findReport(said.stdout)
+  answer.findings[0].defect = 5
+  answer.verified_clean = [7]
+  const file = join(out, 'bad.json')
+  writeFileSync(file, JSON.stringify(answer))
+  const second = run(out, CLEAN, '--review', '--answer', file)
+  assert.equal(second.status, 0, 'code found nothing, so the run passes whatever the agent wrote')
+  assert.match(second.text, /'defect' is not text/)
+  assert.match(second.text, /'verified_clean' holds a line that is not text/)
+})
+
+test('when a page is too long to send whole, the person is told, as the agent is', () => {
+  const out = folder()
+  const page = join(out, 'long.html')
+  writeFileSync(page, `<main>${'<p>A sentence of words.</p>'.repeat(8_000)}</main>`)
+  const { text } = run(out, page, '--review')
+  assert.match(
+    text,
+    /too long to send to the AI whole, so it saw only the first 150,000 characters/,
+  )
+  assert.match(readFileSync(join(out, 'review-prompt.md'), 'utf8'), /each part is cut short/)
+})
+
+test('verify asks about the latest review, never one dated in the future', async () => {
+  const { previousReview } = await import('../dist/history.js')
+  const out = folder()
+  run(out, FAILING, '--review', '--agent', agent('good'))
+  const [name] = readdirSync(join(out, 'runs'))
+  const real = JSON.parse(readFileSync(join(out, 'runs', name), 'utf8'))
+  const future = { ...real, timestamp: '2099-01-01T09:00:00+00:00' }
+  writeFileSync(join(out, 'runs', name.replace('.json', '-2.json')), JSON.stringify(future))
+  assert.equal(previousReview(out, real.target, real.pages).timestamp, real.timestamp)
+})
+
+test('a design file address is kept as it was typed, never read as a path', () => {
+  const out = folder()
+  const address = 'https://www.figma.com/design/abc/Flow'
+  run(out, address, '--review')
+  const prompt = readFileSync(join(out, 'review-prompt.md'), 'utf8')
+  assert.match(prompt, /"target": "https:\/\/www\.figma\.com\/design\/abc\/Flow"/)
+  assert.doesNotMatch(prompt, /https:\/www\./)
+})
+
+test('a suggested command works when copied: every page named, and --out and --lens kept', () => {
+  const out = join(folder(), 'my reports')
+  const two = run(out, CLEAN, FAILING)
+  const wanted = `npx flowie-check ${CLEAN} ${FAILING} --review --out '${out}'`
+  assert.ok(two.text.includes(wanted), two.text)
+  const page = readFileSync(join(out, 'report.html'), 'utf8')
+  assert.ok(
+    page.includes(wanted.replaceAll("'", '&#39;')),
+    'the report page gives the same command',
+  )
+  assert.doesNotMatch(page, /\.html, test/)
+
+  const review = run(out, CLEAN, '--review', '--lens', 'a11y')
+  assert.match(review.text, /--review --out '[^']+' --lens a11y --answer <file>/)
 })

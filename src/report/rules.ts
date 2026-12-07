@@ -51,6 +51,8 @@ export const RULES: Rule[] = [
     code: { title: 'Link has no working address', holds: 'Every link has a working address' },
     example:
       'A "Learn more" link whose address is "#", or a link to "#terms" on a page with no such section.',
+    warning:
+      'A link for the page you are on (aria-current), such as the last step of a breadcrumb, with no address is a warning: the page works, but it should be plain text. Any other link with nowhere to go is an error.',
     limits: [
       'Links to other pages are not followed. Use a link checker for those.',
       'Whether a button, filter or sort changes anything takes a click, so only the AI review checks it.',

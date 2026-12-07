@@ -27,8 +27,13 @@ const WINDOWS = [
   'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
 ]
 
-export const NO_BROWSER =
-  'No Chrome, Chromium, Edge or Brave found. Install one, or set FLOWIE_BROWSER to the path of one.'
+/** Why there is no browser to use: the one FLOWIE_BROWSER names is not there, or none of the usual ones is. */
+export function noBrowser(): string {
+  const named = process.env.FLOWIE_BROWSER
+  return named
+    ? `FLOWIE_BROWSER is set to ${named}, and there is no browser there. Fix the path, or unset FLOWIE_BROWSER to use the Chrome, Chromium, Edge or Brave in the usual place.`
+    : 'No Chrome, Chromium, Edge or Brave found. Install one, or set FLOWIE_BROWSER to the path of one.'
+}
 
 /** The browser to use: the one FLOWIE_BROWSER names, or the first usual one that exists. */
 export function findBrowser(): string | undefined {
@@ -69,7 +74,7 @@ export async function readUrl(address: string, reading: Reading = {}): Promise<P
   if (url.protocol !== 'http:' && url.protocol !== 'https:')
     throw new Error(`${address} is not an http or https address.`)
   const browser = findBrowser()
-  if (!browser) throw new Error(NO_BROWSER)
+  if (!browser) throw new Error(noBrowser())
 
   const profile = mkdtempSync(join(tmpdir(), 'flowie-'))
   // A page's own calls (WebRTC) go around a proxy. Chrome ignores the command-line switch for this, so the

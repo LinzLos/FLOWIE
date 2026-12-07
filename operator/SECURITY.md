@@ -27,7 +27,10 @@ Read-only by construction. No model is involved.
   as HTML, so a target cannot inject markup or script into its own report.
 - **The terminal** never receives a control character from a page, an
   agent's answer or a saved file, so none of them can erase lines, fake a
-  verdict or reach the clipboard.
+  verdict or reach the clipboard. Text from a page is printed as part of
+  one line: a line break or a bidirectional control hidden in it is
+  removed, so a page cannot start a line of its own (in a build log, a
+  line like `::warning::` is a command) or reorder what is shown.
 
 ## The AI review (`--review`, `verify`, `map`)
 
@@ -53,9 +56,11 @@ answer.
    findings that quote it (code's, and the earlier ones a verify asks
    about). The markers carry the full fingerprint of everything quoted,
    which no page can hold inside itself, so nothing inside can close them
-   early. Text in a
-   target that is aimed at an AI is reported as a finding
-   (`candidate:prompt-injection-surface`), not followed.
+   early. FLOWIE's own script and contract sit between markers that carry
+   the same fingerprint, and the instructions name them by it, so a page
+   cannot pose as the script either. Text in a target that is aimed at an
+   AI is reported as a finding (`candidate:prompt-injection-surface`), not
+   followed.
 3. **The answer is checked by code before it is shown.** An answer that does
    not follow the report contract is turned away whole. What an agent finds is
    labelled as coming from a model and can never change the exit code, so an
@@ -89,7 +94,9 @@ answer.
 
 - **Written consent first.** Before running any agent over client code or
   designs, confirm the client permits third-party AI processing of their
-  material. The code checks need no such consent: nothing is sent anywhere.
+  material. The code checks need no such consent: FLOWIE sends the
+  client's material nowhere. (A live URL is opened in a browser, so it
+  loads what that page loads, from wherever the page asks.)
 - **Read-only stays read-only.** Never loosen an agent's permissions for a
   client target.
 - **Keep client reports out of the repo** if the repo is public or shared.

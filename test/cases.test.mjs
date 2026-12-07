@@ -282,3 +282,68 @@ test('a page with no password field is never called a sign-in', () => {
   const page = 'test/pages/clean.html'
   assert.equal(checkFile(page, page, WHEN).sign_in, undefined)
 })
+
+test('every rule reads an in-page link the same way: "#top", <a name> markers and encoded names', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-links-'))
+  const page = join(dir, 'page.html')
+  writeFileSync(
+    page,
+    `<nav><a href="#top">Top</a><a href="#help">Help</a><a href="#caf%C3%A9">Café</a></nav>
+     <a name="help"></a><h2>Help</h2>
+     <section id="café"><h2>Café</h2></section>
+     <p><a href="#caf%C3%A9">the café</a> and <a href="#email">your email</a></p>
+     <form><input name="email"></form>`,
+  )
+  const findings = checkFile(page, page, WHEN).findings.map((f) => `${f.invariant}: ${f.defect}`)
+  // The menu's "Top" and marker links go somewhere, and the encoded link finds its section.
+  assert.ok(!findings.some((f) => f.startsWith('count-parity')), findings.join('\n'))
+  // A form field's name is not a place a link can go: a browser scrolls only to an id or an <a name>.
+  assert.deepEqual(
+    findings.filter((f) => f.startsWith('control-has-effect')),
+    ['control-has-effect: "your email" link points to "#email", which is not on this page.'],
+  )
+})
+
+test('a label and a heading made only of symbols are compared by their symbols', async () => {
+  const { compareLabel } = await import('../dist/checks/label-parity.js')
+  assert.deepEqual(compareLabel('★', '★'), { kind: 'same' })
+  assert.deepEqual(compareLabel('★', ' ★ '), { kind: 'same' })
+  assert.deepEqual(compareLabel('★', '→'), { kind: 'different' })
+  assert.deepEqual(compareLabel('★', 'Favourites'), { kind: 'different' }, 'a symbol is not a word')
+})
+
+test('a current-page link with no address is a warning that says what it is', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-current-'))
+  const page = join(dir, 'page.html')
+  writeFileSync(
+    page,
+    `<nav aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a aria-current="page">Settings</a></li></ol></nav>
+     <nav><a href="/a" aria-current="page">Alpha</a><a aria-current="page">Beta</a></nav>`,
+  )
+  const found = checkFile(page, page, WHEN).findings.map((f) => `${f.severity} ${f.defect}`)
+  assert.deepEqual(found, [
+    'low Breadcrumb "Settings" marks the current page, but is a link with no address.',
+    'low "Beta" link marks the current page, but is a link with no address.',
+  ])
+  const run = spawnSync('node', ['dist/cli.js', page, '--out', join(dir, 'out')], {
+    encoding: 'utf8',
+  })
+  assert.equal(run.status, 0, 'a warning does not fail the run')
+  const strict = spawnSync('node', ['dist/cli.js', page, '--strict', '--out', join(dir, 'out')], {
+    encoding: 'utf8',
+  })
+  assert.equal(strict.status, 1, '--strict makes it fail')
+})
+
+test('the report page allows its own script only, by fingerprint, and loads nothing from outside', async () => {
+  const { createHash } = await import('node:crypto')
+  const page = 'cases/004-label-parity/input.html'
+  const html = renderReport(checkFile(page, page, WHEN))
+  const policy = /<meta http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1]
+  assert.ok(policy, 'the page states its policy')
+  assert.match(policy, /default-src 'none'/)
+  const script = /<script>([\s\S]*?)<\/script>/.exec(html)[1]
+  const hash = createHash('sha256').update(script).digest('base64')
+  assert.ok(policy.includes(`'sha256-${hash}'`), 'the one script allowed is the page’s own')
+  assert.doesNotMatch(html, /https:\/\/fonts\.(googleapis|gstatic)\.com/)
+})

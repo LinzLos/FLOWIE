@@ -1,9 +1,10 @@
 // Turns a FLOWIE report into one self-contained HTML page, built with Tiny Wire.
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { packageBytes, packageText } from '../package.js'
 import { conform } from './conform.js'
 import { COPY, SOURCES, type Source } from './copy.js'
 import { RULES, holdsFor, titleFor } from './rules.js'
-import type { Finding, Report, RuleResult, Severity } from './types.js'
+import type { Finding, Report, RuleResult } from './types.js'
 import {
   codeRan,
   foundBy,
@@ -12,16 +13,13 @@ import {
   nothingChecked,
   nowChanged,
   onlySignIn,
+  RANK,
 } from './verdict.js'
 
 /** Lists longer than this show the first few and a "Show all" button. */
 const LIST_LIMIT = 10
 
-const RANK: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1 }
-
-function asset(path: string): string {
-  return readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
-}
+const asset = packageText
 
 /**
  * The report's fonts, carried inside it so that opening a report never reaches the internet.
@@ -35,7 +33,7 @@ export const FONTS = [
 
 function fontFaces(): string {
   return FONTS.map(({ family, file, weight }) => {
-    const data = readFileSync(new URL(`../../assets/fonts/${file}`, import.meta.url))
+    const data = packageBytes(`assets/fonts/${file}`)
     return `@font-face { font-family: '${family}'; font-style: normal; font-weight: ${weight}; font-display: swap; src: url(data:font/woff2;base64,${data.toString('base64')}) format('woff2'); }`
   }).join('\n')
 }
@@ -183,10 +181,14 @@ const NO_MARKS: Marks = { added: new Set(), changed: new Set() }
 /** Findings gathered under their rule, worst rule first, then the rule with the most. */
 function byRule(findings: Finding[]): [string, Finding[]][] {
   const groups = new Map<string, Finding[]>()
+  // Added in place and compared one by one, so a page with many thousands of findings stays quick.
   for (const finding of findings) {
-    groups.set(finding.invariant, [...(groups.get(finding.invariant) ?? []), finding])
+    const list = groups.get(finding.invariant)
+    if (list) list.push(finding)
+    else groups.set(finding.invariant, [finding])
   }
-  const worst = (list: Finding[]) => Math.max(...list.map((finding) => RANK[finding.severity] ?? 0))
+  const worst = (list: Finding[]) =>
+    list.reduce((most, finding) => Math.max(most, RANK[finding.severity] ?? 0), 0)
   return [...groups.entries()].sort(([, a], [, b]) => worst(b) - worst(a) || b.length - a.length)
 }
 
@@ -356,7 +358,19 @@ function codeSection(report: Report, facts: Finding[], pages: string[]): string 
 }
 
 /** Everything a model reviewed, or which rules are waiting for it when it was not run. */
-function aiSection(report: Report, facts: Finding[], review: Finding[]): string {
+/**
+ * The command that adds a review, for a report page made without one from its run (`flowie-check
+ * report`): the target as the report names it, unless it names several places, which no command takes.
+ */
+const reviewFor = (report: Report) =>
+  COPY.reviewCommand(report.target.includes(', ') ? COPY.yourPages : report.target)
+
+function aiSection(
+  report: Report,
+  facts: Finding[],
+  review: Finding[],
+  command = reviewFor(report),
+): string {
   const descAi = COPY.descAi(sourceOf(report))
   const modelRun = modelRan(report)
   if (!modelRun) {
@@ -373,7 +387,7 @@ function aiSection(report: Report, facts: Finding[], review: Finding[]): string 
           </div>
           <div class="report-line">
             <span>${onlySignIn(report) ? COPY.signInHint : COPY.toRun}</span>
-            <code class="report-code">${escapeHtml(onlySignIn(report) ? COPY.signInCommand : COPY.reviewCommand(report.target))}</code>
+            <code class="report-code">${escapeHtml(onlySignIn(report) ? COPY.signInCommand : command)}</code>
           </div>`
     return section(COPY.sectionAi, `<span class="tag">${COPY.tagNotRun}</span>`, descAi, [
       group(true, COPY.groupAiRules, waiting.length, body, 'muted'),
@@ -454,6 +468,21 @@ document.querySelectorAll('[data-show-all]').forEach(function (button) {
   });
 });`
 
+/**
+ * What the report page may load and run, said in the page itself. Nothing from the internet: its fonts
+ * and styles are inside it, and the one script allowed is its own, named by its fingerprint. A report
+ * already shows every word from a page as text, never as markup; this is a second wall behind that.
+ */
+const POLICY = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline'",
+  'font-src data:',
+  'img-src data:',
+  `script-src 'sha256-${createHash('sha256').update(`\n${SCRIPT}\n`).digest('base64')}'`,
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ')
+
 /** One line under the verdict when an earlier run of the same target was found. */
 function sinceLine(report: Report): string {
   const since = report.since
@@ -469,7 +498,8 @@ function sinceLine(report: Report): string {
   return `    <p class="report-since">${escapeHtml(text + checker)}</p>\n`
 }
 
-export function renderReport(report: Report): string {
+/** `review` is the command that adds a review to this run, as the person can copy it. */
+export function renderReport(report: Report, options: { review?: string } = {}): string {
   const deterministic = report.findings.filter((finding) => finding.kind === 'deterministic')
   const facts = deterministic.filter((finding) => foundBy(report, finding) === 'code')
   const aiFacts = deterministic.filter((finding) => foundBy(report, finding) === 'model')
@@ -490,7 +520,7 @@ export function renderReport(report: Report): string {
     // Both ran. Code decides pass or fail; an AI problem on its own is a warning, never a fail.
     verdict = COPY.bothVerdict(errors, warnings, aiFacts.length)
     tone = failed ? 'danger' : warnings || aiFacts.length ? 'warn' : 'success'
-  } else if (facts.length) {
+  } else if (facts.length && (failed || !nothingChecked(report))) {
     tone = failed ? 'danger' : 'warn'
     verdict = manyPages
       ? COPY.problemsOnPages(
@@ -501,7 +531,7 @@ export function renderReport(report: Report): string {
         )
       : COPY.codeFound(errors, warnings)
   } else if (nothingChecked(report)) {
-    // Nothing looked at is not the same as nothing wrong.
+    // Nothing looked at is not the same as nothing wrong, and warnings elsewhere do not make it a pass.
     const unchecked = report.unchecked?.length ?? 0
     verdict = unchecked ? COPY.nothingOnSome(unchecked, pages.length, source) : COPY.nothingToCheck
     tone = 'info'
@@ -538,6 +568,7 @@ export function renderReport(report: Report): string {
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="${POLICY}" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${COPY.title} · ${escapeHtml(displayTarget(report.target))}</title>
 <style>
@@ -561,7 +592,7 @@ ${css}
 ${sinceLine(report)}
     ${codeSection(report, facts, pages)}
 
-    ${aiSection(report, aiFacts, review)}
+    ${aiSection(report, aiFacts, review, options.review)}
 
     <p class="report-credit">${COPY.creditReport} <a href="${COPY.repoUrl}">${COPY.repoLabel}</a> · ${COPY.creditBuilt} <a href="${COPY.tinyWireUrl}">${COPY.tinyWire}</a></p>
     <div class="separator"></div>

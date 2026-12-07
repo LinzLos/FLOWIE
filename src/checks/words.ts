@@ -67,6 +67,10 @@ export const WORDS = {
     `Read ${pages} ${page.kind === 'file' ? 'files' : 'pages in a browser'}. Found ${count(groups, 'menu or tab strip', 'menus or tab strips')}, ${count(links, 'link')} and ${count(headings, 'heading')}.`,
   nothingOn: (names: string[]) => `Nothing to check on: ${names.join(', ')}.`,
   nothingOnAny: 'Nothing on these pages for this rule to check.',
+  noSuchPage: (folder: string, routes: string[]) =>
+    `Nothing in ${folder}/ answers ${routes.join(', ')}, so nothing was checked. Name each page as the end of its address on the built site.`,
+  servedByApp: (names: string[]) =>
+    `${names.join(', ')} ${names.length === 1 ? 'has' : 'have'} no file of ${names.length === 1 ? 'its' : 'their'} own, so the app's index.html was read, as a host serves a single-page app. If ${names.length === 1 ? 'it is a separate page' : 'they are separate pages'}, check the name.`,
   signIn: (signIn: number, pages: number) =>
     pages === 1
       ? 'The page asks for a password, so FLOWIE read the sign-in page only, not what is behind it.'
@@ -142,6 +146,13 @@ export const WORDS = {
       'Even when a script handles the click, it has no address to open in a new tab, copy or share.',
     noAddressFix:
       'if it takes the reader somewhere, give it that address; if it does something on the page, make it a button (the anchor-is-valid lint rule).',
+    // A breadcrumb or menu item for the page you are on, written as a link with no address.
+    currentPage: (label: string, breadcrumb: boolean) =>
+      `${breadcrumb ? `Breadcrumb "${label}"` : WORDS.links.name(label)} marks the current page, but is a link with no address.`,
+    currentPageConsequence:
+      'The page works, but a screen reader announces it as a link, and it does nothing when chosen.',
+    currentPageFix:
+      'show the current page as plain text (a span with aria-current="page"), not a link.',
     noPlace: (label: string, href: string) =>
       `${WORDS.links.name(label)} points to "${href}", which is not on this page.`,
     noPlaceConsequence: 'Clicking it goes nowhere.',

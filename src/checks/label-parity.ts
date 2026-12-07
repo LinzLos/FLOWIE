@@ -1,7 +1,7 @@
 // label-parity as code: the words on a tab or menu link must be the words of the section it opens: its heading, or the short label shown above the heading. Different words fail; the same words plus more are a warning.
 import { headingOf, type Group } from './groups.js'
-import { descendants, type El } from '../page/read.js'
-import type { Check } from './run.js'
+import { HEADINGS, descendants, type El } from '../page/read.js'
+import { codeFinding, type Check } from './check.js'
 import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 import type { Checked } from '../report/types.js'
@@ -9,7 +9,6 @@ import type { Checked } from '../report/types.js'
 /** The words of a label or heading as written, with punctuation and spacing dropped. "Don't" stays one word. */
 const words = (text: string) => text.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) ?? []
 
-const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
 /** A label sitting above a heading is a few words long. */
 const LABEL_WORDS = 6
 
@@ -50,6 +49,11 @@ export type Match = { kind: 'same' } | { kind: 'partial'; extra: string[] } | { 
  */
 export function compareLabel(label: string, heading: string): Match {
   const [a, b] = [words(label), words(heading)]
+  // A label and a heading made only of symbols ("★", "→") have no words to compare, so their symbols are compared.
+  if (a.length === 0 && b.length === 0) {
+    const bare = (text: string) => text.replace(/\s+/g, '')
+    return bare(label) === bare(heading) ? { kind: 'same' } : { kind: 'different' }
+  }
   if (a.length === b.length && placeIn(a, b) === 0) return { kind: 'same' }
   const [outer, inner] = a.length > b.length ? [a, b] : [b, a]
   const at = placeIn(outer, inner)
@@ -77,22 +81,21 @@ export const labelParity: Check = (page, groups) => {
     for (const { entry, heading, match } of wrong) {
       // A partial match is a warning: close, but not the same words, so it is listed to fix and does not fail the build.
       const partial = match.kind === 'partial'
-      findings.push({
-        invariant: 'label-parity',
-        kind: 'deterministic' as const,
-        severity: partial ? ('low' as const) : ('medium' as const),
-        location: WORDS.where(WORDS.entryName(group, entry), entry.el, page),
-        defect: partial
-          ? WORDS.label.partial(group, entry.label, heading, match.extra)
-          : WORDS.label.defect(group, entry.label, heading),
-        consequence: partial
-          ? WORDS.label.partialConsequence(entry.label, heading)
-          : WORDS.label.consequence(entry.label, heading),
-        source: 'flowie',
-        verified: true,
-        fix: partial ? WORDS.label.partialFix(group) : WORDS.label.fix,
-        key: keyFor(entry.label, `#${entry.targetId}`),
-      })
+      findings.push(
+        codeFinding({
+          invariant: 'label-parity',
+          severity: partial ? 'low' : 'medium',
+          location: WORDS.where(WORDS.entryName(group, entry), entry.el, page),
+          defect: partial
+            ? WORDS.label.partial(group, entry.label, heading, match.extra)
+            : WORDS.label.defect(group, entry.label, heading),
+          consequence: partial
+            ? WORDS.label.partialConsequence(entry.label, heading)
+            : WORDS.label.consequence(entry.label, heading),
+          fix: partial ? WORDS.label.partialFix(group) : WORDS.label.fix,
+          key: keyFor(entry.label, `#${entry.targetId}`),
+        }),
+      )
     }
     if (wrong.length === 0) checked.push(passedGroup(group, pairs.length, page))
   }

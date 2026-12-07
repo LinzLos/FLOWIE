@@ -50,3 +50,20 @@ test('a run that checked nothing on one page never says "Passed", warnings or no
   assert.equal(allowed.status, 0)
   assert.match(allowed.stdout, /Passed with 1 warning/)
 })
+
+test('a FLOWIE_BROWSER that points nowhere is named, not taken for no browser at all', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-cli-'))
+  const result = spawnSync(
+    'node',
+    ['dist/cli.js', 'https://example.com', '--out', join(dir, 'o')],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, FLOWIE_BROWSER: '/nowhere/chrome' },
+    },
+  )
+  assert.equal(result.status, 2)
+  assert.match(
+    result.stderr,
+    /FLOWIE_BROWSER is set to \/nowhere\/chrome, and there is no browser there/,
+  )
+})

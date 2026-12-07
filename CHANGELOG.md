@@ -7,6 +7,9 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- When `FLOWIE_BROWSER` points at a path with no browser, FLOWIE says so
+  and names the path. It used to say no browser was found and suggest
+  installing one.
 - A breadcrumb's current-page item written as a link with no address is
   now a warning with its own words ("Breadcrumb "Settings" marks the
   current page, but is a link with no address"), not an error. The page

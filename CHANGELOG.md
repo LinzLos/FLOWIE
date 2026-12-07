@@ -45,8 +45,9 @@ cases tried on real pages.
 - The npm package ships only the review scripts the tool reads (61 files,
   523 kB unpacked, from 66 and 626 kB); the copies for pasting into an AI
   chat stay in the repo.
-- flowie-check is published from GitHub Actions, after a person approves
-  the run, instead of from a laptop. npm shows where each version was
+- flowie-check is published from GitHub Actions instead of from a laptop,
+  with two approvals by a person: the run in GitHub, then the staged
+  version on npm with a two-factor code. npm shows where each version was
   built (a provenance statement), and no npm token exists to leak.
 
 ## flowie-check [0.1.3] — 2026-12-06

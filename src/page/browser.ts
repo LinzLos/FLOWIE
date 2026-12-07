@@ -19,13 +19,25 @@ const LINUX = [
   '/usr/bin/chromium-browser',
   '/snap/bin/chromium',
   '/usr/bin/microsoft-edge',
+  '/usr/bin/brave-browser',
+  '/snap/bin/brave',
 ]
 const WINDOWS = [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe',
+  // Chromium, and Brave or Chrome installed for one person only, go in the person's own app folder.
+  ...[
+    'Chromium\\Application\\chrome.exe',
+    'BraveSoftware\\Brave-Browser\\Application\\brave.exe',
+    'Google\\Chrome\\Application\\chrome.exe',
+  ].map((path) => `${process.env.LOCALAPPDATA ?? '%LOCALAPPDATA%'}\\${path}`),
 ]
+
+/** The usual places, by system: every browser the "no browser" message names is looked for on each. */
+export const USUAL: Record<string, string[]> = { darwin: MAC, linux: LINUX, win32: WINDOWS }
 
 /** Why there is no browser to use: the one FLOWIE_BROWSER names is not there, or none of the usual ones is. */
 export function noBrowser(): string {
@@ -39,17 +51,14 @@ export function noBrowser(): string {
 export function findBrowser(): string | undefined {
   const named = process.env.FLOWIE_BROWSER
   if (named) return existsSync(named) ? named : undefined
-  const usual = process.platform === 'darwin' ? MAC : process.platform === 'win32' ? WINDOWS : LINUX
+  const usual = USUAL[process.platform] ?? LINUX
   return usual.find((path) => existsSync(path))
 }
 
 /** How locations name a live page: the address without "http://" or a trailing slash. */
 const nameOf = (url: URL) => `${url.host}${url.pathname.replace(/\/$/, '')}${url.search}`
 
-/**
- * Reads `address` with a fresh, empty browser profile, so no saved sign-in or cookie of the person's is used.
- * The browser gets a fixed five seconds of page time to finish building the page, then prints what it built.
- */
+/** How a page is read. */
 export interface Reading {
   /** How the page is named in the report, when not by its address. */
   name?: string
@@ -69,6 +78,10 @@ const OFFLINE = [
   '--disable-sync',
 ]
 
+/**
+ * Reads `address` with a fresh, empty browser profile, so no saved sign-in or cookie of the person's is used.
+ * The browser gets a fixed five seconds of page time to finish building the page, then prints what it built.
+ */
 export async function readUrl(address: string, reading: Reading = {}): Promise<Page> {
   const url = new URL(address)
   if (url.protocol !== 'http:' && url.protocol !== 'https:')

@@ -13,12 +13,13 @@ export interface Target {
   built?: { folder: string; routes: string[] }
 }
 
+/** A live address, not a path. */
+const isUrl = (item: string) => /^https?:\/\//i.test(item)
+
 /**
  * A path as FLOWIE names it: from the folder the command ran in when the file is inside it, in full
  * when it is not. The same file typed two ways gets one name.
  */
-const isUrl = (item: string) => /^https?:\/\//i.test(item)
-
 export function tidy(path: string): string {
   // An address is not a path: "https://www.figma.com/..." stays as it was typed.
   if (isUrl(path)) return path
@@ -37,8 +38,8 @@ const isBuilt = (item: string) =>
 /** Where build tools put a built site, in the order FLOWIE looks: Vite, Create React App, Next.js export. */
 export const BUILT_FOLDERS = ['dist', 'build', 'out']
 
-/** The built site in the folder the command ran in, when nothing was named. */
-export const findBuilt = (): string | undefined => BUILT_FOLDERS.find(isBuilt)
+/** The built sites in the folder the command ran in, for when nothing was named. More than one is not guessed between. */
+export const builtHere = (): string[] => BUILT_FOLDERS.filter(isBuilt)
 
 export function classify(typed: string[]): Target {
   // A built folder, then the pages of it to check, each a path that starts with "/": dist/ /settings /billing

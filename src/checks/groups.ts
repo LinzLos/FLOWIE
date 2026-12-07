@@ -127,7 +127,7 @@ export function findGroups(page: Page): Group[] {
         const targetId = targetIdOf(member)!
         const target = page.byId.get(targetId)
         return {
-          label: member.text || member.attrs['aria-label']?.trim() || '',
+          label: (member.label ?? member.text) || member.attrs['aria-label']?.trim() || '',
           el: member,
           targetId,
           target,
@@ -141,11 +141,12 @@ export function findGroups(page: Page): Group[] {
 
 /** The heading a reader sees on arriving at `target`: the target itself, its first heading, or its name. */
 export function headingOf(target: El, page: Page): string | undefined {
-  if (HEADINGS.has(target.tag)) return target.text || undefined
+  // A heading's label: its text without an icon marked aria-hidden.
+  if (HEADINGS.has(target.tag)) return (target.label ?? target.text) || undefined
   const heading = descendants(target).find(
     (inner) => HEADINGS.has(inner.tag) || inner.attrs.role === 'heading',
   )
-  if (heading?.text) return heading.text
+  if (heading && (heading.label ?? heading.text)) return heading.label ?? heading.text
   if (target.attrs['aria-label']) return target.attrs['aria-label'].trim()
   const labelledBy = target.attrs['aria-labelledby']
   const named = labelledBy ? page.byId.get(labelledBy) : undefined

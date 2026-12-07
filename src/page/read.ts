@@ -11,6 +11,11 @@ export interface El {
   children: El[]
   /** The element's own text and its descendants' text, with runs of whitespace made one space. */
   text: string
+  /**
+   * A link's, tab's or heading's name as its label: its text without the parts marked aria-hidden="true"
+   * (an icon font's "person"). Only there when it differs from `text`.
+   */
+  label?: string
 }
 
 export interface Page {
@@ -37,8 +42,11 @@ const clean = (text: string) => withoutControls(text).replace(/\s+/g, ' ').trim(
 export const HEADING_LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']
 export const HEADINGS = new Set(HEADING_LEVELS)
 
-/** Text a reader would never see is left out of an element's text. */
-const UNSEEN = new Set(['script', 'style', 'template', 'noscript'])
+/**
+ * Text a reader would never see is left out of an element's text. An icon's <title> and <desc> are read
+ * aloud or shown on hover, never on the page; text an SVG draws (<text>, a chart's legend) is on the page and counts.
+ */
+const UNSEEN = new Set(['script', 'style', 'template', 'noscript', 'title', 'desc'])
 
 /**
  * Tags that only style words. Text runs straight through them, so "Pric<em>ing</em>" reads "Pricing".
@@ -50,10 +58,34 @@ const STYLING = new Set([
   ...['abbr', 'cite', 'q', 'dfn', 'samp', 'wbr', 'bdi', 'bdo', 'ins', 'del', 'font', 'tt'],
 ])
 
-function rawText(node: Node): string {
+/** An element with the hidden attribute: nobody sees it until a script shows it. */
+const hidden = (node: Node) => 'attrs' in node && node.attrs.some((attr) => attr.name === 'hidden')
+
+/** An element marked aria-hidden="true": shown, but not part of the name a screen reader reads, as an icon is. */
+const ariaHidden = (node: Node) =>
+  'attrs' in node &&
+  node.attrs.some(
+    (attr) => attr.name === 'aria-hidden' && attr.value.trim().toLowerCase() === 'true',
+  )
+
+/** Elements whose text is a label the rules compare: links, tabs and headings. */
+const named = (node: DefaultTreeAdapterTypes.Element) =>
+  node.tagName === 'a' ||
+  HEADINGS.has(node.tagName) ||
+  node.attrs.some((attr) => attr.name === 'role' && ['tab', 'heading'].includes(attr.value))
+
+/**
+ * The text a reader sees in `node`. A hidden part inside it ("Billing<span hidden> (new)</span>") is left
+ * out. A hidden element keeps its own text, so a tab panel hidden until its tab is chosen still has a heading.
+ * `asLabel` also leaves out the parts marked aria-hidden="true".
+ */
+function rawText(node: Node, asLabel = false): string {
   if (node.nodeName === '#text') return (node as DefaultTreeAdapterTypes.TextNode).value
   if (!('childNodes' in node) || UNSEEN.has(node.nodeName)) return ''
-  const inner = node.childNodes.map(rawText).join('')
+  const inner = node.childNodes
+    .filter((child) => !hidden(child) && !(asLabel && ariaHidden(child)))
+    .map((child) => rawText(child, asLabel))
+    .join('')
   return STYLING.has(node.nodeName) ? inner : ` ${inner} `
 }
 
@@ -92,6 +124,10 @@ export function parsePage(html: string, name: string, kind: Page['kind'] = 'file
         parent,
         children: [],
         text: clean(rawText(child)),
+      }
+      if (named(child)) {
+        const label = clean(rawText(child, true))
+        if (label !== el.text) el.label = label
       }
       parent?.children.push(el)
       all.push(el)

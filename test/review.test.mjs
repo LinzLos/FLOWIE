@@ -47,7 +47,10 @@ test('a review joins the code checks in one report, and the report follows the c
   assert.match(text, /AI review · 1 problem · never decides pass or fail/)
   assert.match(text, /◦ 2 opinions and candidates, in the report/)
   assert.match(text, /By node test\/agents\/stand-in\.mjs good in \d+s · answer checked by code/)
-  assert.match(text, /✗ Failed: code found 2 errors\n {2}Report: (open|start|xdg-open) /)
+  assert.match(
+    text,
+    /✗ Failed: code found 2 errors · 3 AI findings to review\n {2}Report: (open|start|xdg-open) /,
+  )
   assert.match(readFileSync(join(out, 'report.html'), 'utf8'), /Answer checked by code/)
   assert.ok(existsSync(join(out, 'review-prompt.md')) && existsSync(join(out, 'review-answer.md')))
 
@@ -412,4 +415,16 @@ test('a suggested command works when copied: every page named, and --out and --l
 
   const review = run(out, CLEAN, '--review', '--lens', 'a11y')
   assert.match(review.text, /--review --out '[^']+' --lens a11y --answer <file>/)
+})
+
+test('the last line names the AI findings left to review, without changing pass or fail', () => {
+  const clean = run(folder(), CLEAN, '--review', '--agent', agent('good'))
+  assert.equal(clean.status, 0)
+  assert.match(clean.text, /✓ Code passed · 3 AI findings to review \(they don't block the merge\)/)
+  const failing = run(folder(), FAILING, '--review', '--agent', agent('good'))
+  assert.equal(failing.status, 1)
+  assert.match(failing.text, /✗ Failed: code found 2 errors · 3 AI findings to review\n/)
+  // No AI findings: the line is as it always was.
+  const none = run(folder(), CLEAN)
+  assert.match(none.text, /✓ Passed: code found no problems\n/)
 })

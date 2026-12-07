@@ -16,6 +16,7 @@ import type { Finding, Report } from './report/types.js'
 import { foundBy, isWarning, nothingChecked } from './report/verdict.js'
 import { askAgent, lastLines } from './review/agent.js'
 import { insideAgent } from './review/inside-agent.js'
+import { inWords } from './mistakes.js'
 import { takeReview } from './review/merge.js'
 import {
   EMBED_LIMIT,
@@ -25,7 +26,7 @@ import {
   type Content,
   type Mode,
 } from './review/prompt.js'
-import { BUILT_FOLDERS, classify, findBuilt, tidy, type Target } from './target.js'
+import { BUILT_FOLDERS, builtHere, classify, tidy, type Target } from './target.js'
 import { noAiNote, terminalSummary, waitingScreen } from './terminal.js'
 import { withoutControls } from './untrusted.js'
 
@@ -39,17 +40,18 @@ const USAGE = `Usage:
   flowie-check validate <saved-report>...
   flowie-check --version
 
-Code checks (the first form). Checks one or more pages with code: HTML files,
-or live URLs opened in a browser already on this machine (nothing is clicked).
-A built site's folder (dist/, build/) works too: FLOWIE serves it itself for
-the run, on this machine only and with the browser kept off the internet, so
-no server needs starting. Name the pages to check after it: dist/ /settings.
-With nothing named, it checks the home page of the built site in dist/,
-build/ or out/, whichever it finds first, and so do --review, verify and
-map. Several pages give one report with a row for each. No model is used, and
-the same page gives the same findings every time. It writes report.json and
-report.html to .flowie/ (or the folder --out names), keeps the last 50 runs
-of each page under runs/ there, and says what changed since the last run.
+Code checks (the first form). Checks one or more pages with code: HTML
+files, or live URLs opened in a browser already on this machine (nothing is
+clicked). A built site's folder (dist/, build/) works too: FLOWIE serves it
+itself for the run, on this machine only and with the browser kept off the
+internet, so no server needs starting. Name the pages to check after it:
+dist/ /settings. With nothing named, it checks the home page of the built
+site in dist/, build/ or out/ (if there is more than one, it asks which),
+and so do --review, verify and map. Several pages give one report with a row
+for each. No model is used, and the same page gives the same findings every
+time. It writes report.json and report.html to .flowie/ (or the folder --out
+names), keeps the last 50 runs of each page under runs/ there, and says what
+changed since the last run.
 
 AI review (only when you ask). --review adds a review by your own AI agent to
 the same report, in its own section. An agent can also read what code cannot:
@@ -111,7 +113,6 @@ const withFlags = (...parts: string[]) => parts.filter(Boolean).join(' ')
 /** Exit code for "FLOWIE did not check anything", kept apart from 1, "a check failed". */
 const NOT_CHECKED = 2
 
-/** Flags that take a value, and flags that stand alone. Anything else is a mistake worth stopping for. */
 /** The options, read by Node's own parser. Anything else is a mistake worth stopping for. */
 const OPTIONS = {
   out: { type: 'string' },
@@ -148,6 +149,8 @@ function parse(args: string[]): Args {
   }
   const parsed: Args = { words: read.positionals, values: new Map(), flags: new Set() }
   for (const [name, value] of Object.entries(read.values)) {
+    // "--out=" is a value left out, not the folder the command ran in.
+    if (typeof value === 'string' && !value.trim()) throw new Error(`--${name} needs a value.`)
     if (typeof value === 'string') parsed.values.set(`--${name}`, value)
     else if (value) parsed.flags.add(`--${name}`)
   }
@@ -334,7 +337,7 @@ async function addReview(run: Run): Promise<Reviewed> {
   const envelope = { target: name, targetType: target.type, lens, date }
   const ask: Ask = { mode, typed, ...envelope, ...contentOf(target, loaded), code, earlier }
   const again =
-    mode === 'verify' ? withFlags(command('verify', run.said), carried(args, true)) : run.review
+    mode === 'verify' ? withFlags(command('verify', run.said), carried(args, false)) : run.review
   const answer = await answerTo(mode, ask, args, folder, again, Boolean(code))
   notes.push(...answer.notes)
   if (answer.text !== undefined) {
@@ -499,13 +502,20 @@ async function main(argv: string[]): Promise<number> {
   const asksAgent = first === 'verify' || first === 'map'
   const named = asksAgent ? rest : args.words
   if (!named.length) {
-    const built = findBuilt()
-    if (!built) {
+    const built = builtHere()
+    if (built.length === 0) {
       console.log(`\n  ${COPY.noBuilt(BUILT_FOLDERS)}\n`)
       return NOT_CHECKED
     }
-    console.log(`\n  ${COPY.builtFound(built)}`)
-    named.push(built)
+    // Two built sites, one perhaps left over from an old build: FLOWIE asks which, rather than pass a stale one.
+    if (built.length > 1) {
+      console.log(
+        `\n  ${COPY.manyBuilt(built, command(asksAgent ? first! : '', `${built[0]}/`))}\n`,
+      )
+      return NOT_CHECKED
+    }
+    console.log(`\n  ${COPY.builtFound(built[0]!)}`)
+    named.push(built[0]!)
     args.found = true
   }
   if (first === 'report') {
@@ -516,9 +526,12 @@ async function main(argv: string[]): Promise<number> {
     if (!rest.length) throw new Error('Give validate one or more saved reports.')
     return validate(rest)
   }
-  if (asksAgent) return first === 'map' ? map(rest, args) : check(rest, args, 'verify')
   const review = args.flags.has('--review')
-  for (const flag of ['--agent', '--answer', '--lens'])
+  // A lens narrows a review. verify asks only about earlier findings and map draws no findings, so neither has one.
+  if (args.values.has('--lens') && (!review || asksAgent))
+    throw new Error('--lens goes with --review.')
+  if (asksAgent) return first === 'map' ? map(rest, args) : check(rest, args, 'verify')
+  for (const flag of ['--agent', '--answer'])
     if (args.values.has(flag) && !review)
       throw new Error(`${flag} goes with --review, verify or map.`)
   return check(args.words, args, review ? 'review' : undefined)
@@ -531,7 +544,7 @@ main(process.argv.slice(2)).then(
   },
   (error: unknown) => {
     // Set apart and indented like every other message, so it reads as FLOWIE speaking, not as a crash.
-    const message = withoutControls(error instanceof Error ? error.message : String(error))
+    const message = withoutControls(inWords(error))
     console.error(
       `\n${message
         .split('\n')

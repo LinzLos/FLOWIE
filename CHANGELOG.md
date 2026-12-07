@@ -5,8 +5,46 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
-## Unreleased
+## flowie-check [0.1.4] — 2026-12-06
 
+Fixes from a file-by-file walkthrough of the code, with every rule's edge
+cases tried on real pages.
+
+- The terminal no longer cuts a problem at a full stop inside quoted page
+  text. `"Inflow vs. Outflow" shows them as Outflow, Inflow` printed as
+  `"Inflow vs`, and a heading "1. Profile" as "1". The report page was
+  right; only the terminal line was cut.
+- Fewer false warnings on labels, each of which `--strict` would have
+  failed:
+  - text inside a `hidden` element (`Billing<span hidden> (new)</span>`)
+    is no longer read as part of a label;
+  - an icon's `<title>` and `<desc>` are no longer read as part of a
+    label; text a chart draws in SVG still counts;
+  - a number on one side only ("1. Profile", "Inbox 3") is ignored; two
+    different numbers ("Top 10", "Top 5") still differ;
+  - an icon marked `aria-hidden="true"` (an icon font's "person") is left
+    out of a link's or heading's label. An unhidden icon is still
+    flagged, since a screen reader reads it aloud.
+- With nothing named and two built sites (`dist/` and `build/`), FLOWIE
+  names both and checks neither, instead of checking `dist/` without a
+  word: a site left over from an older build could pass. Exit 2.
+- The last line names what an AI review found: `✓ Code passed · 3 AI
+  findings to review (they don't block the merge)`. The exit code is
+  unchanged: what an AI finds still never decides pass or fail.
+- The system's own messages are said in FLOWIE's words: "Nothing at
+  nope.json." instead of `ENOENT: no such file or directory`, and
+  "page.html is a file, not a folder" instead of `EEXIST … mkdir`. A
+  problem FLOWIE did not expect says so, says nothing was checked, and
+  says where to report it.
+- An empty option (`--out=`) is a mistake. `--out=` used to write the
+  report into the folder the command ran in.
+- `--lens` goes with `--review` only; `verify` and `map` took it and
+  ignored it. The README now says what each lens asks.
+- Brave is looked for on Linux and Windows, and Chromium on Windows, as
+  the "no browser" message already promised.
+- The npm package ships only the review scripts the tool reads (61 files,
+  523 kB unpacked, from 66 and 626 kB); the copies for pasting into an AI
+  chat stay in the repo.
 - flowie-check is published from GitHub Actions, after a person approves
   the run, instead of from a laptop. npm shows where each version was
   built (a provenance statement), and no npm token exists to leak.

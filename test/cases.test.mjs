@@ -347,3 +347,96 @@ test('the report page allows its own script only, by fingerprint, and loads noth
   assert.ok(policy.includes(`'sha256-${hash}'`), 'the one script allowed is the page’s own')
   assert.doesNotMatch(html, /https:\/\/fonts\.(googleapis|gstatic)\.com/)
 })
+
+/** A test page made from HTML, in a folder of its own. */
+function pageFrom(html, name = 'page.html') {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-test-'))
+  const page = join(folder, name)
+  writeFileSync(page, `<!doctype html><html><body>${html}</body></html>`)
+  return { folder, page }
+}
+
+test('the terminal never cuts a problem at a full stop inside quoted page text', () => {
+  const { folder, page } = pageFrom(
+    `<section><h2>Inflow vs. Outflow</h2><div><span>Outflow</span><span>Inflow</span></div></section>
+<nav><a href="#a">Profile</a><a href="#b">Billing</a></nav>
+<section id="a"><h2>1. Profile page</h2></section><section id="b"><h2>Billing</h2></section>`,
+  )
+  const { stdout } = spawnSync('node', ['dist/cli.js', page, '--out', folder], {
+    encoding: 'utf8',
+  })
+  assert.match(stdout, /"Inflow vs\. Outflow" shows them as Outflow, Inflow/)
+  assert.match(stdout, /Link "Profile" opens "1\. Profile page"/)
+})
+
+/** The label-parity findings on a page made from HTML, as "severity defect". */
+const labelFindings = (html) => {
+  const { page } = pageFrom(html)
+  return checkFile(page, page, WHEN)
+    .findings.filter((finding) => finding.invariant === 'label-parity')
+    .map((finding) => `${finding.severity} ${finding.defect}`)
+}
+
+test('text inside a hidden element is not part of a label', () => {
+  assert.deepEqual(
+    labelFindings(`<nav><a href="#a">Profile</a><a href="#b">Billing<span hidden> (new)</span></a></nav>
+<section id="a"><h2>Profile</h2></section><section id="b"><h2>Billing</h2></section>`),
+    [],
+  )
+  // A tab panel hidden until its tab is chosen still has its heading.
+  assert.deepEqual(
+    labelFindings(`<div role="tablist"><a role="tab" aria-controls="p1" href="#p1">Profile</a><a role="tab" aria-controls="p2" href="#p2">Billing</a></div>
+<div id="p1" role="tabpanel"><h2>Profile</h2></div><div id="p2" role="tabpanel" hidden><h2>Payments</h2></div>`),
+    ['medium Tab "Billing" opens "Payments".'],
+  )
+})
+
+test("an icon's title is not part of a label, and text drawn in a chart still counts", () => {
+  assert.deepEqual(
+    labelFindings(`<nav><a href="#a"><svg><title>User icon</title><desc>A person</desc></svg>Profile</a><a href="#b">Billing</a></nav>
+<section id="a"><h2>Profile</h2></section><section id="b"><h2>Billing</h2></section>`),
+    [],
+  )
+  // A chart's legend drawn as SVG text is on screen, so the order rule still reads it.
+  const { page } = pageFrom(
+    `<section><h2>Inflow vs. Outflow</h2><svg><text>Outflow</text><text>Inflow</text></svg></section>`,
+  )
+  assert.deepEqual(
+    checkFile(page, page, WHEN).findings.map((finding) => finding.invariant),
+    ['enumeration-order'],
+  )
+})
+
+test('a number on one side only is not part of a label, but two different numbers still differ', () => {
+  assert.deepEqual(
+    labelFindings(`<nav><a href="#a">Profile</a><a href="#b">Inbox 3</a><a href="#c">Billing</a></nav>
+<section id="a"><h2>1. Profile</h2></section><section id="b"><h2>Inbox</h2></section><section id="c"><h2>Step 2: Billing</h2></section>`),
+    ['low Link "Billing" opens "Step 2: Billing", which adds "Step".'],
+  )
+  assert.deepEqual(
+    labelFindings(`<nav><a href="#a">Top 10</a><a href="#b">2024</a></nav>
+<section id="a"><h2>Top 5</h2></section><section id="b"><h2>2025</h2></section>`),
+    ['medium Link "Top 10" opens "Top 5".', 'medium Link "2024" opens "2025".'],
+  )
+})
+
+test('an icon marked aria-hidden is not part of a label; an icon a screen reader reads aloud still is', () => {
+  assert.deepEqual(
+    labelFindings(`<nav><a href="#a"><i class="material-icons" aria-hidden="true">person</i> Profile</a><a href="#b">Billing</a></nav>
+<section id="a"><h2><i aria-hidden="true">badge</i> Profile</h2></section><section id="b"><h2>Billing</h2></section>`),
+    [],
+  )
+  assert.deepEqual(
+    labelFindings(`<nav><a href="#a"><i class="material-icons">person</i> Profile</a><a href="#b">Billing</a></nav>
+<section id="a"><h2>Profile</h2></section><section id="b"><h2>Billing</h2></section>`),
+    ['low Link "person Profile" opens "Profile", which drops "person".'],
+  )
+  // A chart's legend is often hidden from screen readers but is on screen, so the order rule still reads it.
+  const { page } = pageFrom(
+    `<section><h2>Inflow vs. Outflow</h2><div aria-hidden="true"><span>Outflow</span><span>Inflow</span></div></section>`,
+  )
+  assert.deepEqual(
+    checkFile(page, page, WHEN).findings.map((finding) => finding.invariant),
+    ['enumeration-order'],
+  )
+})

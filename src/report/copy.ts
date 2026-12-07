@@ -189,6 +189,9 @@ export const COPY = {
   verdictFailed: (errors: number, warnings: number) =>
     `Failed: code found ${plural(errors, '1 error', `${errors} errors`)}${warnings ? ` and ${plural(warnings, '1 warning', `${warnings} warnings`)}` : ''}`,
   verdictPassed: 'Passed: code found no problems',
+  codePassed: 'Code passed',
+  aiToReview: (count: number, passes: boolean) =>
+    `${plural(count, '1 AI finding', `${count} AI findings`)} to review${passes ? (count === 1 ? " (it doesn't block the merge)" : " (they don't block the merge)") : ''}`,
   // A sign-in page: what is behind it was not read, so the pass is named for what it covers.
   verdictSignInOnly: 'Passed, but only a sign-in page was read',
   signInNotice: (signIn: number, pages: number) =>
@@ -219,7 +222,19 @@ export const COPY = {
   mapSaved: (path: string) => `Map saved: ${path}`,
   mapRejected: (missing: string[]) =>
     `The agent's answer is missing ${plural(missing.length, 'a heading', 'headings')} a map must have: ${missing.join(', ')}.`,
+  nothingAt: (path: string) => `Nothing at ${path}.`,
+  isAFile: (path: string) => `${path} is a file, not a folder. Name a folder with --out.`,
+  isAFolder: (path?: string) => `${path ?? 'What you named'} is a folder, not a file. Name a file.`,
+  noPermission: (path: string) =>
+    `FLOWIE has no permission to use ${path}, so nothing was checked.`,
+  unexpected: (message: string) =>
+    `FLOWIE hit a problem of its own, so nothing was checked: ${message}\nPlease report it: https://github.com/LinzLos/FLOWIE/issues`,
   builtFound: (folder: string) => `Checking the built site in ${folder}/`,
+  manyBuilt: (folders: string[], example: string) => {
+    const named = folders.map((folder) => `${folder}/`)
+    const list = `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`
+    return `Found ${list}. Name the one to check: ${example}\n  FLOWIE does not guess, since one may be left over from an older build. Nothing was checked.`
+  },
   noBuilt: (folders: string[]) =>
     `No built site in ${folders.map((folder) => `${folder}/`).join(', ')}. Build your site first, or name what to check: flowie-check page.html. All the ways: flowie-check --help`,
   linkedFolder: (folder: string) =>

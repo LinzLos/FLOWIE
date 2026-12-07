@@ -68,9 +68,26 @@ function wrap(text: string, room: number): string[] {
   return line ? [...lines, line] : lines
 }
 
-/** The first sentence of a finding, without its full stop. The rest is in the report. */
-const firstSentence = (text: string) =>
-  (/^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text).replace(/\.$/, '')
+/**
+ * The first sentence of a finding, without its full stop. The rest is in the report. A full stop inside
+ * quoted page text ("Inflow vs. Outflow", "1. Profile") is part of the quote, not the end of the sentence.
+ */
+function firstSentence(text: string): string {
+  let quoted = false
+  for (let at = 0; at < text.length; at++) {
+    const char = text[at]!
+    if (char === '"') quoted = !quoted
+    else if (char === '“') quoted = true
+    else if (char === '”') quoted = false
+    else if (
+      !quoted &&
+      '.!?'.includes(char) &&
+      (at + 1 === text.length || /\s/.test(text[at + 1]!))
+    )
+      return text.slice(0, char === '.' ? at : at + 1)
+  }
+  return text.replace(/\.$/, '')
+}
 
 /** Where a finding is, as short as it can be: a one-page run does not repeat the page's name. */
 function placeOf(finding: Finding, report: Report): string {
@@ -217,20 +234,34 @@ function aiSection(report: Report, summary: Summary): string[] {
   return lines
 }
 
-/** The last line: did the run pass? Only what code found decides it, and a warning only with --strict. */
-function verdict(report: Report, found: Finding[], summary: Summary): string {
-  if (!codeRan(report)) return `${faint('◦')} ${COPY.verdictAiOnly}`
+/** What code decided, and whether the run passes. */
+function codeVerdict(report: Report, found: Finding[], summary: Summary): [string, boolean] {
   const warnings = found.filter(isWarning).length
   const errors = found.length - warnings
-  if (errors) return `${red('✗')} ${bold(COPY.verdictFailed(errors, warnings))}`
-  if (warnings && summary.strict) return `${red('✗')} ${bold(COPY.verdictStrict(warnings))}`
+  if (errors) return [`${red('✗')} ${bold(COPY.verdictFailed(errors, warnings))}`, false]
+  if (warnings && summary.strict)
+    return [`${red('✗')} ${bold(COPY.verdictStrict(warnings))}`, false]
   // Nothing checked (on any page of several) is not a pass, warnings or not: the words match exit code 2.
   const allowEmpty = Boolean(summary.allowEmpty)
-  if (nothingChecked(report) && !allowEmpty) return `${yellow('–')} ${bold(COPY.notAPass)}`
-  if (warnings) return `${yellow('!')} ${bold(COPY.verdictPassedWarnings(warnings))}`
-  if (nothingChecked(report)) return `${green('✓')} ${COPY.verdictEmptyAllowed}`
-  if (onlySignIn(report)) return `${yellow('!')} ${bold(COPY.verdictSignInOnly)}`
-  return `${green('✓')} ${bold(COPY.verdictPassed)}`
+  if (nothingChecked(report) && !allowEmpty) return [`${yellow('–')} ${bold(COPY.notAPass)}`, false]
+  if (warnings) return [`${yellow('!')} ${bold(COPY.verdictPassedWarnings(warnings))}`, true]
+  if (nothingChecked(report)) return [`${green('✓')} ${COPY.verdictEmptyAllowed}`, true]
+  if (onlySignIn(report)) return [`${yellow('!')} ${bold(COPY.verdictSignInOnly)}`, true]
+  return [`${green('✓')} ${bold(COPY.verdictPassed)}`, true]
+}
+
+/**
+ * The last line: did the run pass? Only what code found decides it, and a warning only with --strict.
+ * What an AI found is named after it, so a pass is never read as "nothing left to look at".
+ */
+function verdict(report: Report, found: Finding[], summary: Summary): string {
+  if (!codeRan(report)) return `${faint('◦')} ${COPY.verdictAiOnly}`
+  const [line, passes] = codeVerdict(report, found, summary)
+  const ai = report.findings.filter((finding) => foundBy(report, finding) === 'model').length
+  if (!ai) return line
+  const plain = !found.length && line.endsWith(bold(COPY.verdictPassed))
+  const said = plain ? `${green('✓')} ${bold(COPY.codePassed)}` : line
+  return `${said} · ${COPY.aiToReview(ai, passes)}`
 }
 
 export interface NoAi {

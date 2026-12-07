@@ -288,6 +288,91 @@ async function answerTo(
   return { text: answer.text, answerPath, notes: cut, ran: { agent, seconds: answer.seconds } }
 }
 
+interface Run {
+  mode: 'review' | 'verify'
+  typed: string[]
+  target: Target
+  loaded?: Loaded
+  code?: Report
+  /** The target as reports name it. */
+  name: string
+  date: string
+  lens: string
+  folder: string
+  args: Args
+  /** The targets as typed, and the command that adds a review, for the commands FLOWIE suggests. */
+  said: string
+  review: string
+}
+
+interface Reviewed {
+  /** The joined report, or the code checks' own when no answer came back or it was turned away. */
+  report?: Report
+  notes: string[]
+  ran?: { agent: string; seconds: number }
+  nothingToVerify: boolean
+}
+
+/**
+ * The AI half of a run: ask the agent (or take a pasted answer), check its answer against the
+ * contract, and join it to the code checks' report. What the agent says never changes pass or fail.
+ */
+async function addReview(run: Run): Promise<Reviewed> {
+  const { mode, typed, target, loaded, code, name, date, lens, folder, args } = run
+  const notes: string[] = []
+  let report = code
+  let earlier: Finding[] | undefined
+  if (mode === 'verify') {
+    const last = previousReview(folder, name, code?.pages)
+    if (!last) throw new Error(COPY.noEarlierReview(name))
+    earlier = last.findings.filter((finding) => foundBy(last, finding) === 'model')
+    if (earlier.length === 0) {
+      const said = code ? [COPY.nothingToVerify, COPY.codeStands] : [COPY.nothingToVerify]
+      return { report, notes: said, nothingToVerify: true }
+    }
+  }
+  const envelope = { target: name, targetType: target.type, lens, date }
+  const ask: Ask = { mode, typed, ...envelope, ...contentOf(target, loaded), code, earlier }
+  const again =
+    mode === 'verify' ? withFlags(command('verify', run.said), carried(args, true)) : run.review
+  const answer = await answerTo(mode, ask, args, folder, again, Boolean(code))
+  notes.push(...answer.notes)
+  if (answer.text !== undefined) {
+    const reviewed = takeReview(answer.text, envelope, code, earlier)
+    if (reviewed.ok) {
+      report = reviewed.report
+      if (earlier)
+        notes.push(COPY.verified(earlier.length - reviewed.findings.length, earlier.length))
+    } else
+      notes.push(
+        [
+          COPY.reviewRejected(reviewed.problems.length),
+          ...reviewed.problems.slice(0, 10).map((problem) => `  - ${problem}`),
+          COPY.answerSaved(shown(answer.answerPath)),
+        ].join('\n  '),
+      )
+  }
+  if (code && report === code && notes.length && !answer.unnamed) notes.push(COPY.codeStands)
+  return { report, notes, ran: answer.ran, nothingToVerify: false }
+}
+
+/** Keeps the run: compared with the last run of the same target in the folder, saved to its history, and written out. */
+function keep(folder: string, report: Report, review: string): void {
+  const previous = previousRun(folder, report)
+  if (previous) report.since = compare(previous, report)
+  saveRun(folder, report)
+  writeSafely(join(folder, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
+  writeSafely(join(folder, 'report.html'), renderReport(report, { review }))
+}
+
+/** Only what code found decides pass or fail. What an agent found never does. */
+function exitCodeOf(report: Report, strict: boolean, allowEmpty: boolean): number {
+  const codeFound = report.findings.filter((finding) => foundBy(report, finding) === 'code')
+  if (codeFound.some((finding) => strict || !isWarning(finding))) return 1
+  if (nothingChecked(report) && !allowEmpty) return NOT_CHECKED
+  return 0
+}
+
 async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): Promise<number> {
   const target = classify(typed)
   const said = args.found ? '' : typed.map(shellWord).join(' ')
@@ -303,65 +388,35 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
   const code = loaded && checkLoaded(loaded, date)
   const name = code?.target ?? typed.map(tidy).join(', ')
 
-  let report: Report | undefined = code
-  const notes: string[] = []
   // A page of a built site with no file of its own is said in the terminal too, not only in the report.
   const app = (loaded?.pages ?? []).filter((page) => page.app).map((page) => page.name)
-  if (app.length) notes.push(WORDS.servedByApp(app))
-  let ran: { agent: string; seconds: number } | undefined
-  let nothingToVerify = false
-  let unnamed = false
-  if (mode) {
-    let earlier: Finding[] | undefined
-    if (mode === 'verify') {
-      const last = previousReview(folder, name, code?.pages)
-      if (!last) throw new Error(COPY.noEarlierReview(name))
-      earlier = last.findings.filter((finding) => foundBy(last, finding) === 'model')
-    }
-    if (earlier?.length === 0) {
-      nothingToVerify = true
-      notes.push(COPY.nothingToVerify)
-    } else {
-      const envelope = { target: name, targetType: target.type, lens, date }
-      const ask: Ask = { mode, typed, ...envelope, ...contentOf(target, loaded), code, earlier }
-      const again =
-        mode === 'verify' ? withFlags(command('verify', said), carried(args, true)) : review
-      const answer = await answerTo(mode, ask, args, folder, again, Boolean(code))
-      notes.push(...answer.notes)
-      ran = answer.ran
-      unnamed = Boolean(answer.unnamed)
-      if (answer.text !== undefined) {
-        const reviewed = takeReview(answer.text, envelope, code, earlier)
-        if (reviewed.ok) {
-          report = reviewed.report
-          if (earlier)
-            notes.push(COPY.verified(earlier.length - reviewed.findings.length, earlier.length))
-        } else
-          notes.push(
-            [
-              COPY.reviewRejected(reviewed.problems.length),
-              ...reviewed.problems.slice(0, 10).map((problem) => `  - ${problem}`),
-              COPY.answerSaved(shown(answer.answerPath)),
-            ].join('\n  '),
-          )
-      }
-    }
-    if (code && report === code && notes.length && !unnamed) notes.push(COPY.codeStands)
-  }
+  const notes = app.length ? [WORDS.servedByApp(app)] : []
+  const reviewed: Reviewed = mode
+    ? await addReview({
+        mode,
+        typed,
+        target,
+        loaded,
+        code,
+        name,
+        date,
+        lens,
+        folder,
+        args,
+        said,
+        review,
+      })
+    : { report: code, notes: [], nothingToVerify: false }
+  notes.push(...reviewed.notes)
+  const report = reviewed.report
 
   // Only an agent can read this target, and no review came back: nothing was checked.
   if (!report) {
     console.log(`\n  ${notes.join('\n\n  ')}\n`)
-    return nothingToVerify ? 0 : NOT_CHECKED
+    return reviewed.nothingToVerify ? 0 : NOT_CHECKED
   }
 
-  // Compared with the last run of this target kept in the same folder, when there is one.
-  const previous = previousRun(folder, report)
-  if (previous) report.since = compare(previous, report)
-  saveRun(folder, report)
-  writeSafely(join(folder, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
-  writeSafely(join(folder, 'report.html'), renderReport(report, { review }))
-
+  keep(folder, report, review)
   const allowEmpty = args.flags.has('--allow-empty')
   const strict = args.flags.has('--strict')
   console.log(
@@ -371,18 +426,12 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
       review,
       notes,
       asked: Boolean(mode),
-      ran,
+      ran: reviewed.ran,
       allowEmpty,
       strict,
     }),
   )
-
-  // Only what code found decides pass or fail. What an agent found never does.
-  const whole = report
-  const codeFound = whole.findings.filter((finding) => foundBy(whole, finding) === 'code')
-  if (codeFound.some((finding) => strict || !isWarning(finding))) return 1
-  if (nothingChecked(report) && !allowEmpty) return NOT_CHECKED
-  return 0
+  return exitCodeOf(report, strict, allowEmpty)
 }
 
 /** The shape of a system, from an agent: saved as Markdown, not a report, because it holds no findings. */

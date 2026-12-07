@@ -219,6 +219,13 @@ export const COPY = {
   mapSaved: (path: string) => `Map saved: ${path}`,
   mapRejected: (missing: string[]) =>
     `The agent's answer is missing ${plural(missing.length, 'a heading', 'headings')} a map must have: ${missing.join(', ')}.`,
+  nothingAt: (path: string) => `Nothing at ${path}.`,
+  isAFile: (path: string) => `${path} is a file, not a folder. Name a folder with --out.`,
+  isAFolder: (path?: string) => `${path ?? 'What you named'} is a folder, not a file. Name a file.`,
+  noPermission: (path: string) =>
+    `FLOWIE has no permission to use ${path}, so nothing was checked.`,
+  unexpected: (message: string) =>
+    `FLOWIE hit a problem of its own, so nothing was checked: ${message}\nPlease report it: https://github.com/LinzLos/FLOWIE/issues`,
   builtFound: (folder: string) => `Checking the built site in ${folder}/`,
   manyBuilt: (folders: string[], example: string) => {
     const named = folders.map((folder) => `${folder}/`)

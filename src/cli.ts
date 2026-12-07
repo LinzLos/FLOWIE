@@ -16,6 +16,7 @@ import type { Finding, Report } from './report/types.js'
 import { foundBy, isWarning, nothingChecked } from './report/verdict.js'
 import { askAgent, lastLines } from './review/agent.js'
 import { insideAgent } from './review/inside-agent.js'
+import { inWords } from './mistakes.js'
 import { takeReview } from './review/merge.js'
 import {
   EMBED_LIMIT,
@@ -541,7 +542,7 @@ main(process.argv.slice(2)).then(
   },
   (error: unknown) => {
     // Set apart and indented like every other message, so it reads as FLOWIE speaking, not as a crash.
-    const message = withoutControls(error instanceof Error ? error.message : String(error))
+    const message = withoutControls(inWords(error))
     console.error(
       `\n${message
         .split('\n')

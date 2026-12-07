@@ -95,3 +95,36 @@ test('an option given an empty value is a mistake, so nothing is written where t
   }
   assert.deepEqual(readdirSync(folder), [])
 })
+
+test("the system's own messages are said in FLOWIE's words, and nothing was checked", () => {
+  const folder = mkdtempSync(join(tmpdir(), 'flowie-cli-'))
+  const page = join(folder, 'page.html')
+  writeFileSync(page, '<p>Hi</p>')
+  const said = (...args) => {
+    const result = spawnSync('node', [resolve('dist/cli.js'), ...args], {
+      cwd: folder,
+      encoding: 'utf8',
+    })
+    assert.equal(result.status, 2, args.join(' '))
+    assert.doesNotMatch(result.stderr, /ENOENT|EEXIST|ENOTDIR|EISDIR|EACCES/, args.join(' '))
+    return result.stderr
+  }
+  assert.match(said('report', 'nope.json'), /Nothing at nope\.json\./)
+  assert.match(said('validate', 'nope.json'), /Nothing at nope\.json\./)
+  assert.match(said('page.html', '--review', '--answer', 'nope.md'), /Nothing at nope\.md\./)
+  assert.match(said('page.html', '--out', 'page.html'), /page\.html is a file, not a folder/)
+  assert.match(said('report', '.'), /is a folder, not a file/)
+})
+
+test('a problem FLOWIE did not expect says so, says nothing was checked, and says where to report it', async () => {
+  const { inWords } = await import('../dist/mistakes.js')
+  const words = inWords(new TypeError("Cannot read properties of undefined (reading 'x')"))
+  assert.match(words, /FLOWIE hit a problem of its own, so nothing was checked/)
+  assert.match(words, /Cannot read properties of undefined/)
+  assert.match(words, /github\.com\/LinzLos\/FLOWIE\/issues/)
+  // FLOWIE's own messages are passed on as they are.
+  assert.equal(
+    inWords(new Error('Give it the saved report to turn into a page.')),
+    'Give it the saved report to turn into a page.',
+  )
+})

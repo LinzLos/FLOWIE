@@ -1,4 +1,5 @@
 // Turns a FLOWIE report into one self-contained HTML page, built with Tiny Wire.
+import { createHash } from 'node:crypto'
 import { packageBytes, packageText } from '../package.js'
 import { conform } from './conform.js'
 import { COPY, SOURCES, type Source } from './copy.js'
@@ -467,6 +468,21 @@ document.querySelectorAll('[data-show-all]').forEach(function (button) {
   });
 });`
 
+/**
+ * What the report page may load and run, said in the page itself. Nothing from the internet: its fonts
+ * and styles are inside it, and the one script allowed is its own, named by its fingerprint. A report
+ * already shows every word from a page as text, never as markup; this is a second wall behind that.
+ */
+const POLICY = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline'",
+  'font-src data:',
+  'img-src data:',
+  `script-src 'sha256-${createHash('sha256').update(`\n${SCRIPT}\n`).digest('base64')}'`,
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ')
+
 /** One line under the verdict when an earlier run of the same target was found. */
 function sinceLine(report: Report): string {
   const since = report.since
@@ -552,6 +568,7 @@ export function renderReport(report: Report, options: { review?: string } = {}):
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="${POLICY}" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${COPY.title} · ${escapeHtml(displayTarget(report.target))}</title>
 <style>

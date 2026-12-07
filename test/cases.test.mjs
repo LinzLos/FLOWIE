@@ -334,3 +334,16 @@ test('a current-page link with no address is a warning that says what it is', ()
   })
   assert.equal(strict.status, 1, '--strict makes it fail')
 })
+
+test('the report page allows its own script only, by fingerprint, and loads nothing from outside', async () => {
+  const { createHash } = await import('node:crypto')
+  const page = 'cases/004-label-parity/input.html'
+  const html = renderReport(checkFile(page, page, WHEN))
+  const policy = /<meta http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1]
+  assert.ok(policy, 'the page states its policy')
+  assert.match(policy, /default-src 'none'/)
+  const script = /<script>([\s\S]*?)<\/script>/.exec(html)[1]
+  const hash = createHash('sha256').update(script).digest('base64')
+  assert.ok(policy.includes(`'sha256-${hash}'`), 'the one script allowed is the page’s own')
+  assert.doesNotMatch(html, /https:\/\/fonts\.(googleapis|gstatic)\.com/)
+})

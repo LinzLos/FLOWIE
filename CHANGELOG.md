@@ -7,6 +7,10 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- The report page says what it may load and run (a Content Security
+  Policy): nothing from the internet, and only its own script, named by
+  its fingerprint. A second wall behind showing every word from a page as
+  text.
 - Options are read by Node's own parser, so `--out=folder` works as well
   as `--out folder`. Mistakes are said in the same words as before.
 - The docs promise only what FLOWIE does. The README said FLOWIE contacts

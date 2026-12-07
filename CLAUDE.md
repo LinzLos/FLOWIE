@@ -45,6 +45,8 @@ AI tools change fast, so the commands FLOWIE names go stale. Check them at every
    is MERGED and `package.json` on main has the new version; only then tag the merge commit
    `flowie-check-vx.y.z` and push the tag.
 7. The tag starts `.github/workflows/publish.yml`, which waits for Lindsay: she approves it in GitHub
-   (the run's "Review deployments"). It runs the checks again and publishes, with no npm login, and
-   with a provenance statement. If it fails, read its log.
+   (the run's "Review deployments"). It runs the checks again and stages the package, with no npm
+   login, and with a provenance statement. If it fails, read its log.
+7a. The staged version goes live only when Lindsay approves it on npmjs.com (the package's Staged
+   Packages tab, with her two-factor code), after npm's malware scan. Rejecting it publishes nothing.
 8. Cold run: `npx flowie-check@x.y.z` on a test page, from a fresh folder outside the repo.

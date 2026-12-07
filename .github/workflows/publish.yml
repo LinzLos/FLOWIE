@@ -1,4 +1,4 @@
-# Publishes flowie-check to npm when a release tag is pushed, after Lindsay approves it in GitHub. No npm login or token is stored anywhere.
+# Stages flowie-check on npm when a release tag is pushed, after Lindsay approves the run in GitHub; it goes live when she approves it on npmjs.com. No npm login or token is stored anywhere.
 name: publish
 
 # A tag like flowie-check-v0.1.4, pushed after the release's pull request is merged.
@@ -47,19 +47,21 @@ jobs:
           if [ "$GITHUB_REF_NAME" != "flowie-check-v$version" ]; then
             echo "The tag is $GITHUB_REF_NAME but package.json says $version, so nothing was published."; exit 1
           fi
-      # Trusted publishing needs npm 11.5.1 or later.
+      # Staged publishing needs npm 11.15.0 or later.
       - name: npm is new enough
         run: |
           node -e '
-            const [a, b, c] = process.argv[1].split(".").map(Number)
-            if (a < 11 || (a === 11 && (b < 5 || (b === 5 && c < 1)))) {
-              console.log(`npm ${process.argv[1]} is too old for trusted publishing; 11.5.1 or later is needed.`)
+            const [a, b] = process.argv[1].split(".").map(Number)
+            if (a < 11 || (a === 11 && b < 15)) {
+              console.log(`npm ${process.argv[1]} is too old for staged publishing; 11.15.0 or later is needed.`)
               process.exit(1)
             }' "$(npm --version)"
       # Ubuntu 24.04 and later can stop Chrome from starting its sandbox. This allows it on this
       # throwaway machine only, so FLOWIE itself never needs Chrome's --no-sandbox.
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: npm ci
-      # npm runs npm run check first (prepublishOnly), then publishes with a provenance statement
-      # that links the package to this commit and this workflow.
-      - run: npm publish
+      # npm runs npm run check first (prepublishOnly), then stages the package with a provenance
+      # statement that links it to this commit and this workflow. It goes live only when Lindsay
+      # approves it on npmjs.com with her two-factor code; npm's trusted publisher for this repo
+      # allows staging only, so a plain npm publish from here is refused.
+      - run: npm stage publish

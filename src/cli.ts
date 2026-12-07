@@ -2,6 +2,7 @@
 // The flowie-check command: run the code checks on an HTML file or a live URL, or turn a saved FLOWIE report into the report page.
 import { readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
 import { checkLoaded, loadBuilt, loadFiles, loadUrls, type Loaded } from './checks/run.js'
 import { writeSafely } from './files.js'
 import { compare, previousReview, previousRun, saveRun } from './history.js'
@@ -111,12 +112,21 @@ const withFlags = (...parts: string[]) => parts.filter(Boolean).join(' ')
 const NOT_CHECKED = 2
 
 /** Flags that take a value, and flags that stand alone. Anything else is a mistake worth stopping for. */
-const WITH_VALUE = new Set(['--out', '--agent', '--answer', '--lens'])
-const ALONE = new Set(['--allow-empty', '--review', '--strict'])
+/** The options, read by Node's own parser. Anything else is a mistake worth stopping for. */
+const OPTIONS = {
+  out: { type: 'string' },
+  agent: { type: 'string' },
+  answer: { type: 'string' },
+  lens: { type: 'string' },
+  'allow-empty': { type: 'boolean' },
+  review: { type: 'boolean' },
+  strict: { type: 'boolean' },
+} as const
 const LENSES = ['all', 'navigator', 'friction', 'a11y']
 
 interface Args {
   words: string[]
+  /** Options with a value, by their name as typed: "--out". */
   values: Map<string, string>
   flags: Set<string>
   /** True when nothing was named and FLOWIE found the built site itself, so its hints leave the folder out too. */
@@ -124,16 +134,22 @@ interface Args {
 }
 
 function parse(args: string[]): Args {
-  const parsed: Args = { words: [], values: new Map(), flags: new Set() }
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i]!
-    if (WITH_VALUE.has(arg)) {
-      const value = args[++i]
-      if (value === undefined || value.startsWith('--')) throw new Error(`${arg} needs a value.`)
-      parsed.values.set(arg, value)
-    } else if (ALONE.has(arg)) parsed.flags.add(arg)
-    else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}. Run flowie-check --help.`)
-    else parsed.words.push(arg)
+  let read: ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>
+  try {
+    read = parseArgs({ args, options: OPTIONS, allowPositionals: true, strict: true })
+  } catch (error) {
+    // Node's own words name the option; FLOWIE says it the way it says everything else.
+    const code = (error as { code?: string }).code
+    const option = /'(--?[\w-]+)/.exec(String((error as Error).message))?.[1] ?? ''
+    if (code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION')
+      throw new Error(`Unknown option ${option}. Run flowie-check --help.`)
+    if (code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') throw new Error(`${option} needs a value.`)
+    throw error
+  }
+  const parsed: Args = { words: read.positionals, values: new Map(), flags: new Set() }
+  for (const [name, value] of Object.entries(read.values)) {
+    if (typeof value === 'string') parsed.values.set(`--${name}`, value)
+    else if (value) parsed.flags.add(`--${name}`)
   }
   return parsed
 }

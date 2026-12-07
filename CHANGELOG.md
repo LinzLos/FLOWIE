@@ -7,6 +7,8 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- Options are read by Node's own parser, so `--out=folder` works as well
+  as `--out folder`. Mistakes are said in the same words as before.
 - The docs promise only what FLOWIE does. The README said FLOWIE contacts
   only the pages you name; a live page loads whatever it loads, as in any
   browser, so the README now says that, and that a file or a built site

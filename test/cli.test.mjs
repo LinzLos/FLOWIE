@@ -63,3 +63,19 @@ test('a FLOWIE_BROWSER that points nowhere is named, not taken for no browser at
     /FLOWIE_BROWSER is set to \/nowhere\/chrome, and there is no browser there/,
   )
 })
+
+test('options are read the usual ways, and a missing value is said plainly', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-cli-'))
+  const equals = run('test/pages/clean.html', `--out=${join(dir, 'o')}`)
+  assert.equal(equals.status, 0)
+  assert.ok(
+    readFileSync(join(dir, 'o', 'report.json'), 'utf8'),
+    '--out=folder works like --out folder',
+  )
+  assert.equal(run('test/pages/clean.html', '--out').stderr, '\n  --out needs a value.\n\n')
+  assert.equal(
+    run('test/pages/clean.html', '--out', '--review').stderr,
+    '\n  --out needs a value.\n\n',
+  )
+  assert.equal(run('-x').stderr, '\n  Unknown option -x. Run flowie-check --help.\n\n')
+})

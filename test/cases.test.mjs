@@ -419,3 +419,24 @@ test('a number on one side only is not part of a label, but two different number
     ['medium Link "Top 10" opens "Top 5".', 'medium Link "2024" opens "2025".'],
   )
 })
+
+test('an icon marked aria-hidden is not part of a label; an icon a screen reader reads aloud still is', () => {
+  assert.deepEqual(
+    labelFindings(`<nav><a href="#a"><i class="material-icons" aria-hidden="true">person</i> Profile</a><a href="#b">Billing</a></nav>
+<section id="a"><h2><i aria-hidden="true">badge</i> Profile</h2></section><section id="b"><h2>Billing</h2></section>`),
+    [],
+  )
+  assert.deepEqual(
+    labelFindings(`<nav><a href="#a"><i class="material-icons">person</i> Profile</a><a href="#b">Billing</a></nav>
+<section id="a"><h2>Profile</h2></section><section id="b"><h2>Billing</h2></section>`),
+    ['low Link "person Profile" opens "Profile", which drops "person".'],
+  )
+  // A chart's legend is often hidden from screen readers but is on screen, so the order rule still reads it.
+  const { page } = pageFrom(
+    `<section><h2>Inflow vs. Outflow</h2><div aria-hidden="true"><span>Outflow</span><span>Inflow</span></div></section>`,
+  )
+  assert.deepEqual(
+    checkFile(page, page, WHEN).findings.map((finding) => finding.invariant),
+    ['enumeration-order'],
+  )
+})

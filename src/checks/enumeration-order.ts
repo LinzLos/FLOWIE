@@ -1,7 +1,7 @@
 // enumeration-order as code: a heading that names two or more things ("Inflow vs. Outflow") must be followed by those things in the order it names them.
 import { HEADING_LEVELS, HEADINGS, type El, type Page } from '../page/read.js'
 import { labelsIn, plain } from './labels.js'
-import type { Check } from './run.js'
+import { codeFinding, type Check } from './check.js'
 import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 import type { Checked } from '../report/types.js'
@@ -88,21 +88,19 @@ export const enumerationOrder: Check = (page) => {
       })
       continue
     }
-    findings.push({
-      invariant: 'enumeration-order',
-      kind: 'deterministic' as const,
-      severity: 'medium' as const,
-      location: where,
-      defect: WORDS.listed.defect(
-        heading.text,
-        shown.map((name) => name.label),
-      ),
-      consequence: WORDS.listed.consequence,
-      source: 'flowie',
-      verified: true,
-      fix: WORDS.listed.fix,
-      key: keyFor(heading.text),
-    })
+    findings.push(
+      codeFinding({
+        invariant: 'enumeration-order',
+        location: where,
+        defect: WORDS.listed.defect(
+          heading.text,
+          shown.map((name) => name.label),
+        ),
+        consequence: WORDS.listed.consequence,
+        fix: WORDS.listed.fix,
+        key: keyFor(heading.text),
+      }),
+    )
   }
 
   if (findings.length)

@@ -1,7 +1,7 @@
 // operand-order as code, for the one case code can prove: the page prints its own formula ("Net flow = inflow − outflow") and shows the two inputs. They must appear in the order the formula uses them.
 import type { El, Page } from '../page/read.js'
 import { labelsIn, numberBeside, plain, signed } from './labels.js'
-import type { Check } from './run.js'
+import { codeFinding, type Check } from './check.js'
 import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 import type { Checked } from '../report/types.js'
@@ -91,18 +91,16 @@ export const operandOrder: Check = (page) => {
       a !== undefined && b !== undefined && printed !== undefined && sameNumber(a - b, printed)
         ? WORDS.formula.proof(signed(rounded(b - a)), signed(printed))
         : ''
-    findings.push({
-      invariant: 'operand-order',
-      kind: 'deterministic' as const,
-      severity: 'medium' as const,
-      location: where,
-      defect: WORDS.formula.defect(formula.text, inputs.second.text, inputs.first.text) + proof,
-      consequence: WORDS.formula.consequence,
-      source: 'flowie',
-      verified: true,
-      fix: WORDS.formula.fix,
-      key: keyFor(formula.text),
-    })
+    findings.push(
+      codeFinding({
+        invariant: 'operand-order',
+        location: where,
+        defect: WORDS.formula.defect(formula.text, inputs.second.text, inputs.first.text) + proof,
+        consequence: WORDS.formula.consequence,
+        fix: WORDS.formula.fix,
+        key: keyFor(formula.text),
+      }),
+    )
   }
 
   if (findings.length)

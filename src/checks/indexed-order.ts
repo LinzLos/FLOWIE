@@ -1,6 +1,6 @@
 // indexed-order as code: a menu or tab strip must list its sections in the order the page shows them.
 import type { Entry, Group } from './groups.js'
-import type { Check } from './run.js'
+import { codeFinding, type Check } from './check.js'
 import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 import type { Checked } from '../report/types.js'
@@ -45,25 +45,23 @@ export const indexedOrder: Check = (page, groups) => {
     const moved = outOfOrder(place)
     for (const index of moved) {
       const entry = entries[index]!
-      findings.push({
-        invariant: 'indexed-order',
-        kind: 'deterministic' as const,
-        severity: 'medium' as const,
-        location: WORDS.where(WORDS.entryName(group, entry), entry.el, page),
-        defect: WORDS.order.defect(
-          group,
-          entry.label,
-          index + 1,
-          sorted.indexOf(place[index]!) + 1,
-        ),
-        consequence: WORDS.order.consequence(group),
-        source: 'flowie',
-        verified: true,
-        fix: WORDS.order.fix(group),
-        // The problem is the menu's order, not the entry blamed for it: which entry is blamed can change
-        // when an unrelated one is added, so the key names the menu, and a run's moves are matched one for one.
-        key: keyFor(group.kind, group.name ?? `${groups.indexOf(group) + 1}`),
-      })
+      findings.push(
+        codeFinding({
+          invariant: 'indexed-order',
+          location: WORDS.where(WORDS.entryName(group, entry), entry.el, page),
+          defect: WORDS.order.defect(
+            group,
+            entry.label,
+            index + 1,
+            sorted.indexOf(place[index]!) + 1,
+          ),
+          consequence: WORDS.order.consequence(group),
+          fix: WORDS.order.fix(group),
+          // The problem is the menu's order, not the entry blamed for it: which entry is blamed can change
+          // when an unrelated one is added, so the key names the menu, and a run's moves are matched one for one.
+          key: keyFor(group.kind, group.name ?? `${groups.indexOf(group) + 1}`),
+        }),
+      )
     }
     if (moved.size === 0) checked.push(passedGroup(group, entries, page))
   }

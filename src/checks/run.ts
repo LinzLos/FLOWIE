@@ -1,6 +1,7 @@
 // Runs the code checks on one or more pages, from files or live URLs, and returns one FLOWIE report. No model is used and nothing is written.
 import { readFileSync, realpathSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
+import type { Check } from './check.js'
 import { controlHasEffect } from './control-has-effect.js'
 import { countParity } from './count-parity.js'
 import { enumerationOrder } from './enumeration-order.js'
@@ -17,12 +18,6 @@ import { RANK } from '../report/verdict.js'
 import { CONTRACT_VERSION, scriptVersion, toolVersion } from '../report/versions.js'
 import { tidy } from '../target.js'
 import { WORDS } from './words.js'
-
-export interface Outcome {
-  result: RuleResult
-  findings: Omit<Finding, 'id'>[]
-}
-export type Check = (page: Page, groups: Group[]) => Outcome
 
 /** The rules that run as code so far. Every other rule is reported as not checked. */
 const CHECKS: Record<string, Check> = {

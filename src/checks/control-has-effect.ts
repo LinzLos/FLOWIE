@@ -1,7 +1,7 @@
 // The part of control-has-effect code can prove without clicking: every link has somewhere to go.
 import type { El } from '../page/read.js'
 import { inPageId, isPlace } from './groups.js'
-import type { Check } from './run.js'
+import { codeFinding, type Check } from './check.js'
 import { keyFor } from './key.js'
 import { WORDS } from './words.js'
 
@@ -41,24 +41,22 @@ export const controlHasEffect: Check = (page, groups) => {
   for (const el of links) {
     const href = el.attrs.href?.trim()
     const label = labelOf(el)
-    // Fields in the order the report contract lists them.
+    // What this rule says about one link; codeFinding fills in the rest.
     const finding = (
       defect: string,
       consequence: string,
       fix: string,
       severity: 'medium' | 'low' = 'medium',
-    ) => ({
-      invariant: 'control-has-effect',
-      kind: 'deterministic' as const,
-      severity,
-      location: WORDS.where(WORDS.links.name(label), el, page),
-      defect,
-      consequence,
-      source: 'flowie',
-      verified: true,
-      fix,
-      key: keyFor(label, href ?? ''),
-    })
+    ) =>
+      codeFinding({
+        invariant: 'control-has-effect',
+        severity,
+        location: WORDS.where(WORDS.links.name(label), el, page),
+        defect,
+        consequence,
+        fix,
+        key: keyFor(label, href ?? ''),
+      })
     const nowhere = href === undefined || href === '' || href === '#'
     // The current page marked as such: a small slip, not a dead end, so a warning with its own words.
     if (nowhere && current(el)) {

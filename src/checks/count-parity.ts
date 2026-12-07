@@ -1,5 +1,5 @@
 // count-parity as code: every entry in a menu or tab strip must have a section to open, and a section that sits among the ones a menu lists must have an entry too.
-import type { Check } from './run.js'
+import { codeFinding, type Check } from './check.js'
 import { headingOf, inPageId, type Group } from './groups.js'
 import { keyFor } from './key.js'
 import { WORDS } from './words.js'
@@ -59,35 +59,32 @@ export const countParity: Check = (page, groups) => {
     sections += found.size
     missingCount += missing.length
     for (const entry of missing)
-      findings.push({
-        invariant: 'count-parity',
-        kind: 'deterministic' as const,
-        severity: 'medium' as const,
-        location: WORDS.where(WORDS.entryName(group, entry), entry.el, page),
-        defect: WORDS.count.defect(group, entry),
-        consequence: WORDS.count.consequence(group),
-        source: 'flowie',
-        verified: true,
-        fix: WORDS.count.fix(group),
-        key: keyFor(entry.label, `#${entry.targetId}`),
-      })
+      findings.push(
+        codeFinding({
+          invariant: 'count-parity',
+          location: WORDS.where(WORDS.entryName(group, entry), entry.el, page),
+          defect: WORDS.count.defect(group, entry),
+          consequence: WORDS.count.consequence(group),
+          fix: WORDS.count.fix(group),
+          key: keyFor(entry.label, `#${entry.targetId}`),
+        }),
+      )
     const left = unlisted(group, page, linked).filter((section) => !reported.has(section))
     for (const section of left) {
       reported.add(section)
       const heading = headingOf(section, page)!
-      findings.push({
-        invariant: 'count-parity',
-        kind: 'deterministic' as const,
-        // Leaving a section out of a menu is sometimes meant, so it is a warning.
-        severity: 'low' as const,
-        location: WORDS.where(WORDS.count.sectionName(heading), section, page),
-        defect: WORDS.count.unlisted(group, heading, found.size),
-        consequence: WORDS.count.unlistedConsequence(group),
-        source: 'flowie',
-        verified: true,
-        fix: WORDS.count.unlistedFix(group),
-        key: keyFor(heading, section.attrs.id ?? ''),
-      })
+      findings.push(
+        codeFinding({
+          invariant: 'count-parity',
+          // Leaving a section out of a menu is sometimes meant, so it is a warning.
+          severity: 'low',
+          location: WORDS.where(WORDS.count.sectionName(heading), section, page),
+          defect: WORDS.count.unlisted(group, heading, found.size),
+          consequence: WORDS.count.unlistedConsequence(group),
+          fix: WORDS.count.unlistedFix(group),
+          key: keyFor(heading, section.attrs.id ?? ''),
+        }),
+      )
     }
     if (missing.length === 0 && left.length === 0)
       checked.push({

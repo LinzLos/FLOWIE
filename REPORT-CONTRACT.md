@@ -182,10 +182,11 @@ had anything to look at. Those are not clean pages and must not be shown as
 clean. A run of one page of a built site lists that page too, since every page
 of a site has the same target; its findings need no `page` of their own.
 
-A run that read a page asking for a password lists it in `sign_in` (1.3), an
-array of page names, after `unchecked`. FLOWIE read the sign-in page, not what
-is behind it, so a pass covers that page only and must be shown that way.
-Written by code, from the page's password field; a model never writes it.
+A run that read a sign-in page lists it in `sign_in` (1.3), an array of page
+names, after `unchecked`. FLOWIE read the sign-in page, not what is behind it,
+so a pass covers that page only and must be shown that way. Written by code,
+from the page's form (a password field, a one-time-code field, or an email or
+username field with sign-in words); a model never writes it.
 
 A run that found an earlier run of the same target to compare with may add
 `since`, after those: `previous` (the earlier run's timestamp), `fixed` (the

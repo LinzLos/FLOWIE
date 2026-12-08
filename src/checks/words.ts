@@ -73,8 +73,8 @@ export const WORDS = {
     `${names.join(', ')} ${names.length === 1 ? 'has' : 'have'} no file of ${names.length === 1 ? 'its' : 'their'} own, so the app's index.html was read, as a host serves a single-page app. If ${names.length === 1 ? 'it is a separate page' : 'they are separate pages'}, check the name.`,
   signIn: (signIn: number, pages: number) =>
     pages === 1
-      ? 'The page asks for a password, so FLOWIE read the sign-in page only, not what is behind it.'
-      : `${signIn} of ${pages} pages ask for a password: FLOWIE read those sign-in pages only, not what is behind them.`,
+      ? 'This is a sign-in page, so FLOWIE read the sign-in page only, not what is behind it.'
+      : `${signIn} of ${pages} pages are sign-in pages: FLOWIE read those sign-in pages only, not what is behind them.`,
   failedOn: (failed: number, pages: number) => `Problems on ${failed} of ${pages} pages.`,
   builtByScriptMany: (files: number) =>
     files === 1

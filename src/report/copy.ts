@@ -196,8 +196,8 @@ export const COPY = {
   verdictSignInOnly: 'Passed, but only a sign-in page was read',
   signInNotice: (signIn: number, pages: number) =>
     pages <= 1
-      ? 'This page asks for a password. FLOWIE read this page only, not what is behind the sign-in.'
-      : `${signIn} of ${pages} pages ask for a password. FLOWIE read those pages only, not what is behind the sign-in.`,
+      ? 'This is a sign-in page. FLOWIE read this page only, not what is behind the sign-in.'
+      : `${signIn} of ${pages} pages are sign-in pages. FLOWIE read those pages only, not what is behind the sign-in.`,
   signInHint: 'To review the screens behind it, point the AI review at your source folder:',
   signInCommand: 'npx flowie-check <source folder> --review',
   verdictPassedWarnings: (warnings: number) =>

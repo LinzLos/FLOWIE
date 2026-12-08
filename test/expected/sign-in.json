@@ -16,7 +16,7 @@
     "low": 0
   },
   "findings": [],
-  "coverage": "Read 1 file: sign-in.html. Found 0 menus or tab strips, 2 links and 1 heading. The page asks for a password, so FLOWIE read the sign-in page only, not what is behind it.",
+  "coverage": "Read 1 file: sign-in.html. Found 0 menus or tab strips, 2 links and 1 heading. This is a sign-in page, so FLOWIE read the sign-in page only, not what is behind it.",
   "checks": [
     {
       "rule": "label-parity",

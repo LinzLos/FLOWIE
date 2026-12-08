@@ -238,7 +238,7 @@ test('a sign-in page passes, but says only the sign-in page was read', () => {
   const page = 'test/pages/sign-in.html'
   const report = checkFile(page, page, WHEN)
   assert.deepEqual(report.sign_in, ['sign-in.html'])
-  assert.match(report.coverage, /asks for a password, so FLOWIE read the sign-in page only/)
+  assert.match(report.coverage, /This is a sign-in page, so FLOWIE read the sign-in page only/)
   const html = renderReport(report)
   assert.match(html, /Passed, but only a sign-in page was read/)
   assert.match(html, /npx flowie-check &lt;source folder&gt; --review/)
@@ -247,7 +247,7 @@ test('a sign-in page passes, but says only the sign-in page was read', () => {
   const out = mkdtempSync(join(tmpdir(), 'flowie-sign-in-'))
   const run = spawnSync('node', ['dist/cli.js', page, '--out', out], { encoding: 'utf8' })
   assert.equal(run.status, 0, 'a sign-in page may be what the person meant to check')
-  assert.match(run.stdout, /! This page asks for a password\. FLOWIE read this page only/)
+  assert.match(run.stdout, /! This is a sign-in page\. FLOWIE read this page only/)
   assert.match(run.stdout, /npx flowie-check <source folder> --review/)
   assert.match(run.stdout, /! Passed, but only a sign-in page was read/)
   assert.doesNotMatch(
@@ -265,7 +265,7 @@ test('a problem on a sign-in page still fails the run', () => {
     encoding: 'utf8',
   })
   assert.equal(run.status, 1)
-  assert.match(run.stdout, /This page asks for a password/)
+  assert.match(run.stdout, /This is a sign-in page/)
   assert.match(run.stdout, /✗ Failed: code found 1 error/)
 })
 
@@ -274,13 +274,39 @@ test('of several pages, only the sign-in ones are named, and the headline stays 
   const report = checkFiles(pages, WHEN)
   assert.deepEqual(report.sign_in, ['test/pages/sign-in.html'], 'named as in the pages list')
   assert.ok(report.pages.includes(report.sign_in[0]))
-  assert.match(report.coverage, /1 of 2 pages ask for a password/)
+  assert.match(report.coverage, /1 of 2 pages are sign-in pages/)
   assert.doesNotMatch(renderReport(report), /only a sign-in page was read/)
 })
 
-test('a page with no password field is never called a sign-in', () => {
+test('a page with no sign-in form is never called a sign-in', () => {
   const page = 'test/pages/clean.html'
   assert.equal(checkFile(page, page, WHEN).sign_in, undefined)
+})
+
+test('a sign-in with no password field is still a sign-in: an emailed code, or a one-time code', () => {
+  const page = 'test/pages/sign-in-code.html'
+  assert.deepEqual(checkFile(page, page, WHEN).sign_in, ['sign-in-code.html'])
+  const code = pageFrom('<form><input autocomplete="one-time-code"><button>Verify</button></form>')
+  assert.deepEqual(checkFile(code.page, code.page, WHEN).sign_in, ['page.html'])
+  const login = pageFrom(
+    '<h2>Welcome back</h2><form><input name="user" autocomplete="username"><input type="submit" value="Log in"></form>',
+  )
+  assert.deepEqual(checkFile(login.page, login.page, WHEN).sign_in, ['page.html'])
+})
+
+test('an email box that is not a sign-in is never called one', () => {
+  // A newsletter form, on a page whose header links to the sign-in elsewhere.
+  const { page } = pageFrom(
+    `<header><a href="/login">Sign in</a></header><h1>Pantry</h1>
+     <form><input type="email" autocomplete="email"><button>Subscribe</button></form>`,
+  )
+  assert.equal(checkFile(page, page, WHEN).sign_in, undefined)
+  // The sign-in words are in another form than the email box.
+  const other = pageFrom(
+    `<form><input type="email"><button>Subscribe</button></form>
+     <form action="/login"><button>Sign in with Google</button></form>`,
+  )
+  assert.equal(checkFile(other.page, other.page, WHEN).sign_in, undefined)
 })
 
 test('every rule reads an in-page link the same way: "#top", <a name> markers and encoded names', () => {

@@ -11,7 +11,7 @@ import { labelParity } from './label-parity.js'
 import { operandOrder } from './operand-order.js'
 import { readUrl } from '../page/browser.js'
 import { find, serveFolder } from '../page/serve.js'
-import { HEADINGS, parsePage, type Page } from '../page/read.js'
+import { HEADINGS, descendants, parsePage, type El, type Page } from '../page/read.js'
 import { RULES } from '../report/rules.js'
 import type { Finding, Report, RuleResult } from '../report/types.js'
 import { RANK } from '../report/verdict.js'
@@ -164,7 +164,7 @@ function coverageOf(pages: Page[], groups: Group[][], empty: Page[]): string {
       : WORDS.readMany(pages[0]!, pages.length, menus, links, headings),
   ]
   if (pages.length > 1 && empty.length) parts.push(WORDS.nothingOn(empty.map((page) => page.name)))
-  const signIn = pages.filter(asksForPassword).length
+  const signIn = pages.filter(isSignIn).length
   if (signIn) parts.push(WORDS.signIn(signIn, pages.length))
   const app = pages.filter((page) => page.app)
   if (app.length) parts.push(WORDS.servedByApp(app.map((page) => page.name)))
@@ -174,13 +174,49 @@ function coverageOf(pages: Page[], groups: Group[][], empty: Page[]): string {
   return parts.join(' ')
 }
 
+/** Words that name signing in, in English: "Sign in", "Log in", "Send sign-in code", "Login". */
+const SIGN_IN_WORDS = /\b(?:sign|log)[\s-]?(?:in|on)\b/i
+
+/** What an input field asks for, as its type and autocomplete say: "password", "email", "one-time-code". */
+const asks = (el: El, ...what: string[]) =>
+  el.tag === 'input' &&
+  [el.attrs.type ?? '', ...(el.attrs.autocomplete ?? '').split(/\s+/)].some((word) =>
+    what.includes(word.trim().toLowerCase()),
+  )
+
+/** The form an element sits in, if any. */
+function formOf(el: El): El | undefined {
+  for (let up = el.parent; up; up = up.parent) if (up.tag === 'form') return up
+  return undefined
+}
+
+/** A form's buttons, with the words they show. */
+const buttonsOf = (form: El) =>
+  descendants(form).flatMap((el) =>
+    el.tag === 'button'
+      ? [el.text]
+      : el.tag === 'input' && ['submit', 'button'].includes(el.attrs.type?.toLowerCase() ?? '')
+        ? [el.attrs.value ?? '']
+        : [],
+  )
+
 /**
- * True when the page asks for a password: a sign-in page. What is behind it was not read, so a clean
- * result here says nothing about the app. A password field is a plain fact in the HTML, the same on
- * every run; a sign-in with no password field (an emailed link, "Continue with Google") is not seen.
+ * True when the page is a sign-in page. What is behind it was not read, so a clean result here says
+ * nothing about the app. Code knows a sign-in by its form, the same on every run: a password field; a
+ * one-time-code field; or an email or username field whose form has a button, or whose page has a
+ * heading, that says sign in or log in. A newsletter box ("Subscribe") is not one. A sign-in that is only
+ * a button ("Continue with Google") is not seen.
  */
-const asksForPassword = (page: Page) =>
-  page.all.some((el) => el.tag === 'input' && el.attrs.type?.trim().toLowerCase() === 'password')
+const isSignIn = (page: Page) =>
+  page.all.some(
+    (el) =>
+      asks(el, 'password', 'one-time-code') ||
+      (asks(el, 'email', 'username') &&
+        [
+          ...buttonsOf(formOf(el) ?? el),
+          ...page.all.filter((h) => HEADINGS.has(h.tag)).map((h) => h.text),
+        ].some((words) => SIGN_IN_WORDS.test(words))),
+  )
 
 /** One rule's result over several pages: failed if any page failed, passed if any passed, otherwise nothing to check. */
 function combine(rule: string, results: { page: Page; result: RuleResult }[], many: boolean) {
@@ -248,7 +284,7 @@ function checkPages(
 
   // Worst first, as the contract asks. The sort is stable, so equal findings keep rule and page order.
   const unchecked = pages.filter((page) => !looked.has(page))
-  const signIn = pages.filter(asksForPassword).map((page) => page.name)
+  const signIn = pages.filter(isSignIn).map((page) => page.name)
   const findings = [...found]
     .sort((a, b) => (RANK[b.severity] ?? 0) - (RANK[a.severity] ?? 0))
     .map((finding, index) => ({ id: `F${index + 1}`, ...finding }))

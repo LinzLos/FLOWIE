@@ -222,3 +222,17 @@ body {
     padding: var(--space-16) var(--space-12) var(--space-40);
   }
 }
+.report-picture {
+  margin: 0;
+  padding: var(--space-6) 0;
+}
+.report-picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+}
+.report-picture figcaption {
+  padding-top: var(--space-4);
+}

@@ -95,7 +95,7 @@ export const RULES: Rule[] = [
 export const LIMITS: string[] = [
   "Order is read from the page's code, not from where CSS moves things on screen.",
   'A letter in its own tag (`<span>S</span>ettings`) reads as a separate word.',
-  'A sign-in page is recognised by its password field, and only that page is read. A sign-in with no password field (an emailed link, "Continue with Google") is checked as if it were the page.',
+  'A sign-in page is recognised by its form, and only that page is read: a password field, a one-time-code field, or an email or username field with a heading or button that says sign in or log in, in English. A sign-in that is only a button ("Continue with Google"), or worded in another language, is checked as if it were the page.',
 ]
 
 function ruleFor(name: string): Rule | undefined {

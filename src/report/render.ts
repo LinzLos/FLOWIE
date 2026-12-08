@@ -285,7 +285,34 @@ function section(title: string, tag: string, description: string, items: string[
 }
 
 /** Everything code checked. It has the same shape as the AI review section, so the two are easy to tell apart. */
-function codeSection(report: Report, facts: Finding[], pages: string[]): string {
+/** A page that was read, with the first screen the browser saw, if it saw one. */
+export interface Picture {
+  page: string
+  /** Read from disk, so there is no browser picture of it. */
+  file: boolean
+  png?: Buffer
+}
+
+/** Each page's picture, captioned with exactly what it is, or why there is none. */
+function pictureRows(pictures: Picture[]): string {
+  return pictures
+    .map(({ page, file, png }) =>
+      png
+        ? `<figure class="report-picture">
+            <img src="data:image/png;base64,${png.toString('base64')}" alt="${escapeHtml(`First screen of ${page}`)}" width="1280" height="800" />
+            <figcaption>${escapeHtml(COPY.pictureCaption(page))}</figcaption>
+          </figure>`
+        : `<div class="report-line"><span>${escapeHtml(file ? COPY.noPictureFile(page) : COPY.noPicture(page))}</span></div>`,
+    )
+    .join('\n          ')
+}
+
+function codeSection(
+  report: Report,
+  facts: Finding[],
+  pages: string[],
+  pictures: Picture[],
+): string {
   const source = sourceOf(report)
   if (!codeRan(report)) {
     return section(
@@ -349,6 +376,8 @@ function codeSection(report: Report, facts: Finding[], pages: string[]): string 
         'muted',
       ),
     )
+  if (pictures.length)
+    items.push(group(true, COPY.groupSeen, undefined, pictureRows(pictures), 'muted'))
   return section(
     COPY.sectionCode,
     `<span class="tag tag-success">${COPY.tagCode}</span>`,
@@ -499,7 +528,10 @@ function sinceLine(report: Report): string {
 }
 
 /** `review` is the command that adds a review to this run, as the person can copy it. */
-export function renderReport(report: Report, options: { review?: string } = {}): string {
+export function renderReport(
+  report: Report,
+  options: { review?: string; pictures?: Picture[] } = {},
+): string {
   const deterministic = report.findings.filter((finding) => finding.kind === 'deterministic')
   const facts = deterministic.filter((finding) => foundBy(report, finding) === 'code')
   const aiFacts = deterministic.filter((finding) => foundBy(report, finding) === 'model')
@@ -590,7 +622,7 @@ ${css}
     </div>
 
 ${sinceLine(report)}
-    ${codeSection(report, facts, pages)}
+    ${codeSection(report, facts, pages, options.pictures ?? [])}
 
     ${aiSection(report, aiFacts, review, options.review)}
 

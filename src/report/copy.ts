@@ -106,6 +106,13 @@ export const COPY = {
   groupClean: 'Checked and fine',
   groupKeep: 'Rules this flow must keep',
   groupRead: 'What was read',
+  groupSeen: 'What the browser saw',
+  pictureCaption: (page: string) =>
+    `${page} · The first screen only, 1280 × 800, as FLOWIE's browser opened it. The code checks read the whole page, not only this view.`,
+  noPictureFile: (page: string) =>
+    `${page} · No picture: an HTML file is read as written, without a browser, so a picture could show something the checks did not read.`,
+  noPicture: (page: string) =>
+    `${page} · No picture: the browser could not take one. The page was checked all the same.`,
 
   fix: 'Suggested fix:',
   unverified: 'Not verified',
@@ -196,8 +203,8 @@ export const COPY = {
   verdictSignInOnly: 'Passed, but only a sign-in page was read',
   signInNotice: (signIn: number, pages: number) =>
     pages <= 1
-      ? 'This page asks for a password. FLOWIE read this page only, not what is behind the sign-in.'
-      : `${signIn} of ${pages} pages ask for a password. FLOWIE read those pages only, not what is behind the sign-in.`,
+      ? 'This is a sign-in page. FLOWIE read this page only, not what is behind the sign-in.'
+      : `${signIn} of ${pages} pages are sign-in pages. FLOWIE read those pages only, not what is behind the sign-in.`,
   signInHint: 'To review the screens behind it, point the AI review at your source folder:',
   signInCommand: 'npx flowie-check <source folder> --review',
   verdictPassedWarnings: (warnings: number) =>

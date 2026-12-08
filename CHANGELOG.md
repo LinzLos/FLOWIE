@@ -5,6 +5,24 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
+## flowie-check [0.1.5] — 2026-12-07
+
+- A sign-in page is known by its form, not only by a password field. An app
+  that signs in with an emailed code or a one-time code got a plain "Passed"
+  on its sign-in page, as if the whole app had been checked. FLOWIE now also
+  knows a sign-in by a one-time-code field, or by an email or username field
+  whose button or page heading says sign in or log in, and says only the
+  sign-in page was read. A newsletter box is not mistaken for one. A sign-in
+  that is only a button ("Continue with Google"), or worded in another
+  language, is still not seen; `RULES.md` says so.
+- The report page shows what the browser saw: the first screen of each page
+  read in a browser (a built site or a live address), 1280 × 800, with a
+  caption saying that's all it is. An HTML file read from disk has no
+  picture, and the report says why. The picture is only on the report page,
+  never in `report.json` or the run history. The browser now reads every
+  page in a window of that size, so the checks and the picture see the same
+  layout.
+
 ## flowie-check [0.1.4] — 2026-12-06
 
 Fixes from a file-by-file walkthrough of the code, with every rule's edge

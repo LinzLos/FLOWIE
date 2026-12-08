@@ -14,6 +14,7 @@ import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
+import { inflateSync } from 'node:zlib'
 import { loadBuilt } from '../dist/checks/run.js'
 import { findBrowser } from '../dist/page/browser.js'
 import { find, serveFolder } from '../dist/page/serve.js'
@@ -243,4 +244,69 @@ test('every browser the "no browser" message names is looked for on every system
         `${name} is not looked for on ${system}`,
       )
     }
+})
+
+/** The width, height and one pixel's colour of a PNG, read with Node alone: proof of what the picture shows. */
+function pixel(png, x, y) {
+  const width = png.readUInt32BE(16)
+  const height = png.readUInt32BE(20)
+  const [depth, colour] = [png[24], png[25]]
+  assert.equal(depth, 8, 'an 8-bit picture')
+  const channels = { 2: 3, 6: 4 }[colour]
+  assert.ok(channels, `a colour picture (type ${colour})`)
+  const parts = []
+  for (let at = 8; at < png.length;) {
+    const length = png.readUInt32BE(at)
+    if (png.toString('latin1', at + 4, at + 8) === 'IDAT')
+      parts.push(png.subarray(at + 8, at + 8 + length))
+    at += length + 12
+  }
+  const raw = inflateSync(Buffer.concat(parts))
+  const stride = width * channels
+  const rows = []
+  for (let row = 0; row <= y; row++) {
+    const filter = raw[row * (stride + 1)]
+    const line = Buffer.from(raw.subarray(row * (stride + 1) + 1, (row + 1) * (stride + 1)))
+    const up = rows[row - 1] ?? Buffer.alloc(stride)
+    for (let i = 0; i < stride; i++) {
+      const left = i >= channels ? line[i - channels] : 0
+      const corner = i >= channels ? up[i - channels] : 0
+      const guess = left + up[i] - corner
+      const near = [left, up[i], corner].map((v) => Math.abs(guess - v))
+      const paeth =
+        near[0] <= near[1] && near[0] <= near[2] ? left : near[1] <= near[2] ? up[i] : corner
+      line[i] = (line[i] + [0, left, up[i], (left + up[i]) >> 1, paeth][filter]) & 255
+    }
+    rows.push(line)
+  }
+  return { width, height, rgb: [...rows[y].subarray(x * channels, x * channels + 3)] }
+}
+
+test('the report shows the first screen of each page the browser read, and says what it is', async (t) => {
+  if (!findBrowser()) return t.skip('no browser on this machine')
+  const site = mkdtempSync(join(tmpdir(), 'flowie-picture-'))
+  writeFileSync(
+    join(site, 'index.html'),
+    '<body style="margin:0;background:#ff0000"><nav><a href="#a">A</a></nav><h2 id="a">A</h2></body>',
+  )
+  const out = mkdtempSync(join(tmpdir(), 'flowie-picture-out-'))
+  const run = spawnSync('node', ['dist/cli.js', site, '--out', out], { encoding: 'utf8' })
+  assert.equal(run.status, 0, run.stdout + run.stderr)
+  const html = readFileSync(join(out, 'report.html'), 'utf8')
+  const embedded = html.match(/<img [^>]*src="data:image\/png;base64,([A-Za-z0-9+/=]+)"/)
+  assert.ok(embedded, 'the report holds the picture')
+  const { width, height, rgb } = pixel(Buffer.from(embedded[1], 'base64'), 640, 600)
+  assert.deepEqual([width, height], [1280, 800], 'the first screen, at a fixed size')
+  assert.deepEqual(rgb, [255, 0, 0], 'the picture shows the page: its red background')
+  assert.match(html, /The first screen only, 1280 × 800/)
+  // The picture is for people: the report the tools read stays as the contract says.
+  assert.doesNotMatch(readFileSync(join(out, 'report.json'), 'utf8'), /base64/)
+})
+
+test('an HTML file read from disk has no picture, and the report says why', () => {
+  const out = mkdtempSync(join(tmpdir(), 'flowie-picture-out-'))
+  spawnSync('node', ['dist/cli.js', 'test/pages/clean.html', '--out', out], { encoding: 'utf8' })
+  const html = readFileSync(join(out, 'report.html'), 'utf8')
+  assert.doesNotMatch(html, /data:image\/png/)
+  assert.match(html, /No picture: an HTML file is read as written, without a browser/)
 })

@@ -66,7 +66,7 @@ With nothing named, FLOWIE looks for your built site in `dist/`, `build/` or `ou
 
 Code checks any page it can open, the same way every time. Behind a sign-in, or before anything is built, your AI reads the source, the screenshot or the idea instead. FLOWIE says when the page it read is a sign-in page, so a pass is never mistaken for a pass on the whole app.
 
-It prints what it found and saves a report page to `.flowie/`, with every problem and a suggested fix. Each run says what changed since the last one. An error fails the run; a warning is shown and fails it only with `--strict`.
+It prints what it found and saves a report page to `.flowie/`, with every problem, a suggested fix, and a picture of the first screen of each page it opened in the browser. Each run says what changed since the last one. An error fails the run; a warning is shown and fails it only with `--strict`.
 
 ![FLOWIE in a terminal: each problem on one line with where it is, and the verdict last](docs/terminal.png)
 

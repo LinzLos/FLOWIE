@@ -30,6 +30,8 @@ export interface Page {
   html: string
   /** A page of a built site with no file of its own: the app's index.html was read, as a host serves it. */
   app?: boolean
+  /** The first screen of a page read in a browser, as a PNG, for the report page. None for a file read from disk. */
+  picture?: Buffer
 }
 
 type Node = DefaultTreeAdapterTypes.ChildNode

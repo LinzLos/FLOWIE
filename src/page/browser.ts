@@ -1,6 +1,6 @@
 // Opens a live URL in a real browser already on the machine and reads the page as the browser built it, scripts included. Nothing is clicked or typed.
 import { execFile } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -78,17 +78,15 @@ const OFFLINE = [
   '--disable-sync',
 ]
 
-/**
- * Reads `address` with a fresh, empty browser profile, so no saved sign-in or cookie of the person's is used.
- * The browser gets a fixed five seconds of page time to finish building the page, then prints what it built.
- */
-export async function readUrl(address: string, reading: Reading = {}): Promise<Page> {
-  const url = new URL(address)
-  if (url.protocol !== 'http:' && url.protocol !== 'https:')
-    throw new Error(`${address} is not an http or https address.`)
-  const browser = findBrowser()
-  if (!browser) throw new Error(noBrowser())
+/** The size of the window a page is read and pictured in: a laptop screen. */
+export const SCREEN = { width: 1280, height: 800 }
 
+/**
+ * Runs the browser once on `url` with a fresh, empty profile, so no saved sign-in or cookie of the
+ * person's is used, and removes the profile after. The browser gets a fixed five seconds of page time
+ * to finish building the page. `action` says what it hands back: the page it built, or a picture.
+ */
+async function runBrowser(browser: string, url: URL, reading: Reading, action: string[]) {
   const profile = mkdtempSync(join(tmpdir(), 'flowie-'))
   // A page's own calls (WebRTC) go around a proxy. Chrome ignores the command-line switch for this, so the
   // rule is written where Chrome reads it: the new profile's preferences. test/security.test.mjs measures it.
@@ -113,7 +111,6 @@ export async function readUrl(address: string, reading: Reading = {}): Promise<P
   }
   process.once('SIGINT', stopped)
   process.once('SIGTERM', stopped)
-  let html: string
   try {
     const run = await promisify(execFile)(
       browser,
@@ -124,23 +121,51 @@ export async function readUrl(address: string, reading: Reading = {}): Promise<P
         '--no-default-browser-check',
         '--disable-extensions',
         `--user-data-dir=${profile}`,
+        `--window-size=${SCREEN.width},${SCREEN.height}`,
         '--virtual-time-budget=5000',
         ...(reading.offline ? OFFLINE : []),
-        '--dump-dom',
+        ...action.map((part) => part.replace('{profile}', profile)),
         url.href,
       ],
       { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 60_000 },
     )
-    html = run.stdout
-  } catch {
-    throw new Error(`The browser could not open ${address}.`)
+    const picture = join(profile, 'first-screen.png')
+    return { html: run.stdout, picture: existsSync(picture) ? readFileSync(picture) : undefined }
   } finally {
     process.off('SIGINT', stopped)
     process.off('SIGTERM', stopped)
     tidy()
   }
+}
+
+/**
+ * Reads `address` as the browser builds it, then opens it once more to picture its first screen, so the
+ * report can show what was read. A picture the browser cannot take is left out; the read still counts.
+ */
+export async function readUrl(address: string, reading: Reading = {}): Promise<Page> {
+  const url = new URL(address)
+  if (url.protocol !== 'http:' && url.protocol !== 'https:')
+    throw new Error(`${address} is not an http or https address.`)
+  const browser = findBrowser()
+  if (!browser) throw new Error(noBrowser())
+
+  let html: string
+  try {
+    html = (await runBrowser(browser, url, reading, ['--dump-dom'])).html
+  } catch {
+    throw new Error(`The browser could not open ${address}.`)
+  }
   // The browser shows its own error page when nothing answers at the address.
   if (!html.trim() || html.includes('id="main-frame-error"'))
     throw new Error(`Nothing answered at ${address}. Is the site running?`)
-  return parsePage(html, reading.name ?? nameOf(url), 'url')
+  const page = parsePage(html, reading.name ?? nameOf(url), 'url')
+  try {
+    const shot = ['--hide-scrollbars', '--force-device-scale-factor=1']
+    page.picture = (
+      await runBrowser(browser, url, reading, [...shot, '--screenshot={profile}/first-screen.png'])
+    ).picture
+  } catch {
+    // No picture: the report says so, and what was read is checked all the same.
+  }
+  return page
 }

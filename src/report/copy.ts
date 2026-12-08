@@ -106,6 +106,13 @@ export const COPY = {
   groupClean: 'Checked and fine',
   groupKeep: 'Rules this flow must keep',
   groupRead: 'What was read',
+  groupSeen: 'What the browser saw',
+  pictureCaption: (page: string) =>
+    `${page} · The first screen only, 1280 × 800, as FLOWIE's browser opened it. The code checks read the whole page, not only this view.`,
+  noPictureFile: (page: string) =>
+    `${page} · No picture: an HTML file is read as written, without a browser, so a picture could show something the checks did not read.`,
+  noPicture: (page: string) =>
+    `${page} · No picture: the browser could not take one. The page was checked all the same.`,
 
   fix: 'Suggested fix:',
   unverified: 'Not verified',

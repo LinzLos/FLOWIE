@@ -10,7 +10,7 @@ import { WORDS } from './checks/words.js'
 import { COPY } from './report/copy.js'
 import { conform } from './report/conform.js'
 import { allReports, readReport } from './report/read.js'
-import { renderReport } from './report/render.js'
+import { renderReport, type Picture } from './report/render.js'
 import { toolVersion } from './report/versions.js'
 import type { Finding, Report } from './report/types.js'
 import { foundBy, isWarning, nothingChecked } from './report/verdict.js'
@@ -360,12 +360,13 @@ async function addReview(run: Run): Promise<Reviewed> {
 }
 
 /** Keeps the run: compared with the last run of the same target in the folder, saved to its history, and written out. */
-function keep(folder: string, report: Report, review: string): void {
+function keep(folder: string, report: Report, review: string, pictures: Picture[]): void {
   const previous = previousRun(folder, report)
   if (previous) report.since = compare(previous, report)
   saveRun(folder, report)
   writeSafely(join(folder, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
-  writeSafely(join(folder, 'report.html'), renderReport(report, { review }))
+  // The pictures are for people, so only the report page holds them, never the report or its history.
+  writeSafely(join(folder, 'report.html'), renderReport(report, { review, pictures }))
 }
 
 /** Only what code found decides pass or fail. What an agent found never does. */
@@ -419,7 +420,12 @@ async function check(typed: string[], args: Args, mode?: 'review' | 'verify'): P
     return reviewed.nothingToVerify ? 0 : NOT_CHECKED
   }
 
-  keep(folder, report, review)
+  const pictures = (loaded?.pages ?? []).map((page) => ({
+    page: page.name,
+    file: page.kind === 'file',
+    png: page.picture,
+  }))
+  keep(folder, report, review, pictures)
   const allowEmpty = args.flags.has('--allow-empty')
   const strict = args.flags.has('--strict')
   console.log(

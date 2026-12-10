@@ -5,7 +5,7 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
-## Unreleased
+## flowie-check [0.2.1] — 2026-12-10
 
 - `rendered-value` now catches the miss it was made for: a raw translation
   key on screen (`invite.toast.success`). A key is three or more parts joined

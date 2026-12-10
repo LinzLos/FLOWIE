@@ -13,6 +13,11 @@ tagged `flowie-check-v…`.
   in a file type or web domain. Web addresses, file names, versions and
   emails are left alone; a two-part key is not caught. 0.2.0 shipped the rule
   without catching it. Regression case `011-raw-translation-key` holds it.
+- The family sweep: `rendered-value` also catches the rest of the leaks
+  agreed in the 2026-12-10 audit: template tags `${name}`, `%s` and `{0}`,
+  and placeholder copy (Lorem ipsum, `TODO` in capitals), in text of any
+  length. Percentages, prices and "to-do" are left alone. Regression case
+  `012-placeholder-leaks` holds them.
 - Every case now says what motivated it (`Motivated by:`). When the miss is
   text that reached a screen, a case must hold it and a code rule must catch
   it there, or `npm run check` fails. A rule can no longer ship without

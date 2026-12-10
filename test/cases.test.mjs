@@ -15,6 +15,7 @@ const PAGES = {
   'case-008-enumeration-order': 'cases/008-enumeration-order/input.html',
   'case-010-rendered-value': 'cases/010-rendered-value/input.html',
   'case-011-raw-translation-key': 'cases/011-raw-translation-key/input.html',
+  'case-012-placeholder-leaks': 'cases/012-placeholder-leaks/input.html',
   'menu-order': 'examples/pages/menu-order.html',
   'empty-links': 'examples/pages/empty-links.html',
   'rendered-as-file': 'examples/pages/rendered.html',
@@ -63,6 +64,21 @@ test('case 011: three raw translation keys are caught, and look-alikes are left 
         'A raw translation key reached the screen: settings.members.invite_button.',
       ],
       ['rendered-value', 'A raw translation key reached the screen: members.empty.title.'],
+    ],
+  )
+})
+
+test('case 012: five placeholders are caught, and look-alikes are left alone', () => {
+  const page = PAGES['case-012-placeholder-leaks']
+  const report = checkFile(page, page, WHEN)
+  assert.deepEqual(
+    report.findings.map((finding) => [finding.invariant, finding.defect]),
+    [
+      ['rendered-value', 'An unfilled template tag reached the screen: ${user.name}.'],
+      ['rendered-value', 'An unfilled template tag reached the screen: %s.'],
+      ['rendered-value', 'An unfilled template tag reached the screen: {0}.'],
+      ['rendered-value', 'Placeholder text reached the screen: Lorem ipsum.'],
+      ['rendered-value', 'Placeholder text reached the screen: TODO.'],
     ],
   )
 })

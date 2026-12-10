@@ -48,6 +48,7 @@ Track each version's hit rate as cases accumulate.
 | 009-sentence-order | — | — | — | — | — | caught |
 | 010-rendered-value | — | — | — | — | — | caught |
 | 011-raw-translation-key | — | — | — | — | — | — |
+| 012-placeholder-leaks | — | — | — | — | — | — |
 
 > v2.11 was scored on 2026-12-09 from blind runs, the same way as v2.9 and
 > v2.10: each run saw only the script, the report contract and the case input,

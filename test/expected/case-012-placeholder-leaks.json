@@ -1,0 +1,158 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.3",
+  "target": "cases/012-placeholder-leaks/input.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "tool_version": "",
+  "invariant_failures": 5,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 5,
+    "low": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "rendered-value",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Thanks for staying with us, ${user.name}…\" · line 15 of input.html",
+      "defect": "An unfilled template tag reached the screen: ${user.name}.",
+      "consequence": "The reader sees the code's word for a missing value, not the value.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "find why the value never arrived, then show the value, or say plainly that there is none.",
+      "key": "${user.name} → Thanks for staying with us, ${user.name}."
+    },
+    {
+      "id": "F2",
+      "invariant": "rendered-value",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Your plan renews on %s.\" · line 16 of input.html",
+      "defect": "An unfilled template tag reached the screen: %s.",
+      "consequence": "The reader sees the code's word for a missing value, not the value.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "find why the value never arrived, then show the value, or say plainly that there is none.",
+      "key": "%s → Your plan renews on %s."
+    },
+    {
+      "id": "F3",
+      "invariant": "rendered-value",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"You have used {0} of 5 seats.\" · line 17 of input.html",
+      "defect": "An unfilled template tag reached the screen: {0}.",
+      "consequence": "The reader sees the code's word for a missing value, not the value.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "find why the value never arrived, then show the value, or say plainly that there is none.",
+      "key": "{0} → You have used {0} of 5 seats."
+    },
+    {
+      "id": "F4",
+      "invariant": "rendered-value",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Lorem ipsum dolor sit amet, consectetur …\" · line 23 of input.html",
+      "defect": "Placeholder text reached the screen: Lorem ipsum.",
+      "consequence": "The reader sees filler meant for the team, not the words.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "write the real words, or remove the line.",
+      "key": "Lorem ipsum → Lorem ipsum dolor sit amet, consectetur adipiscing elit."
+    },
+    {
+      "id": "F5",
+      "invariant": "rendered-value",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"TODO: explain refunds\" · line 24 of input.html",
+      "defect": "Placeholder text reached the screen: TODO.",
+      "consequence": "The reader sees filler meant for the team, not the words.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "write the real words, or remove the line.",
+      "key": "TODO → TODO: explain refunds"
+    }
+  ],
+  "coverage": "Read 1 file: input.html. Found 1 menu or tab strip, 3 links and 4 headings.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Billing\" menu: 3 links, 3 headings. All match.",
+          "detail": "Plan · Invoices · Help",
+          "where": "\"Billing\" menu · line 7 of input.html"
+        }
+      ]
+    },
+    {
+      "rule": "count-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Billing\" menu: 3 links, 3 sections. Every link has one.",
+          "detail": "Plan · Invoices · Help",
+          "where": "\"Billing\" menu · line 7 of input.html"
+        }
+      ]
+    },
+    {
+      "rule": "indexed-order",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Billing\" menu: 3 links, 3 sections. Same order.",
+          "detail": "Plan → Invoices → Help",
+          "where": "\"Billing\" menu · line 7 of input.html"
+        }
+      ]
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "3 links. Each has an address.",
+          "where": "Whole page · input.html"
+        }
+      ]
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "nothing-to-check",
+      "summary": "No heading here names two or more things that appear below it."
+    },
+    {
+      "rule": "operand-order",
+      "status": "nothing-to-check",
+      "summary": "No formula is printed here beside its inputs."
+    },
+    {
+      "rule": "rendered-value",
+      "status": "failed",
+      "summary": "14 pieces of text. 5 show a code value instead of a real one."
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

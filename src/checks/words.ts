@@ -145,6 +145,9 @@ export const WORDS = {
     key: (key: string) => `A raw translation key reached the screen: ${key}.`,
     keyConsequence: 'The reader sees the name of the words, not the words.',
     keyFix: 'add the missing translation, or fix the key the screen asks for.',
+    placeholder: (text: string) => `Placeholder text reached the screen: ${text}.`,
+    placeholderConsequence: 'The reader sees filler meant for the team, not the words.',
+    placeholderFix: 'write the real words, or remove the line.',
     leak: (word: string, what: string, text: string) =>
       `"${word}" is shown where a ${what} belongs${text === word ? '' : `: "${text}"`}.`,
     consequence: "The reader sees the code's word for a missing value, not the value.",

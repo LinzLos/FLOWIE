@@ -1,4 +1,4 @@
-// rendered-value as code: every value on screen is a real value, never the code's word for a missing one. Catches undefined, NaN, [object Object], Invalid Date, null, an unfilled template tag and a raw translation key that reached the screen.
+// rendered-value as code: every value on screen is a real value, never the code's word for a missing one. Catches undefined, NaN, [object Object], Invalid Date, null, an unfilled template tag (${name}, %s, {0}), placeholder copy (Lorem ipsum, TODO) and a raw translation key that reached the screen.
 import type { El } from '../page/read.js'
 import { codeFinding, type Check } from './check.js'
 import { keyFor } from './key.js'
@@ -12,8 +12,11 @@ const LEAKS: [string, string][] = [
   ['Invalid Date', 'date'],
 ]
 
-/** An unfilled template tag: {{name}}, {{ user.firstName }}. */
-const TEMPLATE = /\{\{\s*[\w.]+\s*\}\}/
+/** An unfilled template tag: {{name}}, {{ user.firstName }}, ${user.name}, a format string's %s, a numbered {0}. */
+const TEMPLATE = /\{\{\s*[\w.]+\s*\}\}|\$\{\s*[\w.]+\s*\}|(?<![\w%])%s(?![A-Za-z])|\{\d+\}/
+
+/** Placeholder copy: Lorem ipsum, and a TODO note in capitals. */
+const PLACEHOLDER = /\b[Ll]orem ipsum\b|\bTODO\b/
 
 /** A raw translation key: three or more parts joined by dots, each starting with a letter (invite.toast.success). */
 const KEY = /^[A-Za-z][\w-]*(?:\.[A-Za-z][\w-]*){2,}$/
@@ -63,6 +66,20 @@ export const renderedValue: Check = (page) => {
     const tag = TEMPLATE.exec(text)
     if (tag) {
       findings.push(said(WORDS.rendered.template(tag[0]), tag[0]))
+      continue
+    }
+    const filler = PLACEHOLDER.exec(text)
+    if (filler) {
+      findings.push(
+        codeFinding({
+          invariant: 'rendered-value',
+          location: WORDS.where(WORDS.rendered.name(text), el, page),
+          defect: WORDS.rendered.placeholder(filler[0]),
+          consequence: WORDS.rendered.placeholderConsequence,
+          fix: WORDS.rendered.placeholderFix,
+          key: keyFor(filler[0], text),
+        }),
+      )
       continue
     }
     // "null" is a word in a sentence ("a null result"); it is a leak only when it is all there is.

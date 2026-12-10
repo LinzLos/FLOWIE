@@ -25,13 +25,14 @@ first and emit to it.
 
 - Commit messages carry **no** AI-attribution trailer (no `Co-Authored-By`, no "Generated with").
 - Versions are immutable snapshots; changes ship as a new version + CHANGELOG entry.
-- Run `scripts/check_parity.sh` before cutting a release (the `.xml` and `.txt` must match).
+- The script is checked by `npm run check` (`test/script.test.mjs`): the `.xml` and `.txt` match, it is
+  well-formed XML, and it names the same rules as `src/report/rules.ts`.
 
 ## Releasing flowie-check
 
 AI tools change fast, so the commands FLOWIE names go stale. Check them at every release.
 
-1. `scripts/check_parity.sh` and `npm run check` pass.
+1. `npm run check` passes (it includes the script checks).
 2. **AI tool commands.** Run each tool's own `--help` and confirm the read-only command still works as
    written in both places: the README ("Add your AI agent's review") and `operator/SECURITY.md`. (The
    `--help` text in `src/cli.ts` names no tool; it links to the README, so check that link still works.)

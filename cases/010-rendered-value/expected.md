@@ -43,6 +43,10 @@ leave the Help section alone.
 
 ## Invariant this case defends
 
+Defends: rendered-value
+
+Motivated by: `invite.toast.success` (held by case 011)
+
 ```
 rendered-value: every value on screen is a value, never the code's word for a missing one
 ```
@@ -63,7 +67,8 @@ rendered-value: every value on screen is a value, never the code's word for a mi
 3. **Can code find it?** Yes, with no pairing needed: a scan of the rendered
    page's elements. A code rule, with the limit above stated. Raw translation
    keys (`invite.toast.success`, which a dogfood app really showed) wait for a
-   second slice: they look like `example.com` or `report.json`.
+   second slice: they look like `example.com` or `report.json`. That slice is
+   case 011.
 
 Designed trap: the Help section holds every flagged word inside `<code>` and
 `<pre>`, so a rule that greps text without reading elements fails this case.

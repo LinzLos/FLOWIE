@@ -5,6 +5,32 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
+## flowie-check [0.2.1] — 2026-12-10
+
+- `rendered-value` now catches the miss it was made for: a raw translation
+  key on screen (`invite.toast.success`). A key is three or more parts joined
+  by dots, each starting with a letter, in a short piece of text, not ending
+  in a file type or web domain. Web addresses, file names, versions and
+  emails are left alone; a two-part key is not caught. 0.2.0 shipped the rule
+  without catching it. Regression case `011-raw-translation-key` holds it.
+- The family sweep: `rendered-value` also catches the rest of the leaks
+  agreed in the 2026-12-10 audit and their siblings: template tags
+  `${name}`, `{name}`, `{0}`, `%s`, `%d` and `%@`, and placeholder copy
+  (Lorem ipsum; `TODO`, `FIXME` in capitals), in text of any length.
+  Percentages, prices, "to-do" and `TBD` are left alone: `TBD` can be the
+  real value, a date not yet set. Regression case
+  `012-placeholder-leaks` holds them.
+- Script v2.12: `rendered-value` names its whole family, matching the code
+  checks. The script and the code now move in lockstep: what
+  `rendered-value` catches is one list in its check (`FAMILY`), which the
+  check runs from and `src/report/rules.ts` reads, and `npm run check`
+  fails if the current script doesn't name every item. A release that changes what code catches ships a
+  matching script version with it.
+- Every case now says what motivated it (`Motivated by:`). When the miss is
+  text that reached a screen, a case must hold it and a code rule must catch
+  it there, or `npm run check` fails. A rule can no longer ship without
+  catching its own miss.
+
 ## flowie-check [0.2.0] — 2026-12-10
 
 - A seventh code rule, `rendered-value`: every value on screen is a real

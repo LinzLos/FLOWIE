@@ -124,7 +124,8 @@ Every problem code finds is an error.
 Limits:
 
 - Only short text (up to four words) is checked for `undefined`, `NaN`, `Invalid Date` and `[object Object]`, and `null` only when it is all the text, so a sentence about code is left alone. Text inside `<code>` and `<pre>` is never checked.
-- A raw translation key shown as text (`invite.toast.success`) is not caught yet.
+- Template tags (`{{name}}`, `${name}`, `{name}`, `{0}`, `%s`, `%d`, `%@`) and placeholder copy (Lorem ipsum; `TODO`, `FIXME` in capitals) are caught in text of any length. `TBD` is not: it can be the real value, a date not yet set.
+- A raw translation key is caught when it has three or more parts joined by dots, each starting with a letter, and does not end in a file type or web domain: `invite.toast.success` is caught, a two-part key such as `common.save` is not.
 
 ## `value-parity`
 

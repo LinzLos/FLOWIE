@@ -2,18 +2,21 @@
 // Run with `npm test` (after a build). To accept a deliberate change: UPDATE=1 npm test, then read the diff before committing.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { checkFile, checkFiles } from '../dist/checks/run.js'
+import { checkFile, checkFiles, codeChecks } from '../dist/checks/run.js'
 import { renderReport } from '../dist/report/render.js'
+import { RULES } from '../dist/report/rules.js'
 
 const PAGES = {
   'case-004-label-parity': 'cases/004-label-parity/input.html',
   'case-005-count-parity': 'cases/005-count-parity/input.html',
   'case-008-enumeration-order': 'cases/008-enumeration-order/input.html',
   'case-010-rendered-value': 'cases/010-rendered-value/input.html',
+  'case-011-raw-translation-key': 'cases/011-raw-translation-key/input.html',
+  'case-012-placeholder-leaks': 'cases/012-placeholder-leaks/input.html',
   'menu-order': 'examples/pages/menu-order.html',
   'empty-links': 'examples/pages/empty-links.html',
   'rendered-as-file': 'examples/pages/rendered.html',
@@ -47,6 +50,89 @@ for (const [name, page] of Object.entries(PAGES)) {
     // The report never prints its own missing values. A page that shows those words on purpose (case 010) quotes them.
     if (!/undefined|\[object Object\]/.test(readFileSync(page, 'utf8')))
       assert.doesNotMatch(html, /undefined|\[object Object\]/)
+  })
+}
+
+test('case 011: three raw translation keys are caught, and look-alikes are left alone', () => {
+  const page = PAGES['case-011-raw-translation-key']
+  const report = checkFile(page, page, WHEN)
+  assert.deepEqual(
+    report.findings.map((finding) => [finding.invariant, finding.defect]),
+    [
+      ['rendered-value', 'A raw translation key reached the screen: invite.toast.success.'],
+      [
+        'rendered-value',
+        'A raw translation key reached the screen: settings.members.invite_button.',
+      ],
+      ['rendered-value', 'A raw translation key reached the screen: members.empty.title.'],
+    ],
+  )
+})
+
+test('case 012: nine placeholders are caught, and look-alikes and a real TBD are left alone', () => {
+  const page = PAGES['case-012-placeholder-leaks']
+  const report = checkFile(page, page, WHEN)
+  assert.deepEqual(
+    report.findings.map((finding) => [finding.invariant, finding.defect]),
+    [
+      ['rendered-value', 'An unfilled template tag reached the screen: ${user.name}.'],
+      ['rendered-value', 'An unfilled template tag reached the screen: %s.'],
+      ['rendered-value', 'An unfilled template tag reached the screen: {0}.'],
+      ['rendered-value', 'An unfilled template tag reached the screen: {name}.'],
+      ['rendered-value', 'An unfilled template tag reached the screen: %d.'],
+      ['rendered-value', 'An unfilled template tag reached the screen: %@.'],
+      ['rendered-value', 'Placeholder text reached the screen: Lorem ipsum.'],
+      ['rendered-value', 'Placeholder text reached the screen: TODO.'],
+      ['rendered-value', 'Placeholder text reached the screen: FIXME.'],
+    ],
+  )
+})
+
+// Each rule's list of what code catches is true: code flags every item, alone on a page.
+for (const rule of RULES.filter((rule) => rule.catches)) {
+  test(`${rule.name}: code catches everything its list says it does`, () => {
+    const folder = mkdtempSync(join(tmpdir(), 'flowie-catches-'))
+    for (const text of rule.catches) {
+      const page = join(folder, 'page.html')
+      writeFileSync(page, `<!doctype html><title>Page</title><main><p>${text}</p></main>`)
+      const caught = checkFile(page, page, WHEN).findings.some(
+        (finding) => finding.invariant === rule.name,
+      )
+      assert.ok(
+        caught,
+        `src/report/rules.ts says ${rule.name} catches "${text}", but code does not`,
+      )
+    }
+  })
+}
+
+// A rule is not done until it catches the miss it was made for. Every case says what motivated it. When the miss is text that reached a screen, it is quoted in backticks: a case must hold it, and a code rule must catch it there.
+for (const folder of readdirSync('cases').filter((name) => /^\d{3}-/.test(name))) {
+  test(`case ${folder}: holds its motivating miss, and code catches it`, () => {
+    const expected = readFileSync(`cases/${folder}/expected.md`, 'utf8')
+    const line = /^Motivated by: (.+)$/m.exec(expected)
+    assert.ok(line, `cases/${folder}/expected.md needs a "Motivated by:" line (or "none recorded")`)
+    const miss = /`([^`]+)`/.exec(line[1])?.[1]
+    if (!miss) return
+    const held = /\(held by case (\d{3})\)/.exec(line[1])?.[1]
+    const holder = held ? readdirSync('cases').find((name) => name.startsWith(`${held}-`)) : folder
+    assert.ok(holder, `case ${held} does not exist`)
+    const input = readdirSync(`cases/${holder}`).find((name) => /^input\.(html|md)$/.test(name))
+    assert.ok(input, `cases/${holder} has no text input to hold "${miss}"`)
+    const page = `cases/${holder}/${input}`
+    assert.ok(readFileSync(page, 'utf8').includes(miss), `${page} does not hold "${miss}"`)
+    const rules = /^Defends: (.+)$/m
+      .exec(expected)[1]
+      .split(',')
+      .map((name) => name.trim())
+    if (!input.endsWith('.html') || !rules.some(codeChecks)) return
+    const caught = checkFile(page, page, WHEN).findings.some(
+      (finding) => rules.includes(finding.invariant) && finding.defect.includes(miss),
+    )
+    assert.ok(
+      caught,
+      `code does not catch "${miss}" in ${page}, the miss ${rules.join(', ')} was made for`,
+    )
   })
 }
 

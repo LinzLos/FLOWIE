@@ -31,6 +31,10 @@ the scrolling content**, roughly:
 
 ## Invariant this case defends
 
+Defends: indexed-order
+
+Motivated by: none recorded
+
 ```
 nav.order === content.order
 ```

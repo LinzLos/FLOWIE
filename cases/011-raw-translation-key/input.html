@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- A made-up members page where three translations never arrived and the screen shows their keys, beside a domain, a file name, a version and an email that only look like keys. -->
+<meta charset="utf-8">
+<title>Pantry · Members</title>
+<main>
+  <h1>Members</h1>
+  <nav aria-label="Members">
+    <a href="#people">People</a>
+    <a href="#invites">Invites</a>
+    <a href="#help">Help</a>
+  </nav>
+
+  <div class="toast" role="status">invite.toast.success</div>
+
+  <section id="people">
+    <h2>People</h2>
+    <table>
+      <tr><th>Name</th><th>Email</th></tr>
+      <tr><td>Ada</td><td>ada.lovelace@pantry.example.com</td></tr>
+    </table>
+    <button type="button">settings.members.invite_button</button>
+  </section>
+
+  <section id="invites">
+    <h2>Invites</h2>
+    <p class="empty">members.empty.title</p>
+    <p>Export: <a href="/export">members.2026.csv</a></p>
+  </section>
+
+  <section id="help">
+    <h2>Help</h2>
+    <p>Read the guide at docs.pantry.example.com.</p>
+    <p>Version v2.11.0</p>
+    <p>A translation key such as <code>invite.toast.success</code> names the words; the screen shows the words, never the key.</p>
+  </section>
+</main>

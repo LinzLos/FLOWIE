@@ -116,3 +116,28 @@ test('the script and the tool name the same rules, each once', () => {
     'every rule in src/report/rules.ts is in the script, and the reverse',
   )
 })
+
+/** The script's words for one rule: the text of its <invariant> block. */
+function invariantText(text, name) {
+  const block = new RegExp(`<invariant\\s+name="${name}"[^>]*>([\\s\\S]*?)</invariant>`).exec(text)
+  return block?.[1]
+}
+
+/** What a rule's list says code catches that the script does not name. */
+const unnamed = (text, rule) =>
+  rule.catches.filter((item) => !invariantText(text, rule.name)?.includes(item))
+
+test('the lockstep check can see a catch the script does not name', () => {
+  const rule = { name: 'r', catches: ['NaN', 'TODO'] }
+  assert.deepEqual(unnamed('<invariant name="r">Shows NaN.</invariant>', rule), ['TODO'])
+  assert.deepEqual(unnamed('<invariant name="r">Shows NaN or TODO.</invariant>', rule), [])
+})
+
+test('the script names everything code catches, so the AI review and the code checks move in lockstep', () => {
+  for (const rule of RULES.filter((rule) => rule.catches))
+    assert.deepEqual(
+      unnamed(xml, rule),
+      [],
+      `${rule.name} catches these in code, but ${manifest.script.xml} does not name them: ship a new script version in the same release`,
+    )
+})

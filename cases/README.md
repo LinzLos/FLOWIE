@@ -12,6 +12,16 @@ NNN-short-slug/
   expected.md   What FLOWIE SHOULD surface for this input.
 ```
 
+`expected.md` carries two machine-read lines:
+
+- `Defends: <rule>` — the rule this case defends.
+- `Motivated by: <the miss>` — what made this case. When the miss is text that
+  reached a screen, quote it in backticks (`` `invite.toast.success` ``): a case
+  must hold that text, and if the rule is checked by code, code must catch it
+  there, or `npm run check` fails. Another case may hold it:
+  `` `invite.toast.success` (held by case 011) ``. Otherwise describe it, or
+  write `none recorded`.
+
 ## How to run a case
 
 1. Feed `input.*` to FLOWIE (the current version in `manifest.json`).
@@ -37,6 +47,8 @@ Track each version's hit rate as cases accumulate.
 | 008-enumeration-order | — | — | — | caught | caught | caught |
 | 009-sentence-order | — | — | — | — | — | caught |
 | 010-rendered-value | — | — | — | — | — | caught |
+| 011-raw-translation-key | — | — | — | — | — | — |
+| 012-placeholder-leaks | — | — | — | — | — | — |
 
 > v2.11 was scored on 2026-12-09 from blind runs, the same way as v2.9 and
 > v2.10: each run saw only the script, the report contract and the case input,

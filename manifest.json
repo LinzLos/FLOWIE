@@ -1,10 +1,10 @@
 {
   "tool": "FLOWIE",
   "description": "Structured, LLM-native script for exploring, critiquing, and improving UX flows.",
-  "current_version": "2.11",
+  "current_version": "2.12",
   "script": {
-    "xml": "scripts/versions/v2.11/flowie_v2.11.xml",
-    "txt": "scripts/versions/v2.11/flowie_v2.11.txt"
+    "xml": "scripts/versions/v2.12/flowie_v2.12.xml",
+    "txt": "scripts/versions/v2.12/flowie_v2.12.txt"
   },
   "report_contract": "REPORT-CONTRACT.md",
   "versions_dir": "scripts/versions"

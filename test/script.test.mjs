@@ -128,9 +128,9 @@ const unnamed = (text, rule) =>
   rule.catches.filter((item) => !invariantText(text, rule.name)?.includes(item))
 
 test('the lockstep check can see a catch the script does not name', () => {
-  const rule = { name: 'r', catches: ['NaN', 'TBD'] }
-  assert.deepEqual(unnamed('<invariant name="r">Shows NaN.</invariant>', rule), ['TBD'])
-  assert.deepEqual(unnamed('<invariant name="r">Shows NaN or TBD.</invariant>', rule), [])
+  const rule = { name: 'r', catches: ['NaN', 'TODO'] }
+  assert.deepEqual(unnamed('<invariant name="r">Shows NaN.</invariant>', rule), ['TODO'])
+  assert.deepEqual(unnamed('<invariant name="r">Shows NaN or TODO.</invariant>', rule), [])
 })
 
 test('the script names everything code catches, so the AI review and the code checks move in lockstep', () => {

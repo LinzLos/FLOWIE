@@ -8,11 +8,11 @@
   "timestamp": "",
   "engine": "code",
   "tool_version": "",
-  "invariant_failures": 10,
+  "invariant_failures": 9,
   "counts": {
     "critical": 0,
     "high": 0,
-    "medium": 10,
+    "medium": 9,
     "low": 0
   },
   "findings": [
@@ -132,19 +132,6 @@
       "verified": true,
       "fix": "write the real words, or remove the line.",
       "key": "FIXME → FIXME: real tax rate"
-    },
-    {
-      "id": "F10",
-      "invariant": "rendered-value",
-      "kind": "deterministic",
-      "severity": "medium",
-      "location": "\"Next price change: TBD\" · line 29 of input.html",
-      "defect": "Placeholder text reached the screen: TBD.",
-      "consequence": "The reader sees filler meant for the team, not the words.",
-      "source": "flowie",
-      "verified": true,
-      "fix": "write the real words, or remove the line.",
-      "key": "TBD → Next price change: TBD"
     }
   ],
   "coverage": "Read 1 file: input.html. Found 1 menu or tab strip, 3 links and 4 headings.",
@@ -205,7 +192,7 @@
     {
       "rule": "rendered-value",
       "status": "failed",
-      "summary": "19 pieces of text. 10 show a code value instead of a real one."
+      "summary": "19 pieces of text. 9 show a code value instead of a real one."
     },
     {
       "rule": "value-parity",

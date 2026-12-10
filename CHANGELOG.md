@@ -16,9 +16,9 @@ tagged `flowie-check-v…`.
 - The family sweep: `rendered-value` also catches the rest of the leaks
   agreed in the 2026-12-10 audit and their siblings: template tags
   `${name}`, `{name}`, `{0}`, `%s`, `%d` and `%@`, and placeholder copy
-  (Lorem ipsum; `TODO`, `FIXME`, `TBD` in capitals), in text of any length.
-  Percentages, prices and "to-do" are left alone; a `TBD` shown on purpose
-  is flagged too. Regression case
+  (Lorem ipsum; `TODO`, `FIXME` in capitals), in text of any length.
+  Percentages, prices, "to-do" and `TBD` are left alone: `TBD` can be the
+  real value, a date not yet set. Regression case
   `012-placeholder-leaks` holds them.
 - Script v2.12: `rendered-value` names its whole family, matching the code
   checks. The script and the code now move in lockstep: each code rule

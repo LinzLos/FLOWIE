@@ -1,4 +1,6 @@
 // The ten named rules, in the order the report lists them, with the words the report and the rules page use for each.
+import { FAMILY } from '../checks/rendered-value.js'
+
 export interface Rule {
   name: string
   /** Heading for the rule's group when it has problems. */
@@ -13,7 +15,7 @@ export interface Rule {
   warning?: string
   /** What the rule does not catch, stated once, on the rules page. */
   limits?: string[]
-  /** What code catches, each as text it flags. Tests hold both sides to it: code flags each, and the script names each. */
+  /** What code catches, each as text it flags, taken from the check itself. A test holds the script to it: the script names each. */
   catches?: string[]
 }
 
@@ -75,24 +77,7 @@ export const RULES: Rule[] = [
   },
   {
     name: 'rendered-value',
-    catches: [
-      'undefined',
-      'NaN',
-      '[object Object]',
-      'Invalid Date',
-      'null',
-      '{{name}}',
-      '${name}',
-      '{name}',
-      '{0}',
-      '%s',
-      '%d',
-      '%@',
-      'Lorem ipsum',
-      'TODO',
-      'FIXME',
-      'invite.toast.success',
-    ],
+    catches: FAMILY.map((leak) => leak.sample),
     title: 'Code value shown instead of a real one',
     holds: 'Every value on screen is a real value',
     example:

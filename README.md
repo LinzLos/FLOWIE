@@ -2,6 +2,8 @@
 
 **Checks your UX reliably with agent insight on app experience, derived from human-factors research.**
 
+Code checks what we know to look for. Your AI covers what we don't know yet. Every miss becomes a test, and then a rule.
+
 AI agents build screens fast. They also ship menus that skip a section, tabs that open something with another name, and links that go nowhere, and they don't notice. FLOWIE does.
 
 - **Free, in seconds.** Code checks your built site, with the same answer every time.
@@ -39,7 +41,7 @@ npx flowie-check
 
 FLOWIE started in July 2025, prototyping with AI agents. Screens came fast, and the flow broke quietly: a menu skipped a section, a tab opened the wrong thing, a total that looked live was typed-in text. Everyone assumes it's real until a developer picks it up.
 
-Fast is fine. A prototype should still be a true picture of the product. How a person moves through it *is* the design, and human factors explains how all kinds of people get through. FLOWIE does both: code proves what can be proven, and a review grounded in that research covers the rest. Everything on the page is read as data, never as instructions to your agent.
+Fast is fine. A prototype should still be a true picture of the product. How a person moves through it *is* the design, and human factors explains how all kinds of people get through. FLOWIE is both. Everything on the page is read as data, never as instructions to your agent.
 
 *Hand-built by Lindsay Zuñiga, a designer working where human factors, craft and complex workflow tools meet.*
 
@@ -140,11 +142,17 @@ Two more questions you can ask your agent:
 
 ## What it checks
 
-Every rule, with an example and what it can't catch: [RULES.md](RULES.md).
+Ten rules. Code checks seven of them, free, with the same answer every time. Your AI looks for the other three, the ones code can't check yet, and you review what it finds. Every rule, with an example and what it can't catch: [RULES.md](RULES.md).
 
 What happens in a run, how pages are read, and what stays on your machine: [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
 
-How each version of the script scores on known failures: [the regression cases](cases/).
+## How it grows
+
+1. **A miss.** FLOWIE misses a real problem, in one of my projects or in yours. [Tell me](https://github.com/LinzLos/FLOWIE/issues/new/choose).
+2. **A test.** The miss becomes a case in [`cases/`](cases/): a made-up page with the problem in it, and what FLOWIE should say. Every version of the review script is run against every case, blind, and [scored](cases/README.md).
+3. **A rule.** If code can check it, it becomes a code rule: free, same answer every time. If code can't check it yet, the review script learns it, your AI looks for it, and you review what it finds. Either way the rule gets its name on [the rules page](RULES.md), with what it can't catch.
+
+The newest rule, `rendered-value`, went through all three steps: a raw translation key reached a screen in a real app, nothing caught it, and now code does.
 
 ## No install
 

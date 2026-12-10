@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { checkFile, checkFiles, codeChecks } from '../dist/checks/run.js'
 import { renderReport } from '../dist/report/render.js'
+import { RULES } from '../dist/report/rules.js'
 
 const PAGES = {
   'case-004-label-parity': 'cases/004-label-parity/input.html',
@@ -87,6 +88,24 @@ test('case 012: ten placeholders are caught, and look-alikes are left alone', ()
     ],
   )
 })
+
+// Each rule's list of what code catches is true: code flags every item, alone on a page.
+for (const rule of RULES.filter((rule) => rule.catches)) {
+  test(`${rule.name}: code catches everything its list says it does`, () => {
+    const folder = mkdtempSync(join(tmpdir(), 'flowie-catches-'))
+    for (const text of rule.catches) {
+      const page = join(folder, 'page.html')
+      writeFileSync(page, `<!doctype html><title>Page</title><main><p>${text}</p></main>`)
+      const caught = checkFile(page, page, WHEN).findings.some(
+        (finding) => finding.invariant === rule.name,
+      )
+      assert.ok(
+        caught,
+        `src/report/rules.ts says ${rule.name} catches "${text}", but code does not`,
+      )
+    }
+  })
+}
 
 // A rule is not done until it catches the miss it was made for. Every case says what motivated it. When the miss is text that reached a screen, it is quoted in backticks: a case must hold it, and a code rule must catch it there.
 for (const folder of readdirSync('cases').filter((name) => /^\d{3}-/.test(name))) {

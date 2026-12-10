@@ -13,6 +13,8 @@ export interface Rule {
   warning?: string
   /** What the rule does not catch, stated once, on the rules page. */
   limits?: string[]
+  /** What code catches, each as text it flags. Tests hold both sides to it: code flags each, and the script names each. */
+  catches?: string[]
 }
 
 export const RULES: Rule[] = [
@@ -73,6 +75,25 @@ export const RULES: Rule[] = [
   },
   {
     name: 'rendered-value',
+    catches: [
+      'undefined',
+      'NaN',
+      '[object Object]',
+      'Invalid Date',
+      'null',
+      '{{name}}',
+      '${name}',
+      '{name}',
+      '{0}',
+      '%s',
+      '%d',
+      '%@',
+      'Lorem ipsum',
+      'TODO',
+      'FIXME',
+      'TBD',
+      'invite.toast.success',
+    ],
     title: 'Code value shown instead of a real one',
     holds: 'Every value on screen is a real value',
     example:

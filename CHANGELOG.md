@@ -20,6 +20,12 @@ tagged `flowie-check-v…`.
   Percentages, prices and "to-do" are left alone; a `TBD` shown on purpose
   is flagged too. Regression case
   `012-placeholder-leaks` holds them.
+- Script v2.12: `rendered-value` names its whole family, matching the code
+  checks. The script and the code now move in lockstep: each code rule
+  lists what it catches (`catches` in `src/report/rules.ts`), and
+  `npm run check` fails if code doesn't catch an item, or if the current
+  script doesn't name it. A release that changes what code catches ships a
+  matching script version with it.
 - Every case now says what motivated it (`Motivated by:`). When the miss is
   text that reached a screen, a case must hold it and a code rule must catch
   it there, or `npm run check` fails. A rule can no longer ship without

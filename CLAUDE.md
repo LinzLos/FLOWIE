@@ -26,7 +26,8 @@ first and emit to it.
 - Commit messages carry **no** AI-attribution trailer (no `Co-Authored-By`, no "Generated with").
 - Versions are immutable snapshots; changes ship as a new version + CHANGELOG entry.
 - The script is checked by `npm run check` (`test/script.test.mjs`): the `.xml` and `.txt` match, it is
-  well-formed XML, and it names the same rules as `src/report/rules.ts`.
+  well-formed XML, it names the same rules as `src/report/rules.ts`, and it names everything each rule's
+  `catches` list says code catches. Script and code move in lockstep: one release changes both.
 
 ## Releasing flowie-check
 

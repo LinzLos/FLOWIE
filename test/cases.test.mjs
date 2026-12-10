@@ -241,14 +241,19 @@ test('a sign-in page passes, but says only the sign-in page was read', () => {
   assert.match(report.coverage, /This is a sign-in page, so FLOWIE read the sign-in page only/)
   const html = renderReport(report)
   assert.match(html, /Passed, but only a sign-in page was read/)
-  assert.match(html, /npx flowie-check &lt;source folder&gt; --review/)
+  assert.match(html, /folder with their code \(src, app, pages…\), using an AI that can read files/)
+  assert.match(html, /npx flowie-check &lt;folder&gt; --review/)
   assert.doesNotMatch(html, /npx flowie-check test\/pages\/sign-in\.html --review/)
 
   const out = mkdtempSync(join(tmpdir(), 'flowie-sign-in-'))
   const run = spawnSync('node', ['dist/cli.js', page, '--out', out], { encoding: 'utf8' })
   assert.equal(run.status, 0, 'a sign-in page may be what the person meant to check')
   assert.match(run.stdout, /! This is a sign-in page\. FLOWIE read this page only/)
-  assert.match(run.stdout, /npx flowie-check <source folder> --review/)
+  assert.match(
+    run.stdout,
+    /folder with their code \(src, app, pages…\), using an AI that can read files/,
+  )
+  assert.match(run.stdout, /npx flowie-check <folder> --review/)
   assert.match(run.stdout, /! Passed, but only a sign-in page was read/)
   assert.doesNotMatch(
     run.stdout,

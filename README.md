@@ -61,7 +61,7 @@ With nothing named, FLOWIE looks for your built site in `dist/`, `build/` or `ou
 | A built site in `dist/`, `build/` or `out/` | `npx flowie-check` | Code |
 | A built site in another folder (`public/`, `_site/`) | `npx flowie-check public/` | Code |
 | A site that runs as a server | Start it, then `npx flowie-check http://localhost:3000` | Code |
-| An app with a sign-in | Its address for the sign-in page; `npx flowie-check src/ --review` for the screens behind it | Code, then your AI |
+| An app with a sign-in | Its address for the sign-in page; `npx flowie-check <folder> --review` on the folder with the screens' code (`src`, `app`, `pages`…), with an AI that can read files | Code, then your AI |
 | A screenshot, a sketch or a written idea | `npx flowie-check flow.png --review` | Your AI |
 
 Code checks any page it can open, the same way every time. Behind a sign-in, or before anything is built, your AI reads the source, the screenshot or the idea instead. FLOWIE says when the page it read is a sign-in page, so a pass is never mistaken for a pass on the whole app.

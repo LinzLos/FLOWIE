@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- A made-up team dashboard where four values never arrived, and one page about code that shows the same words on purpose. -->
+<meta charset="utf-8">
+<title>Pantry · Team</title>
+<main>
+  <h1>Team</h1>
+  <nav aria-label="Team">
+    <a href="#members">Members</a>
+    <a href="#usage">Usage</a>
+    <a href="#help">Help</a>
+  </nav>
+
+  <section id="members">
+    <h2>Members</h2>
+    <p class="welcome">Welcome back, {{user.firstName}}.</p>
+    <table>
+      <tr><th>Name</th><th>Role</th><th>Last seen</th></tr>
+      <tr><td>Ada</td><td>Owner</td><td>Today</td></tr>
+      <tr><td>Sam</td><td>undefined</td><td>Invalid Date</td></tr>
+    </table>
+  </section>
+
+  <section id="usage">
+    <h2>Usage</h2>
+    <p>Storage used: <strong>NaN GB</strong> of 10 GB.</p>
+    <p>Plan: <span class="plan">[object Object]</span></p>
+    <p>Members: <strong>2</strong> of 5 seats.</p>
+  </section>
+
+  <section id="help">
+    <h2>Help</h2>
+    <p>In JavaScript, a missing value is <code>undefined</code>, and <code>NaN</code> means "not a number". Neither should ever reach a screen.</p>
+    <pre>const plan = {{ plan }}  // a template tag, shown here on purpose</pre>
+  </section>
+</main>

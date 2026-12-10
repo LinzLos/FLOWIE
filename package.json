@@ -1,7 +1,7 @@
 {
   "name": "flowie-check",
   "version": "0.1.5",
-  "description": "FLOWIE: checks that the parts of a web page agree with each other.",
+  "description": "Checks that the parts of a web page agree with each other. Code checks what we know to look for; your AI covers what we don't know yet.",
   "type": "module",
   "bin": {
     "flowie-check": "dist/cli.js"

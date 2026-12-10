@@ -30,6 +30,8 @@ problem**: one state transition is driven by more than one control, roughly:
 
 ## Invariant this case defends
 
+Defends: single-affordance
+
 ```
 single-affordance: |controls(transition)| === 1
 ```

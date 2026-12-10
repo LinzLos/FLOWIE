@@ -38,6 +38,8 @@ sentence rather than a heading, and leave the matching pair above it alone.
 
 ## Invariant this case defends
 
+Defends: enumeration-order
+
 `enumeration-order` (v2.9), whose `applies-to` already lists **summary
 sentence**. Case 008 defends it on a heading ("Inflow vs. Outflow"); this case
 defends it where the list sits mid-sentence, in plain prose with commas and an

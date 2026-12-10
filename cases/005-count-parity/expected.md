@@ -31,6 +31,8 @@ content:
 
 ## Invariant this case defends
 
+Defends: count-parity
+
 ```
 count-parity: entries on the control side === reachable targets; 6 nav items ⇒ 6 sections
 ```

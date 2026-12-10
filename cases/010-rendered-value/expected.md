@@ -43,6 +43,8 @@ leave the Help section alone.
 
 ## Invariant this case defends
 
+Defends: rendered-value
+
 ```
 rendered-value: every value on screen is a value, never the code's word for a missing one
 ```

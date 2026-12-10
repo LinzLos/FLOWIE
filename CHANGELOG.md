@@ -5,7 +5,7 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
-## flowie-check Unreleased
+## flowie-check [0.2.0] — 2026-12-10
 
 - A seventh code rule, `rendered-value`: every value on screen is a real
   value, never the code's word for a missing one. `undefined`, `NaN`,
@@ -20,6 +20,10 @@ tagged `flowie-check-v…`.
   "Only the text was checked: no menus, links or headings here." It used to
   be "nothing to check" and exit 2. A page with nothing readable at all is
   still nothing to check.
+- The README says what FLOWIE is in three lines (code checks what we know
+  to look for; your AI covers what we don't know yet; every miss becomes a
+  test, and then a rule) and how it grows, from a miss to a case to a rule.
+  The npm description carries the first two lines.
 - The sign-in hint says which folder to point the AI review at (the one with
   the screens' code: `src`, `app`, `pages`…) and that the AI must be able to
   read files; the README no longer shows `src/` as if it were a rule.

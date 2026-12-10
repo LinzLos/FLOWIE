@@ -139,6 +139,19 @@ export const WORDS = {
       `"${formula}": ${first} is shown before ${second}.`,
   },
 
+  rendered: {
+    name: (text: string) => `"${text.length > 40 ? `${text.slice(0, 40)}…` : text}"`,
+    template: (tag: string) => `An unfilled template tag reached the screen: ${tag}.`,
+    leak: (word: string, what: string, text: string) =>
+      `"${word}" is shown where a ${what} belongs${text === word ? '' : `: "${text}"`}.`,
+    consequence: "The reader sees the code's word for a missing value, not the value.",
+    fix: 'find why the value never arrived, then show the value, or say plainly that there is none.',
+    none: 'No text here.',
+    failed: (pieces: number, leaks: number) =>
+      `${pieces} ${pieces === 1 ? 'piece' : 'pieces'} of text. ${leaks === 1 ? '1 shows' : `${leaks} show`} a code value instead of a real one.`,
+    passed: (pieces: number) =>
+      `${pieces} ${pieces === 1 ? 'piece' : 'pieces'} of text. Each shows a real value, never a code value.`,
+  },
   links: {
     name: (label: string) => (label ? `"${label}" link` : 'Link'),
     noAddress: (label: string) => `${WORDS.links.name(label)} has no address.`,

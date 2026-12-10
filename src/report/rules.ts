@@ -1,4 +1,4 @@
-// The nine named rules, in the order the report lists them, with the words the report and the rules page use for each.
+// The ten named rules, in the order the report lists them, with the words the report and the rules page use for each.
 export interface Rule {
   name: string
   /** Heading for the rule's group when it has problems. */
@@ -70,6 +70,17 @@ export const RULES: Rule[] = [
     holds: 'Calculation inputs read in order',
     example: 'A card shows Out, then In, beside "Net = In − Out".',
     limits: ['Code checks only a printed subtraction formula. Anything else needs the AI review.'],
+  },
+  {
+    name: 'rendered-value',
+    title: 'Code value shown instead of a real one',
+    holds: 'Every value on screen is a real value',
+    example:
+      'A role reads "undefined", a card reads "NaN GB", a greeting reads "Welcome back, {{user.firstName}}."',
+    limits: [
+      'Only short text (up to four words) is checked for `undefined`, `NaN`, `Invalid Date` and `[object Object]`, and `null` only when it is all the text, so a sentence about code is left alone. Text inside `<code>` and `<pre>` is never checked.',
+      'A raw translation key shown as text (`invite.toast.success`) is not caught yet.',
+    ],
   },
   {
     name: 'value-parity',

@@ -93,6 +93,16 @@
       "summary": "No formula is printed here beside its inputs."
     },
     {
+      "rule": "rendered-value",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "13 pieces of text. Each shows a real value, never a code value.",
+          "where": "Whole page · input.html"
+        }
+      ]
+    },
+    {
       "rule": "value-parity",
       "status": "not-checked"
     },

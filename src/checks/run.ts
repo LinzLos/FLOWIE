@@ -9,6 +9,7 @@ import { findGroups, type Group } from './groups.js'
 import { indexedOrder } from './indexed-order.js'
 import { labelParity } from './label-parity.js'
 import { operandOrder } from './operand-order.js'
+import { renderedValue } from './rendered-value.js'
 import { readUrl } from '../page/browser.js'
 import { find, serveFolder } from '../page/serve.js'
 import { HEADINGS, descendants, parsePage, type El, type Page } from '../page/read.js'
@@ -27,6 +28,7 @@ const CHECKS: Record<string, Check> = {
   'control-has-effect': controlHasEffect,
   'enumeration-order': enumerationOrder,
   'operand-order': operandOrder,
+  'rendered-value': renderedValue,
 }
 
 /** The rules code checks, for the rules page. */

@@ -14,6 +14,7 @@ import {
   nowChanged,
   onlySignIn,
   RANK,
+  onlyText,
 } from './verdict.js'
 
 /** Lists longer than this show the first few and a "Show all" button. */
@@ -369,10 +370,10 @@ function codeSection(
   if (report.coverage && !modelRan(report))
     items.push(
       group(
-        false,
+        onlyText(report),
         COPY.groupRead,
         undefined,
-        `<div class="report-line"><span>${escapeHtml(report.coverage)}</span></div>`,
+        `${onlyText(report) ? `<div class="report-line"><span>${escapeHtml(COPY.onlyText)}</span></div>\n          ` : ''}<div class="report-line"><span>${escapeHtml(report.coverage)}</span></div>`,
         'muted',
       ),
     )

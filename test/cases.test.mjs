@@ -13,6 +13,7 @@ const PAGES = {
   'case-004-label-parity': 'cases/004-label-parity/input.html',
   'case-005-count-parity': 'cases/005-count-parity/input.html',
   'case-008-enumeration-order': 'cases/008-enumeration-order/input.html',
+  'case-010-rendered-value': 'cases/010-rendered-value/input.html',
   'menu-order': 'examples/pages/menu-order.html',
   'empty-links': 'examples/pages/empty-links.html',
   'rendered-as-file': 'examples/pages/rendered.html',
@@ -43,7 +44,9 @@ for (const [name, page] of Object.entries(PAGES)) {
   test(`${name}: the report page renders and escapes what it shows`, () => {
     const html = renderReport(checkFile(page, page, WHEN))
     assert.match(html, /<main class="report-page">/)
-    assert.doesNotMatch(html, /undefined|\[object Object\]/)
+    // The report never prints its own missing values. A page that shows those words on purpose (case 010) quotes them.
+    if (!/undefined|\[object Object\]/.test(readFileSync(page, 'utf8')))
+      assert.doesNotMatch(html, /undefined|\[object Object\]/)
   })
 }
 
@@ -207,7 +210,7 @@ test('warnings alone pass, are said in the verdict, and fail only with --strict'
   const plain = run()
   assert.equal(plain.status, 0)
   assert.match(plain.stdout, /! Passed with 1 warning/)
-  assert.match(plain.stdout, /Rules: 1 with warnings · 3 passed/)
+  assert.match(plain.stdout, /Rules: 1 with warnings · 4 passed/)
   const strict = run('--strict')
   assert.equal(strict.status, 1)
   assert.match(strict.stdout, /Failed: 1 warning, and --strict makes warnings fail/)
@@ -307,6 +310,43 @@ test('an email box that is not a sign-in is never called one', () => {
      <form action="/login"><button>Sign in with Google</button></form>`,
   )
   assert.equal(checkFile(other.page, other.page, WHEN).sign_in, undefined)
+})
+
+test('rendered-value: a value that never arrived is caught, and a page about code is left alone', () => {
+  const page = 'cases/010-rendered-value/input.html'
+  const report = checkFile(page, page, WHEN)
+  const found = report.findings.filter((finding) => finding.invariant === 'rendered-value')
+  assert.deepEqual(
+    found.map((finding) => finding.defect),
+    [
+      'An unfilled template tag reached the screen: {{user.firstName}}.',
+      '"undefined" is shown where a value belongs.',
+      '"Invalid Date" is shown where a date belongs.',
+      '"NaN" is shown where a number belongs: "NaN GB".',
+      '"[object Object]" is shown where a value belongs.',
+    ],
+  )
+  // Every finding is an error, placed by its element and line.
+  assert.ok(found.every((finding) => finding.severity === 'medium'))
+  assert.match(found[0].location, /line 15/)
+  // The Help section shows the same words on purpose, inside <code> and <pre>.
+  assert.ok(!found.some((finding) => /JavaScript|a template tag, shown/.test(finding.defect)))
+  assert.equal(report.checks.find((check) => check.rule === 'rendered-value').status, 'failed')
+})
+
+test('rendered-value: a clean page passes, and "null" in a sentence is a word, not a leak', () => {
+  const { page } = pageFrom(
+    '<h2>Terms</h2><p>A null result is still a result.</p><span>null</span><p>Count: <b>0</b></p>',
+  )
+  const report = checkFile(page, page, WHEN)
+  const found = report.findings.filter((finding) => finding.invariant === 'rendered-value')
+  assert.deepEqual(
+    found.map((finding) => finding.defect),
+    ['"null" is shown where a value belongs.'],
+  )
+  const clean = pageFrom('<h2>Plans</h2><p>Storage used: <b>2 GB</b> of 10 GB.</p>')
+  const passed = checkFile(clean.page, clean.page, WHEN)
+  assert.equal(passed.checks.find((check) => check.rule === 'rendered-value').status, 'passed')
 })
 
 test('every rule reads an in-page link the same way: "#top", <a name> markers and encoded names', () => {

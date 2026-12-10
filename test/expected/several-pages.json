@@ -132,6 +132,20 @@
       "summary": "Nothing on these pages for this rule to check."
     },
     {
+      "rule": "rendered-value",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "12 pieces of text. Each shows a real value, never a code value.",
+          "where": "Whole page · examples/pages/menu-order.html"
+        },
+        {
+          "what": "11 pieces of text. Each shows a real value, never a code value.",
+          "where": "Whole page · examples/pages/empty-links.html"
+        }
+      ]
+    },
+    {
       "rule": "value-parity",
       "status": "not-checked"
     },

@@ -205,6 +205,7 @@ export const COPY = {
     pages <= 1
       ? 'This is a sign-in page. FLOWIE read this page only, not what is behind the sign-in.'
       : `${signIn} of ${pages} pages are sign-in pages. FLOWIE read those pages only, not what is behind the sign-in.`,
+  onlyText: 'Only the text was checked: no menus, links or headings here.',
   signInHint: 'To review the screens behind it, point the AI review at your source folder:',
   signInCommand: 'npx flowie-check <source folder> --review',
   verdictPassedWarnings: (warnings: number) =>

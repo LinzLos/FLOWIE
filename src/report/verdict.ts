@@ -9,6 +9,14 @@ export function nothingChecked(report: Report): boolean {
   return ran.length > 0 && ran.every((result) => result.status === 'nothing-to-check')
 }
 
+/** True when the only rule with anything to check was rendered-value: the page is words alone, with no menu, link or listing heading. */
+export function onlyText(report: Report): boolean {
+  const ran = (report.checks ?? []).filter(
+    (result) => result.status !== 'not-checked' && result.status !== 'nothing-to-check',
+  )
+  return ran.length > 0 && ran.every((result) => result.rule === 'rendered-value')
+}
+
 /** True when every page read was a sign-in page, so a clean result covers the sign-in only. */
 export function onlySignIn(report: Report): boolean {
   const signIn = report.sign_in?.length ?? 0

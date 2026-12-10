@@ -11,7 +11,7 @@ You build your site and type `npx flowie-check`.
 1. **It finds your site.** It looks in `dist/`, `build/` and `out/`. If it finds more than one, it names them and stops, since one may be left over from an older build.
 2. **It reads each page** you named, or the home page if you named none.
 3. **It finds the menus and tabs** whose links point to places on the same page.
-4. **It runs six rules** on the page. Each rule says passed, failed, or nothing to check.
+4. **It runs seven rules** on the page. Each rule says passed, failed, or nothing to check.
 5. **It writes the report**: every problem, where it is, and a suggested fix. It also says what changed since the last run.
 6. **It sets the exit code**, so a build can stop on it.
 
@@ -31,7 +31,7 @@ The report shows a picture of each page read in the browser: its first screen, 1
 
 A rule compares two things the page says. A tab labelled "Billing" opens a section headed "Payments": that's an error. A menu link "Pricing" opens "Simple pricing": that's a warning, close but not the same words.
 
-Code checks six of FLOWIE's nine rules. When a rule finds nothing to compare, it says "nothing to check". It never passes something it couldn't see.
+Code checks seven of FLOWIE's ten rules. When a rule finds nothing to compare, it says "nothing to check". It never passes something it couldn't see.
 
 Each rule, with an example and what it can't catch: [RULES.md](RULES.md).
 

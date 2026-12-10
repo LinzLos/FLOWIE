@@ -315,7 +315,7 @@ test('the terminal is plain in a log, coloured on request, and NO_COLOR wins', (
 test('each problem is one short line with its place, and the verdict is last', () => {
   const { text } = run(folder(), FAILING)
   assert.match(text, /Tab "Billing" opens "Payments" {2,}"Billing" tab · line 13\n/)
-  assert.match(text, /Rules: 1 failed · 3 passed · 2 nothing to check · 3 not checked/)
+  assert.match(text, /Rules: 1 failed · 4 passed · 2 nothing to check · 3 not checked/)
   const lines = text.trim().split('\n')
   assert.match(lines.at(-2), /✗ Failed: code found 2 errors/)
 })

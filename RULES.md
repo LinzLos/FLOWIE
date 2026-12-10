@@ -2,7 +2,7 @@
 
 <!-- Made by `npm run rules-page` from src/report/rules.ts and the critique script. Do not edit by hand. -->
 
-FLOWIE checks that the parts of a page agree with each other. It has 9 rules. Code checks 6 of them, for free and with the same result every run. An AI review, which you switch on with `--review`, checks the rest, and the parts of a rule code cannot see.
+FLOWIE checks that the parts of a page agree with each other. It has 10 rules. Code checks 7 of them, for free and with the same result every run. An AI review, which you switch on with `--review`, checks the rest, and the parts of a rule code cannot see.
 
 - An **error** fails the run.
 - A **warning** is shown and fails the run only with `--strict`.
@@ -16,6 +16,7 @@ FLOWIE checks that the parts of a page agree with each other. It has 9 rules. Co
 | [`control-has-effect`](#control-has-effect) | Every control does something | Code, in part; the AI review, all of it |
 | [`enumeration-order`](#enumeration-order) | Items follow the order the text names | Code |
 | [`operand-order`](#operand-order) | Calculation inputs read in order | Code |
+| [`rendered-value`](#rendered-value) | Every value on screen is a real value | Code |
 | [`value-parity`](#value-parity) | The same number agrees everywhere it appears | AI review |
 | [`reversible-nav`](#reversible-nav) | Every way in has a way back | AI review |
 | [`single-affordance`](#single-affordance) | One change has one control | AI review |
@@ -107,6 +108,23 @@ Every problem code finds is an error.
 Limits:
 
 - Code checks only a printed subtraction formula. Anything else needs the AI review.
+
+## `rendered-value`
+
+**Every value on screen is a real value.**
+
+Applies to: any slot that promises a value — a cell, a label, a greeting, a count, a date.
+
+A problem it catches: A role reads "undefined", a card reads "NaN GB", a greeting reads "Welcome back, {{user.firstName}}."
+
+Checked by: code.
+
+Every problem code finds is an error.
+
+Limits:
+
+- Only short text (up to four words) is checked for `undefined`, `NaN`, `Invalid Date` and `[object Object]`, and `null` only when it is all the text, so a sentence about code is left alone. Text inside `<code>` and `<pre>` is never checked.
+- A raw translation key shown as text (`invite.toast.success`) is not caught yet.
 
 ## `value-parity`
 

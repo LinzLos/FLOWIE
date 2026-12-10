@@ -12,6 +12,7 @@ import {
   nothingChecked,
   nowChanged,
   onlySignIn,
+  onlyText,
 } from './report/verdict.js'
 
 export interface Summary {
@@ -203,6 +204,8 @@ function codeSection(report: Report, findings: Finding[], ai: boolean): string[]
       `    ${COPY.signInHint}`,
       `      ${COPY.signInCommand}`,
     )
+  // Words alone are said plainly, so a pass on a page with no structure is not taken for more.
+  if (onlyText(report)) lines.push(`  ${yellow('!')} ${COPY.onlyText}`)
   // An empty read says what it read, so the reason is on screen and not only in the report.
   if (empty && report.coverage)
     lines.push(...wrap(oneLine(report.coverage), width() - 4).map((line) => `    ${line}`))

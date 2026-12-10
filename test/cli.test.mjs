@@ -31,10 +31,26 @@ test('a mistake is set apart and indented like every other message, and checks n
   )
 })
 
+test('a page that is only words passes, and says that only its text was checked', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowie-cli-'))
+  const words = join(dir, 'words.html')
+  writeFileSync(words, '<p>Just words.</p><p>More words.</p>')
+  const result = run(words, '--out', join(dir, 'out'))
+  assert.equal(result.status, 0, 'the text was checked and is fine')
+  assert.match(result.stdout, /Rules: 1 passed · 6 nothing to check/)
+  assert.match(result.stdout, /! Only the text was checked: no menus, links or headings here\./)
+  assert.match(result.stdout, /✓ Passed/)
+  const page = readFileSync(join(dir, 'out', 'report.html'), 'utf8')
+  assert.match(page, /Only the text was checked: no menus, links or headings here\./)
+  // A page with a menu says nothing of the kind.
+  const full = run('test/pages/clean.html', '--out', join(dir, 'out2'))
+  assert.doesNotMatch(full.stdout, /Only the text was checked/)
+})
+
 test('a run that checked nothing on one page never says "Passed", warnings or not', () => {
   const dir = mkdtempSync(join(tmpdir(), 'flowie-cli-'))
   const empty = join(dir, 'empty.html')
-  writeFileSync(empty, '<p>Just words.</p>')
+  writeFileSync(empty, '<main><img src="hero.png" alt=""></main>')
   const result = run('test/pages/close-label.html', empty, '--out', join(dir, 'out'))
   assert.equal(result.status, 2, 'one page had nothing to check')
   assert.doesNotMatch(result.stdout, /Passed/)

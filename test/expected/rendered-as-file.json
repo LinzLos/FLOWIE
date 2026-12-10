@@ -49,6 +49,11 @@
       "summary": "No formula is printed here beside its inputs."
     },
     {
+      "rule": "rendered-value",
+      "status": "nothing-to-check",
+      "summary": "No text here."
+    },
+    {
       "rule": "value-parity",
       "status": "not-checked"
     },

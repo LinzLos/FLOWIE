@@ -76,6 +76,16 @@
       "summary": "1 printed formula. 1 has its inputs out of order."
     },
     {
+      "rule": "rendered-value",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "33 pieces of text. Each shows a real value, never a code value.",
+          "where": "Whole page · input.html"
+        }
+      ]
+    },
+    {
       "rule": "value-parity",
       "status": "not-checked"
     },

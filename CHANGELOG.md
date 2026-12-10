@@ -14,9 +14,11 @@ tagged `flowie-check-v…`.
   emails are left alone; a two-part key is not caught. 0.2.0 shipped the rule
   without catching it. Regression case `011-raw-translation-key` holds it.
 - The family sweep: `rendered-value` also catches the rest of the leaks
-  agreed in the 2026-12-10 audit: template tags `${name}`, `%s` and `{0}`,
-  and placeholder copy (Lorem ipsum, `TODO` in capitals), in text of any
-  length. Percentages, prices and "to-do" are left alone. Regression case
+  agreed in the 2026-12-10 audit and their siblings: template tags
+  `${name}`, `{name}`, `{0}`, `%s`, `%d` and `%@`, and placeholder copy
+  (Lorem ipsum; `TODO`, `FIXME`, `TBD` in capitals), in text of any length.
+  Percentages, prices and "to-do" are left alone; a `TBD` shown on purpose
+  is flagged too. Regression case
   `012-placeholder-leaks` holds them.
 - Every case now says what motivated it (`Motivated by:`). When the miss is
   text that reached a screen, a case must hold it and a code rule must catch

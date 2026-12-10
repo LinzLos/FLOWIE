@@ -68,7 +68,7 @@ test('case 011: three raw translation keys are caught, and look-alikes are left 
   )
 })
 
-test('case 012: five placeholders are caught, and look-alikes are left alone', () => {
+test('case 012: ten placeholders are caught, and look-alikes are left alone', () => {
   const page = PAGES['case-012-placeholder-leaks']
   const report = checkFile(page, page, WHEN)
   assert.deepEqual(
@@ -77,8 +77,13 @@ test('case 012: five placeholders are caught, and look-alikes are left alone', (
       ['rendered-value', 'An unfilled template tag reached the screen: ${user.name}.'],
       ['rendered-value', 'An unfilled template tag reached the screen: %s.'],
       ['rendered-value', 'An unfilled template tag reached the screen: {0}.'],
+      ['rendered-value', 'An unfilled template tag reached the screen: {name}.'],
+      ['rendered-value', 'An unfilled template tag reached the screen: %d.'],
+      ['rendered-value', 'An unfilled template tag reached the screen: %@.'],
       ['rendered-value', 'Placeholder text reached the screen: Lorem ipsum.'],
       ['rendered-value', 'Placeholder text reached the screen: TODO.'],
+      ['rendered-value', 'Placeholder text reached the screen: FIXME.'],
+      ['rendered-value', 'Placeholder text reached the screen: TBD.'],
     ],
   )
 })

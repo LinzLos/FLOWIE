@@ -8,11 +8,11 @@
   "timestamp": "",
   "engine": "code",
   "tool_version": "",
-  "invariant_failures": 5,
+  "invariant_failures": 10,
   "counts": {
     "critical": 0,
     "high": 0,
-    "medium": 5,
+    "medium": 10,
     "low": 0
   },
   "findings": [
@@ -60,7 +60,46 @@
       "invariant": "rendered-value",
       "kind": "deterministic",
       "severity": "medium",
-      "location": "\"Lorem ipsum dolor sit amet, consectetur …\" · line 23 of input.html",
+      "location": "\"Hi {name}, your card ends in 4242.\" · line 18 of input.html",
+      "defect": "An unfilled template tag reached the screen: {name}.",
+      "consequence": "The reader sees the code's word for a missing value, not the value.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "find why the value never arrived, then show the value, or say plainly that there is none.",
+      "key": "{name} → Hi {name}, your card ends in 4242."
+    },
+    {
+      "id": "F5",
+      "invariant": "rendered-value",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"%d invoices are due.\" · line 19 of input.html",
+      "defect": "An unfilled template tag reached the screen: %d.",
+      "consequence": "The reader sees the code's word for a missing value, not the value.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "find why the value never arrived, then show the value, or say plainly that there is none.",
+      "key": "%d → %d invoices are due."
+    },
+    {
+      "id": "F6",
+      "invariant": "rendered-value",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Paid with %@.\" · line 20 of input.html",
+      "defect": "An unfilled template tag reached the screen: %@.",
+      "consequence": "The reader sees the code's word for a missing value, not the value.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "find why the value never arrived, then show the value, or say plainly that there is none.",
+      "key": "%@ → Paid with %@."
+    },
+    {
+      "id": "F7",
+      "invariant": "rendered-value",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Lorem ipsum dolor sit amet, consectetur …\" · line 26 of input.html",
       "defect": "Placeholder text reached the screen: Lorem ipsum.",
       "consequence": "The reader sees filler meant for the team, not the words.",
       "source": "flowie",
@@ -69,17 +108,43 @@
       "key": "Lorem ipsum → Lorem ipsum dolor sit amet, consectetur adipiscing elit."
     },
     {
-      "id": "F5",
+      "id": "F8",
       "invariant": "rendered-value",
       "kind": "deterministic",
       "severity": "medium",
-      "location": "\"TODO: explain refunds\" · line 24 of input.html",
+      "location": "\"TODO: explain refunds\" · line 27 of input.html",
       "defect": "Placeholder text reached the screen: TODO.",
       "consequence": "The reader sees filler meant for the team, not the words.",
       "source": "flowie",
       "verified": true,
       "fix": "write the real words, or remove the line.",
       "key": "TODO → TODO: explain refunds"
+    },
+    {
+      "id": "F9",
+      "invariant": "rendered-value",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"FIXME: real tax rate\" · line 28 of input.html",
+      "defect": "Placeholder text reached the screen: FIXME.",
+      "consequence": "The reader sees filler meant for the team, not the words.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "write the real words, or remove the line.",
+      "key": "FIXME → FIXME: real tax rate"
+    },
+    {
+      "id": "F10",
+      "invariant": "rendered-value",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"Next price change: TBD\" · line 29 of input.html",
+      "defect": "Placeholder text reached the screen: TBD.",
+      "consequence": "The reader sees filler meant for the team, not the words.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "write the real words, or remove the line.",
+      "key": "TBD → Next price change: TBD"
     }
   ],
   "coverage": "Read 1 file: input.html. Found 1 menu or tab strip, 3 links and 4 headings.",
@@ -140,7 +205,7 @@
     {
       "rule": "rendered-value",
       "status": "failed",
-      "summary": "14 pieces of text. 5 show a code value instead of a real one."
+      "summary": "19 pieces of text. 10 show a code value instead of a real one."
     },
     {
       "rule": "value-parity",

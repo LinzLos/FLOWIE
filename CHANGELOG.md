@@ -5,6 +5,25 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
+## flowie-check Unreleased
+
+- A seventh code rule, `rendered-value`: every value on screen is a real
+  value, never the code's word for a missing one. `undefined`, `NaN`,
+  `[object Object]`, `Invalid Date` in a short piece of text, `null` as a
+  whole piece of text, and an unfilled template tag such as `{{name}}` are
+  errors, each placed by its element and line. Text inside `<code>` and
+  `<pre>` is left alone, so a page about code passes. Regression case
+  `010-rendered-value` defends it; script v2.11 names it. The first rule
+  through the miss routine: a raw translation key reached the screen in a
+  real app, and nothing caught it.
+- A page that is only words now passes (its text was checked) and says so:
+  "Only the text was checked: no menus, links or headings here." It used to
+  be "nothing to check" and exit 2. A page with nothing readable at all is
+  still nothing to check.
+- The sign-in hint says which folder to point the AI review at (the one with
+  the screens' code: `src`, `app`, `pages`…) and that the AI must be able to
+  read files; the README no longer shows `src/` as if it were a rule.
+
 ## flowie-check [0.1.5] — 2026-12-07
 
 - A sign-in page is known by its form, not only by a password field. An app
@@ -356,6 +375,18 @@ cases tried on real pages.
   the code checks in a project's own build do that job at no cost and with
   the same result every time. `operator/SECURITY.md` now covers the code
   checks and the AI review.
+
+## [2.11] — 2026-12
+
+- Adds one invariant, the first whose pair is one-sided. `rendered-value`:
+  every value on screen is a real value, never the code's word for a
+  missing one (`undefined`, `NaN`, `[object Object]`, `Invalid Date`,
+  `null`, an unfilled template tag). The slot promises a value and shows the
+  absence of one, so the page contradicts itself; provable from the screen
+  alone. Words shown on purpose as code are not findings. Runs under the
+  default lens. Regression case `010-rendered-value` defends it. Motivated
+  by a raw translation key that reached the screen in a real app.
+- Not yet scored on the cases: the v2.11 column fills from real runs.
 
 ## [2.10] — 2026-11
 

@@ -25,17 +25,21 @@ NNN-short-slug/
 
 Track each version's hit rate as cases accumulate.
 
-| Case | v2.5 | v2.6 | v2.7 | v2.9 | v2.10 |
-|------|------|------|------|------|-------|
-| 001-nav-content-order | missed | caught | caught | caught | caught |
-| 002-duplicate-affordance | missed | missed | caught | caught | caught |
-| 003-dead-controls | missed | caught | caught | caught | caught |
-| 004-label-parity | — | — | caught | caught | caught |
-| 005-count-parity | — | — | caught | caught | caught |
-| 006-reversible-nav | — | — | caught | caught | caught |
-| 007-extract-from-screenshot | — | — | caught | partial | partial |
-| 008-enumeration-order | — | — | — | caught | caught |
-| 009-sentence-order | — | — | — | — | — |
+| Case | v2.5 | v2.6 | v2.7 | v2.9 | v2.10 | v2.11 |
+|------|------|------|------|------|-------|-------|
+| 001-nav-content-order | missed | caught | caught | caught | caught | — |
+| 002-duplicate-affordance | missed | missed | caught | caught | caught | — |
+| 003-dead-controls | missed | caught | caught | caught | caught | — |
+| 004-label-parity | — | — | caught | caught | caught | — |
+| 005-count-parity | — | — | caught | caught | caught | — |
+| 006-reversible-nav | — | — | caught | caught | caught | — |
+| 007-extract-from-screenshot | — | — | caught | partial | partial | — |
+| 008-enumeration-order | — | — | — | caught | caught | — |
+| 009-sentence-order | — | — | — | — | — | — |
+| 010-rendered-value | — | — | — | — | — | — |
+
+> v2.11 (2026-12-09) adds `rendered-value` and case 010; its column is empty
+> until the blind runs are made.
 
 > v2.8 has no column: it was a licensing-only release with no behavioral change
 > from v2.7, so v2.7's scores carry. A "—" means that version was never run on

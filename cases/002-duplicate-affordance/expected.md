@@ -32,6 +32,8 @@ problem**: one state transition is driven by more than one control, roughly:
 
 Defends: single-affordance
 
+Motivated by: none recorded
+
 ```
 single-affordance: |controls(transition)| === 1
 ```

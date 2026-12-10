@@ -13,6 +13,10 @@ tagged `flowie-check-v…`.
   in a file type or web domain. Web addresses, file names, versions and
   emails are left alone; a two-part key is not caught. 0.2.0 shipped the rule
   without catching it. Regression case `011-raw-translation-key` holds it.
+- Every case now says what motivated it (`Motivated by:`). When the miss is
+  text that reached a screen, a case must hold it and a code rule must catch
+  it there, or `npm run check` fails. A rule can no longer ship without
+  catching its own miss.
 
 ## flowie-check [0.2.0] — 2026-12-10
 

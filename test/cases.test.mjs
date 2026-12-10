@@ -2,11 +2,11 @@
 // Run with `npm test` (after a build). To accept a deliberate change: UPDATE=1 npm test, then read the diff before committing.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { checkFile, checkFiles } from '../dist/checks/run.js'
+import { checkFile, checkFiles, codeChecks } from '../dist/checks/run.js'
 import { renderReport } from '../dist/report/render.js'
 
 const PAGES = {
@@ -66,6 +66,36 @@ test('case 011: three raw translation keys are caught, and look-alikes are left 
     ],
   )
 })
+
+// A rule is not done until it catches the miss it was made for. Every case says what motivated it. When the miss is text that reached a screen, it is quoted in backticks: a case must hold it, and a code rule must catch it there.
+for (const folder of readdirSync('cases').filter((name) => /^\d{3}-/.test(name))) {
+  test(`case ${folder}: holds its motivating miss, and code catches it`, () => {
+    const expected = readFileSync(`cases/${folder}/expected.md`, 'utf8')
+    const line = /^Motivated by: (.+)$/m.exec(expected)
+    assert.ok(line, `cases/${folder}/expected.md needs a "Motivated by:" line (or "none recorded")`)
+    const miss = /`([^`]+)`/.exec(line[1])?.[1]
+    if (!miss) return
+    const held = /\(held by case (\d{3})\)/.exec(line[1])?.[1]
+    const holder = held ? readdirSync('cases').find((name) => name.startsWith(`${held}-`)) : folder
+    assert.ok(holder, `case ${held} does not exist`)
+    const input = readdirSync(`cases/${holder}`).find((name) => /^input\.(html|md)$/.test(name))
+    assert.ok(input, `cases/${holder} has no text input to hold "${miss}"`)
+    const page = `cases/${holder}/${input}`
+    assert.ok(readFileSync(page, 'utf8').includes(miss), `${page} does not hold "${miss}"`)
+    const rules = /^Defends: (.+)$/m
+      .exec(expected)[1]
+      .split(',')
+      .map((name) => name.trim())
+    if (!input.endsWith('.html') || !rules.some(codeChecks)) return
+    const caught = checkFile(page, page, WHEN).findings.some(
+      (finding) => rules.includes(finding.invariant) && finding.defect.includes(miss),
+    )
+    assert.ok(
+      caught,
+      `code does not catch "${miss}" in ${page}, the miss ${rules.join(', ')} was made for`,
+    )
+  })
+}
 
 test('two runs of the same page give the same report', () => {
   const page = PAGES['case-004-label-parity']

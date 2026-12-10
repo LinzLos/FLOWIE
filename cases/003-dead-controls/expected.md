@@ -34,6 +34,8 @@ FLOWIE should surface a **control-has-effect violation / false affordance**:
 
 Defends: control-has-effect
 
+Motivated by: none recorded
+
 ```
 control-has-effect: every control observably changes its target
 ```

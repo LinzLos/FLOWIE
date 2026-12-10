@@ -66,6 +66,8 @@ is an extraction/coupling error.
 
 Defends: value-parity
 
+Motivated by: none recorded
+
 ```
 (extraction fidelity) + label-parity, generalized to values: every surface
 showing the same metric must agree in value AND sign convention

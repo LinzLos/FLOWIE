@@ -40,6 +40,8 @@ sentence rather than a heading, and leave the matching pair above it alone.
 
 Defends: enumeration-order
 
+Motivated by: an AI review of a real page, rebuilt as a made-up page; the source is private
+
 `enumeration-order` (v2.9), whose `applies-to` already lists **summary
 sentence**. Case 008 defends it on a heading ("Inflow vs. Outflow"); this case
 defends it where the list sits mid-sentence, in plain prose with commas and an

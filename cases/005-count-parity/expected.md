@@ -33,6 +33,8 @@ content:
 
 Defends: count-parity
 
+Motivated by: none recorded
+
 ```
 count-parity: entries on the control side === reachable targets; 6 nav items ⇒ 6 sections
 ```

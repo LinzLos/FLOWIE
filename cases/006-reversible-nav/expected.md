@@ -34,6 +34,8 @@ FLOWIE should surface a **reversible-nav violation** on the advanced view:
 
 Defends: reversible-nav
 
+Motivated by: none recorded
+
 ```
 reversible-nav: a path in must have a path out that returns to the prior state without loss
 ```

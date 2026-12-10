@@ -52,6 +52,8 @@ third, correctly-ordered pair alone.
 
 Defends: enumeration-order, operand-order
 
+Motivated by: a field change in a loan-ops console, rebuilt as a made-up page (see Provenance)
+
 Two invariants, **both registered in v2.9**. Neither was covered by the v2.8
 set: `indexed-order` is the closest, but it is scoped to controls that index an
 ordered set (nav, TOC, breadcrumb, tab strip, stepper) — a prose heading naming

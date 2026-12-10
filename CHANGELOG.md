@@ -5,6 +5,15 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
+## Unreleased
+
+- `rendered-value` now catches the miss it was made for: a raw translation
+  key on screen (`invite.toast.success`). A key is three or more parts joined
+  by dots, each starting with a letter, in a short piece of text, not ending
+  in a file type or web domain. Web addresses, file names, versions and
+  emails are left alone; a two-part key is not caught. 0.2.0 shipped the rule
+  without catching it. Regression case `011-raw-translation-key` holds it.
+
 ## flowie-check [0.2.0] — 2026-12-10
 
 - A seventh code rule, `rendered-value`: every value on screen is a real

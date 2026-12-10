@@ -1,0 +1,132 @@
+{
+  "tool": "FLOWIE",
+  "script_version": "",
+  "contract_version": "1.3",
+  "target": "cases/011-raw-translation-key/input.html",
+  "target_type": "files",
+  "lens": "all",
+  "timestamp": "",
+  "engine": "code",
+  "tool_version": "",
+  "invariant_failures": 3,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 3,
+    "low": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "invariant": "rendered-value",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"invite.toast.success\" · line 13 of input.html",
+      "defect": "A raw translation key reached the screen: invite.toast.success.",
+      "consequence": "The reader sees the name of the words, not the words.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "add the missing translation, or fix the key the screen asks for.",
+      "key": "invite.toast.success → invite.toast.success"
+    },
+    {
+      "id": "F2",
+      "invariant": "rendered-value",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"settings.members.invite_button\" · line 21 of input.html",
+      "defect": "A raw translation key reached the screen: settings.members.invite_button.",
+      "consequence": "The reader sees the name of the words, not the words.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "add the missing translation, or fix the key the screen asks for.",
+      "key": "settings.members.invite_button → settings.members.invite_button"
+    },
+    {
+      "id": "F3",
+      "invariant": "rendered-value",
+      "kind": "deterministic",
+      "severity": "medium",
+      "location": "\"members.empty.title\" · line 26 of input.html",
+      "defect": "A raw translation key reached the screen: members.empty.title.",
+      "consequence": "The reader sees the name of the words, not the words.",
+      "source": "flowie",
+      "verified": true,
+      "fix": "add the missing translation, or fix the key the screen asks for.",
+      "key": "members.empty.title → members.empty.title"
+    }
+  ],
+  "coverage": "Read 1 file: input.html. Found 1 menu or tab strip, 4 links and 4 headings.",
+  "checks": [
+    {
+      "rule": "label-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Members\" menu: 3 links, 3 headings. All match.",
+          "detail": "People · Invites · Help",
+          "where": "\"Members\" menu · line 7 of input.html"
+        }
+      ]
+    },
+    {
+      "rule": "count-parity",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Members\" menu: 3 links, 3 sections. Every link has one.",
+          "detail": "People · Invites · Help",
+          "where": "\"Members\" menu · line 7 of input.html"
+        }
+      ]
+    },
+    {
+      "rule": "indexed-order",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "\"Members\" menu: 3 links, 3 sections. Same order.",
+          "detail": "People → Invites → Help",
+          "where": "\"Members\" menu · line 7 of input.html"
+        }
+      ]
+    },
+    {
+      "rule": "control-has-effect",
+      "status": "passed",
+      "checked": [
+        {
+          "what": "4 links. Each has an address.",
+          "where": "Whole page · input.html"
+        }
+      ]
+    },
+    {
+      "rule": "enumeration-order",
+      "status": "nothing-to-check",
+      "summary": "No heading here names two or more things that appear below it."
+    },
+    {
+      "rule": "operand-order",
+      "status": "nothing-to-check",
+      "summary": "No formula is printed here beside its inputs."
+    },
+    {
+      "rule": "rendered-value",
+      "status": "failed",
+      "summary": "17 pieces of text. 3 show a code value instead of a real one."
+    },
+    {
+      "rule": "value-parity",
+      "status": "not-checked"
+    },
+    {
+      "rule": "reversible-nav",
+      "status": "not-checked"
+    },
+    {
+      "rule": "single-affordance",
+      "status": "not-checked"
+    }
+  ]
+}

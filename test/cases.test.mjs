@@ -14,6 +14,7 @@ const PAGES = {
   'case-005-count-parity': 'cases/005-count-parity/input.html',
   'case-008-enumeration-order': 'cases/008-enumeration-order/input.html',
   'case-010-rendered-value': 'cases/010-rendered-value/input.html',
+  'case-011-raw-translation-key': 'cases/011-raw-translation-key/input.html',
   'menu-order': 'examples/pages/menu-order.html',
   'empty-links': 'examples/pages/empty-links.html',
   'rendered-as-file': 'examples/pages/rendered.html',
@@ -49,6 +50,22 @@ for (const [name, page] of Object.entries(PAGES)) {
       assert.doesNotMatch(html, /undefined|\[object Object\]/)
   })
 }
+
+test('case 011: three raw translation keys are caught, and look-alikes are left alone', () => {
+  const page = PAGES['case-011-raw-translation-key']
+  const report = checkFile(page, page, WHEN)
+  assert.deepEqual(
+    report.findings.map((finding) => [finding.invariant, finding.defect]),
+    [
+      ['rendered-value', 'A raw translation key reached the screen: invite.toast.success.'],
+      [
+        'rendered-value',
+        'A raw translation key reached the screen: settings.members.invite_button.',
+      ],
+      ['rendered-value', 'A raw translation key reached the screen: members.empty.title.'],
+    ],
+  )
+})
 
 test('two runs of the same page give the same report', () => {
   const page = PAGES['case-004-label-parity']

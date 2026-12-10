@@ -1,4 +1,4 @@
-// rendered-value as code: every value on screen is a real value, never the code's word for a missing one. Catches undefined, NaN, [object Object], Invalid Date, null and an unfilled template tag that reached the screen.
+// rendered-value as code: every value on screen is a real value, never the code's word for a missing one. Catches undefined, NaN, [object Object], Invalid Date, null, an unfilled template tag and a raw translation key that reached the screen.
 import type { El } from '../page/read.js'
 import { codeFinding, type Check } from './check.js'
 import { keyFor } from './key.js'
@@ -14,6 +14,20 @@ const LEAKS: [string, string][] = [
 
 /** An unfilled template tag: {{name}}, {{ user.firstName }}. */
 const TEMPLATE = /\{\{\s*[\w.]+\s*\}\}/
+
+/** A raw translation key: three or more parts joined by dots, each starting with a letter (invite.toast.success). */
+const KEY = /^[A-Za-z][\w-]*(?:\.[A-Za-z][\w-]*){2,}$/
+
+/** Endings that make dotted text a file or a web address, not a key. */
+const NOT_KEY = new Set(
+  (
+    'com org net edu gov io dev app ai co uk us de fr ca au nl eu me info biz example test local ' +
+    'html htm css js mjs cjs ts tsx jsx json md txt csv xml yml yaml pdf png jpg jpeg gif svg webp zip'
+  ).split(' '),
+)
+
+const isKey = (word: string) =>
+  KEY.test(word) && !NOT_KEY.has(word.slice(word.lastIndexOf('.') + 1).toLowerCase())
 
 /** Tags whose text is code shown on purpose, as on a page about code. */
 const CODE = new Set(['code', 'pre', 'kbd', 'samp', 'var', 'textarea'])
@@ -57,6 +71,20 @@ export const renderedValue: Check = (page) => {
       continue
     }
     if (text.split(' ').length > SHORT) continue
+    const key = text.split(' ').find(isKey)
+    if (key) {
+      findings.push(
+        codeFinding({
+          invariant: 'rendered-value',
+          location: WORDS.where(WORDS.rendered.name(text), el, page),
+          defect: WORDS.rendered.key(key),
+          consequence: WORDS.rendered.keyConsequence,
+          fix: WORDS.rendered.keyFix,
+          key: keyFor(key, text),
+        }),
+      )
+      continue
+    }
     const leak = LEAKS.find(([word]) => new RegExp(`(^|\\s)${escape(word)}(?=\\s|$)`).test(text))
     if (leak) findings.push(said(WORDS.rendered.leak(leak[0], leak[1], text), leak[0]))
   }

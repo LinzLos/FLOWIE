@@ -386,7 +386,9 @@ cases tried on real pages.
   alone. Words shown on purpose as code are not findings. Runs under the
   default lens. Regression case `010-rendered-value` defends it. Motivated
   by a raw translation key that reached the screen in a real app.
-- Not yet scored on the cases: the v2.11 column fills from real runs.
+- Scored blind on all ten cases (2026-12-09, `claude-sonnet-5-5`): 10 caught,
+  including 007, which was partial on v2.9 and v2.10, and 009, scored for the
+  first time.
 
 ## [2.10] — 2026-11
 

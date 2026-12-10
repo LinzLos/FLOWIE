@@ -27,19 +27,34 @@ Track each version's hit rate as cases accumulate.
 
 | Case | v2.5 | v2.6 | v2.7 | v2.9 | v2.10 | v2.11 |
 |------|------|------|------|------|-------|-------|
-| 001-nav-content-order | missed | caught | caught | caught | caught | — |
-| 002-duplicate-affordance | missed | missed | caught | caught | caught | — |
-| 003-dead-controls | missed | caught | caught | caught | caught | — |
-| 004-label-parity | — | — | caught | caught | caught | — |
-| 005-count-parity | — | — | caught | caught | caught | — |
-| 006-reversible-nav | — | — | caught | caught | caught | — |
-| 007-extract-from-screenshot | — | — | caught | partial | partial | — |
-| 008-enumeration-order | — | — | — | caught | caught | — |
-| 009-sentence-order | — | — | — | — | — | — |
-| 010-rendered-value | — | — | — | — | — | — |
+| 001-nav-content-order | missed | caught | caught | caught | caught | caught |
+| 002-duplicate-affordance | missed | missed | caught | caught | caught | caught |
+| 003-dead-controls | missed | caught | caught | caught | caught | caught |
+| 004-label-parity | — | — | caught | caught | caught | caught |
+| 005-count-parity | — | — | caught | caught | caught | caught |
+| 006-reversible-nav | — | — | caught | caught | caught | caught |
+| 007-extract-from-screenshot | — | — | caught | partial | partial | caught |
+| 008-enumeration-order | — | — | — | caught | caught | caught |
+| 009-sentence-order | — | — | — | — | — | caught |
+| 010-rendered-value | — | — | — | — | — | caught |
 
-> v2.11 (2026-12-09) adds `rendered-value` and case 010; its column is empty
-> until the blind runs are made.
+> v2.11 was scored on 2026-12-09 from blind runs, the same way as v2.9 and
+> v2.10: each run saw only the script, the report contract and the case input,
+> under a neutral name; the prose cases had their titles and diagnosis
+> sentences removed. The runs went through `flowie-check --review` with
+> `claude -p --model sonnet` (`claude-sonnet-5-5`), read-only, about 11k
+> tokens each. HTML cases were handed over as folders, so no code check ran and
+> only the script was measured. All ten reports pass `flowie-check validate`.
+> Case 009 has its first score. Case 010 is new with this version.
+
+> Note on 007 (v2.11): now caught. The sign contradiction was proven
+> arithmetically in both views, the unchanged "47 loans" figure was noted, and
+> the historical view's removed actions and past-tense copy were left alone.
+
+> Note on 003 (v2.11): caught, but filed as judgment under heuristic names
+> (discriminable elements, locus of control), not under `control-has-effect`.
+> Fair, since the input is prose and nothing can be clicked; the catch names
+> the dead pills, the undemonstrated claim, and the fix.
 
 > v2.8 has no column: it was a licensing-only release with no behavioral change
 > from v2.7, so v2.7's scores carry. A "—" means that version was never run on

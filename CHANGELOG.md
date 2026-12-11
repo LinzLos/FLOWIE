@@ -5,6 +5,14 @@ track the script in `scripts/versions/`; `manifest.json` always points at the
 current release. The `flowie-check` command-line tool has its own numbers,
 tagged `flowie-check-v…`.
 
+## Unreleased
+
+- The README opens on the FLOWIE mark and its tagline, "Catch the flow bugs
+  agents ship.", as one banner (`docs/banner.webp`): it writes itself in once
+  and holds. With reduced motion on, it is a still (`docs/banner.png`). The
+  tagline is in the picture's alt text. The banner replaces the old title and
+  subhead; the report keeps its own line.
+
 ## flowie-check [0.2.1] — 2026-12-10
 
 - `rendered-value` now catches the miss it was made for: a raw translation

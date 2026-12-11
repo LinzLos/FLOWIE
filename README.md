@@ -1,6 +1,9 @@
-# FLOWIE
-
-**Checks your UX reliably with agent insight on app experience, derived from human-factors research.**
+<h1>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/banner.png">
+    <img src="docs/banner.webp" alt="FLOWIE: Catch the flow bugs agents ship.">
+  </picture>
+</h1>
 
 Code checks what we know to look for. Your AI covers what we don't know yet. Every miss becomes a test, and then a rule.
 

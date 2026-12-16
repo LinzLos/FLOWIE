@@ -10,7 +10,11 @@
 // dated, with where it was found.
 const MARKERS = ['AI_AGENT', 'AGENT']
 
-/** True when the environment says an AI agent started FLOWIE. */
+// The standard's "not an agent" values (github.com/agentsmd/agents.md/issues/136, read 2026-12-16).
+const OFF = ['0', 'false', 'no', 'off']
+
+/** True when the environment says an AI agent started FLOWIE. The first marker that is set decides. */
 export function insideAgent(env: NodeJS.ProcessEnv = process.env): boolean {
-  return MARKERS.some((name) => Boolean(env[name]?.trim()))
+  const value = MARKERS.map((name) => env[name]?.trim().toLowerCase()).find(Boolean)
+  return value !== undefined && !OFF.includes(value)
 }

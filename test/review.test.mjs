@@ -163,6 +163,16 @@ test('an agent is told apart only by the neutral AI_AGENT standard (or its older
   assert.equal(insideAgent({ CODEX_CI: '1', CLAUDECODE: '1' }), false, 'no tool-only markers')
 })
 
+test('an off value means no agent, and AI_AGENT is read before AGENT', async () => {
+  const { insideAgent } = await import('../dist/review/inside-agent.js')
+  for (const off of ['0', 'false', 'no', 'off', 'FALSE', ' off '])
+    assert.equal(insideAgent({ AI_AGENT: off }), false, `AI_AGENT=${off}`)
+  assert.equal(insideAgent({ AGENT: '0' }), false, 'the older name is read the same way')
+  assert.equal(insideAgent({ AGENT: '1' }), true, 'an unnamed agent')
+  assert.equal(insideAgent({ AI_AGENT: 'false', AGENT: 'goose' }), false, 'AI_AGENT decides')
+  assert.equal(insideAgent({ AI_AGENT: '', AGENT: 'goose' }), true, 'empty falls back to AGENT')
+})
+
 test('an agent that takes a file is handed the path of the prompt', () => {
   const command = `${agent('good')} < {prompt}`
   const { report } = run(folder(), FAILING, '--review', '--agent', command)

@@ -7,6 +7,10 @@ tagged `flowie-check-v…`.
 
 ## Unreleased
 
+- `AI_AGENT` (or `AGENT`) set to `0`, `false`, `no` or `off` now means no
+  agent is running FLOWIE, as the `AI_AGENT` proposal says. Before, any value
+  counted as an agent. It only changes which message `--review` shows when no
+  AI is named.
 - The README opens on the FLOWIE mark and its tagline, "Catch the flow bugs
   agents ship.", as one banner (`docs/banner.webp`): it writes itself in once
   and holds. With reduced motion on, it is a still (`docs/banner.png`). The
